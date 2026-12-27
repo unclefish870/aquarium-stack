@@ -599,14 +599,18 @@ do_not_mutate = ["src/app/modules/*/application/ports/*"]
 # styles use only tokens of ui.json, frontend/stryker.config.json for the files Stryker leaves out, .agents/ for the
 # verb rule tests of test_catalog.py, chat/ for the tests of the chat package (DOC-13), docs/ for the documents the setup
 # rewrites (SET-11); LICENSE, THIRD_PARTY_NOTICES.md and uv.lock for the license inventory (LIC-05), Dockerfile and
-# .gitignore for the base image and the files the setup keeps in Git (SET-07, SET-08); .git/, so that the copy counts
-# as the dev checkout and the program skips the mount check of /data (CTR-13).
+# .gitignore for the base image and the files the setup keeps in Git (SET-07, SET-08); the folders of the AI tools and
+# vite.config.ts for the files the parts of the gates name, package.json for the commands these parts run and .npmrc for
+# what the image is built with (QUA-14); .git/, so that the copy counts as the dev checkout and the program skips the
+# mount check of /data (CTR-13).
 # mutmut copies a single file only into a folder that is already there: frontend/build/ and .github/workflows/ go as folders.
 also_copy = [
     ".agents/", "chat/", "config/", "docs/", "reference/", "scripts/", "frontend/src/styles/", "frontend/build/", "frontend/tests/",
-    "frontend/package-lock.json", "frontend/stryker.config.json", ".git/", "LICENSE", "THIRD_PARTY_NOTICES.md",
-    "uv.lock", "Dockerfile", ".gitignore", "biome.json", ".github/workflows/",
-    "variants/",  # aquarium:variant layout
+    "frontend/package.json", "frontend/package-lock.json", "frontend/.npmrc", "frontend/stryker.config.json",
+    "frontend/vite.config.ts", ".git/", "LICENSE", "THIRD_PARTY_NOTICES.md", "uv.lock", "Dockerfile",
+    ".gitignore", "biome.json", ".github/workflows/", ".github/instructions/", ".claude/rules/", ".claude/skills/",
+    ".cursor/", ".gemini/",
+    "variants/", "maintaining/",  # aquarium:variant layout
 ]
 pytest_add_cli_args_test_selection = ["tests/unit", "tests/contract"]
 # Every mutant meets the tests in the same order, so that two runs give the same score; keep
