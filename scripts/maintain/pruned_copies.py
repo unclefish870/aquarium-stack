@@ -2,7 +2,8 @@
 """Names the tests of the pruned copies a change can break, for `scripts/gates check` (QUA-14).
 
 `tests/template/test_pruned_*.py` builds copies of the program without some of its blocks, without
-German or without the parts only some variants have, and tests each (QUA-13). A copy is made from
+German or without the parts only some variants have, and Cove without any block, and tests each
+(QUA-13). A copy is made from
 the program by taking out marked lines and whole files, so a change is one of these, file by file:
 
 - only lines the copy does not have changed: the copy is the same as before;
@@ -99,7 +100,7 @@ def frontend_blocks(manifest: dict[str, Any]) -> list[str]:
     """The blocks with a part of the interface: npm packages or files below `frontend/`."""
     return sorted(
         name
-        for name, block in manifest["block"].items()
+        for name, block in manifest.get("block", {}).items()
         if block.get("npm") or any(glob.startswith("frontend/") for glob in block.get("files", []))
     )
 
@@ -138,6 +139,24 @@ def copies(manifest: dict[str, Any]) -> list[Copy]:
         interface=(f"{VARIANT}::test_the_interface_of_a_program_without_the_parts_stays_green",),
         backend=(f"{VARIANT}::test_a_program_without_the_parts_passes_the_static_checks",),
     )
+    # Cove without any block. The files of Reef and the template's own are not in it.
+    cove = prune.lacking(manifest, "cove")
+    smallest = Copy(
+        frozenset(cove.markers()) | tags(set(manifest.get("block", {}))),
+        (),
+        (
+            f"{VARIANT}::test_the_smallest_program_passes_its_own_tests",
+            f"{VARIANT}::test_the_smallest_program_passes_its_integration_tests[1]",
+            f"{VARIANT}::test_the_smallest_program_passes_its_integration_tests[2]",
+        ),
+        VARIANT,
+        PACKAGES,
+        interface=(f"{VARIANT}::test_the_interface_of_the_smallest_program_stays_green",),
+        backend=(
+            f"{VARIANT}::test_the_smallest_program_passes_the_static_checks",
+            f"{VARIANT}::test_the_variants_offer_the_same_api",
+        ),
+    )
     interfaces = [
         Copy(
             tags({name}),
@@ -149,7 +168,7 @@ def copies(manifest: dict[str, Any]) -> list[Copy]:
         )
         for name in frontend_blocks(manifest)
     ]
-    return [outside, english, variant, *interfaces]
+    return [outside, english, variant, smallest, *interfaces]
 
 
 def _split(text: str | None, gone: frozenset[Tag]) -> tuple[str, bool, list[str]]:

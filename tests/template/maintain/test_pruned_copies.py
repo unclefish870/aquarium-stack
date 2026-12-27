@@ -16,7 +16,7 @@ from maintain.pruned_copies import Copy, due
 pytestmark = pytest.mark.texts
 
 COPIES = pruned_copies.copies(blocks.BLOCKS)
-OUTSIDE, ENGLISH, VARIANT, *INTERFACES = COPIES
+OUTSIDE, ENGLISH, VARIANT, SMALLEST, *INTERFACES = COPIES
 _LINE = "x = 1  # aquarium" + ":block external-access\n"  # in two halves: no marker of this file
 _SHARED = "src/app/entrypoints/web/site.py"
 _OWNED = "src/app/entrypoints/mcp/http.py"  # a file of the block external-access
@@ -146,5 +146,6 @@ def test_the_texts_before_and_after_come_from_the_git_trees(
     base, tree = trees
     arguments = ["--base", base, "--tree", tree]
     assert pruned_copies.main(arguments, root=tmp_path, stdin=io.StringIO(f"{_SHARED}\n")) == 0
-    # Neither copy has the block; the others have the line and what stands beside it.
-    assert capsys.readouterr().out.splitlines() == [*OUTSIDE.checks, *VARIANT.backend]
+    # None of these copies has the block; the others have the line and what stands beside it.
+    lacking = [*OUTSIDE.checks, *VARIANT.backend, *SMALLEST.backend]
+    assert capsys.readouterr().out.splitlines() == lacking
