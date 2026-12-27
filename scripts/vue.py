@@ -212,26 +212,35 @@ def parse_shard(spec: str) -> tuple[int, int]:
     return index, total
 
 
-# Minutes the mutants of a file take on a CI runner, from the long run of 1.4.0. For each mutant
-# Stryker loads the test files that reach it, about 1.2 seconds each, until one of them fails: the
-# number of test files decides, not the size. Every other file counts by its size. A part that
-# takes much longer than the others in a long run calls for new numbers: the sum over the mutants
-# in its `mutation-frontend-*` report, each with the test files it loaded.
+# Minutes the mutants of a file take on a CI runner, from the long run of 1.5.0. For each mutant
+# Stryker loads the test files that reach it until one of them fails: the number of test files
+# decides, not the size. Every other file counts by its size. A part that takes much longer than
+# the others in a long run calls for new numbers: the minutes of a part, shared among its files by
+# the sum over the mutants in its `mutation-frontend-*` report, each with the test files it loaded.
 _MINUTES = {
     "src/app/router.ts": 30,
-    "src/api/http.ts": 15,
-    "src/app/signals.ts": 12,
-    "src/charts/tokens.ts": 12,
+    "src/app/signals.ts": 16,
+    "src/api/http.ts": 14,
     "src/texts.ts": 10,
-    "src/app/palette.ts": 7,
-    "src/charts/activity.ts": 6,
-    "src/app/tabs.ts": 5,
-    "src/app/connection.ts": 4,
-    "src/feedback/cues.ts": 4,
-    "src/app/form.ts": 3,
-    "src/app/theme.ts": 3,
+    "src/charts/activity.ts": 8,
+    "src/app/palette.ts": 6,
+    "src/app/connection.ts": 5,
+    "src/charts/tokens.ts": 4.5,
+    "src/app/transitions.ts": 3.5,
+    "src/app/events.ts": 3,
+    "src/feedback/cues.ts": 3,
+    "src/app/polling.ts": 3,
+    "src/app/theme.ts": 2.5,
+    "src/app/rights.ts": 2.5,
+    "src/transfer/upload.ts": 2,
+    "src/components/scrolling.ts": 2,
+    "src/logview/ansi.ts": 2,
+    "src/app/settings.ts": 2,
+    "src/app/jobs.ts": 2,
+    "src/app/feedback.ts": 1.5,
+    "src/app/tabs.ts": 1.5,
 }
-_MINUTES_PER_KIB = 0.4
+_MINUTES_PER_KIB = 0.25
 
 
 def _minutes(frontend: Path, rel: str) -> float:

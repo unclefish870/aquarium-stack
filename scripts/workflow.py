@@ -12,6 +12,7 @@ runner itself, outside the dev container, with Python's standard library only.
     green      records the merge-base as the green tree of `scripts/gates check`
     core-green records the last green run on main as Aquarium Core's green state (QUA-14)
     check      runs one part of `scripts/gates check`
+    full       runs the parts of `scripts/gates verify` or `full` that one job holds
     mutation   runs mutation testing: the template's shards or a project's changed files (QUA-11)
     logs DIR   gathers what a failed job leaves behind: containers, the system, the failed tests
     terminal   opens a terminal on the runner for the one who started the run by hand (tmate)
@@ -67,26 +68,18 @@ _IMAGE_INPUTS = (
     "src/native/scratchvfs.c",
     "config/build/patches/*.patch",
 )
-# The template's whole mutation suite in shards side by side (MAINTAINING.md).
+# The parts of `verify` and `full` in a project, each a job of its own (REL-06).
+_FULL_PARTS = ("checks", "tests", "browser", "image")
+# The pull request of a release in the template (MAINTAINING.md): GitHub runs 20 jobs at once, and
+# one that waits for a free runner comes on top of the longest. So it has 20 jobs, never more, each
+# of about 30 minutes at most: these on each architecture, several parts one after the other ...
+_RELEASE_JOBS = ("image heavy serial", "checks unit integration")
+# ... on x86-64 alone the copies of the program without some of its parts, as after a merge ...
+_RELEASE_JOBS_ONCE = ("pruned",)
+# ... and the whole mutation suite in shards.
 _MUTATION_SHARDS = [
-    "python-1/12",
-    "python-2/12",
-    "python-3/12",
-    "python-4/12",
-    "python-5/12",
-    "python-6/12",
-    "python-7/12",
-    "python-8/12",
-    "python-9/12",
-    "python-10/12",
-    "python-11/12",
-    "python-12/12",
-    "frontend-1/6",
-    "frontend-2/6",
-    "frontend-3/6",
-    "frontend-4/6",
-    "frontend-5/6",
-    "frontend-6/6",
+    *(f"python-{k}/9" for k in range(1, 10)),
+    *(f"frontend-{k}/6" for k in range(1, 7)),
 ]
 # The parts of `check` after a merge to the template: everything, so also what a branch left out as
 # its change could not reach it (QUA-14); ten parts on each architecture (MAINTAINING.md).
@@ -233,6 +226,18 @@ def _check_parts(
     return ("unit", "integration", "image")
 
 
+def _full_matrix(
+    chosen: list[dict[str, str]], one_arch: dict[str, str], *, is_template: bool
+) -> list[dict[str, str]]:
+    """The jobs of `verify` and `full`: the parts of a project, or the jobs of a release here."""
+    parts = _RELEASE_JOBS if is_template else _FULL_PARTS
+    once = _RELEASE_JOBS_ONCE if is_template else ()
+    return [
+        *({**entry, "part": part} for entry in chosen for part in parts),
+        *({**one_arch, "part": part} for part in once),
+    ]
+
+
 def _lock_hash() -> str:
     digest = hashlib.sha256()
     for rel in _IMAGE_INPUTS:
@@ -290,8 +295,6 @@ def plan() -> int:
         pr_chosen = [r for r in chosen if r["arch"] == "x86_64"] or chosen[:1]
     else:
         pr_chosen = chosen
-    full_parts = ("checks", "tests", "browser", "image")
-    full_matrix = [{**entry, "part": part} for entry in pr_chosen for part in full_parts]
     merge = is_template and is_main_push
     parts = _check_parts(
         short_check=short_check,
@@ -325,7 +328,7 @@ def plan() -> int:
         "lock_hash": _lock_hash(),
         "arch_matrix": json.dumps(pr_chosen),
         "check_matrix": json.dumps(check_matrix),
-        "full_matrix": json.dumps(full_matrix),
+        "full_matrix": json.dumps(_full_matrix(pr_chosen, one_arch, is_template=is_template)),
         "mutation_runner": one_arch["runner"],
         "mutation_arch": one_arch["arch"],
         "mutation_all": _flag(mutation_all),
@@ -555,6 +558,13 @@ def check() -> int:
     """Runs one part of `scripts/gates check`; `whole` runs all of it in one job."""
     part, package = _env("PART"), _env("PACKAGE")
     return _gates("check", "--package", package, *([] if part == "whole" else ["--part", part]))
+
+
+def full() -> int:
+    """Runs the parts of PART one after the other, every one of them, also after a red one."""
+    level, package = _env("LEVEL"), _env("PACKAGE")
+    parts = _env("PART").split()
+    return max([_gates(level, "--package", package, "--part", part) for part in parts])
 
 
 def mutation() -> int:
@@ -821,8 +831,7 @@ def release_plan() -> int:
     chosen = [runners[a] for a in arches if a in runners]
     if not chosen:
         raise SystemExit(f"release: unsupported [toolchain].architectures: {arches}")
-    full_parts = ("checks", "tests", "browser", "image")
-    full_matrix = [{**entry, "part": part} for entry in chosen for part in full_parts]
+    full_matrix = [{**entry, "part": part} for entry in chosen for part in _FULL_PARTS]
     latest = _latest((int(major), int(minor), int(patch)), prerelease)
 
     should_run = (not is_template) or dry_run
@@ -956,6 +965,7 @@ _STEPS: dict[str, Callable[[], int]] = {
     "green": green,
     "core-green": core_green,
     "check": check,
+    "full": full,
     "mutation": mutation,
     "terminal": terminal,
     "release-plan": release_plan,

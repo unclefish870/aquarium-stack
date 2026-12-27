@@ -389,23 +389,31 @@ def test_a_shard_of_the_template_names_its_report_and_mutates_its_part(
 
 
 @pytest.mark.parametrize(
-    ("part", "args"),
+    ("level", "part", "calls"),
     [
-        ("whole", ("check", "--package", "heavy")),
-        ("int-2/3", ("check", "--package", "heavy", "--part", "int-2/3")),
-        ("image-app", ("check", "--package", "heavy", "--part", "image-app")),
-        ("image-gateways", ("check", "--package", "heavy", "--part", "image-gateways")),
+        ("check", "whole", [("--package", "heavy")]),
+        ("check", "int-2/3", [("--package", "heavy", "--part", "int-2/3")]),
+        ("check", "image-app", [("--package", "heavy", "--part", "image-app")]),
+        ("check", "image-gateways", [("--package", "heavy", "--part", "image-gateways")]),
+        ("full", "tests", [("--package", "heavy", "--part", "tests")]),
+        # Every part of the job, also after a red one.
+        (
+            "full",
+            "image serial",
+            [("--package", "heavy", "--part", "image"), ("--package", "heavy", "--part", "serial")],
+        ),
     ],
 )
-def test_check_runs_its_part_of_the_gates(
-    monkeypatch: pytest.MonkeyPatch, part: str, args: tuple[str, ...]
+def test_check_and_full_run_their_parts_of_the_gates(
+    monkeypatch: pytest.MonkeyPatch, level: str, part: str, calls: list[tuple[str, ...]]
 ) -> None:
     gates = _Gates(code=1)
     monkeypatch.setattr(workflow, "_gates", gates)
     monkeypatch.setenv("PART", part)
     monkeypatch.setenv("PACKAGE", "heavy")
-    assert workflow.main(["check"]) == 1
-    assert gates.calls == [args]
+    monkeypatch.setenv("LEVEL", level)
+    assert workflow.main([level]) == 1
+    assert gates.calls == [(level, *args) for args in calls]
 
 
 # ---------------------------------------------------------------------------------------------

@@ -39,6 +39,8 @@
 # program without some of its parts, `audits`, the audits and the checks of the history, which `check` holds in no
 # other way, and `image-app` / `image-gateways`, the two halves of the image gates. A slice takes every N-th test by
 # name (`pytest --slice K/N`, tests/conftest.py).
+# In the template `verify` and `full` take what `tests` and `browser` hold in smaller parts too: `unit`, the unit,
+# contract and structural tests with the coverage limits, `integration`, `heavy`, `serial` and `pruned`.
 # A part records no green state: only the whole stage does.
 #
 # The code gates run in the dev container (scripts/dev). The image gates need Docker and run on the host, because
@@ -105,7 +107,9 @@ PACKAGE=${PACKAGE:-standard}
 export AQUARIUM_TEST_PACKAGE=$PACKAGE  # scripts/vue.py: the coverage limits of the interface
 if [[ -n $PART ]]; then
   if [[ ${1:-} == verify || ${1:-} == full || ${1:-} == full-part ]]; then
-    [[ $PART =~ ^(checks|tests|browser|image)$ ]] || {
+    full_parts='checks|tests|browser|image'
+    if [[ -d tests/template ]]; then full_parts+='|unit|integration|heavy|serial|pruned'; fi
+    [[ $PART =~ ^($full_parts)$ ]] || {
       echo "gates: part $PART is not checks, tests, browser or image" >&2
       exit 2
     }
@@ -917,24 +921,40 @@ group() {  # $1 = part, $2 = how many at a time, $3 = marker, $4 = what it says,
 }
 
 # The groups of tests that run several at a time; those in tests/browser/ only without $1 = `without-browser`.
-# shellcheck disable=SC2046  # folders, one word each
 parallel_groups() {
+  unit_groups
+  integration_group
+  programs_group
+  if [[ ${1:-} != without-browser ]]; then browser_group; fi
+  if [[ -d tests/template ]]; then pruned_group; fi
+}
+
+# shellcheck disable=SC2046  # folders, one word each
+unit_groups() {
   group quick "$TEST_WORKERS" "not serial and not heavy and not texts" \
     "the unit, contract and structural tests with coverage, package $PACKAGE, $TEST_WORKERS at a time (QUA-09)" \
     $(without_tests integration browser)
   group texts "$TEST_WORKERS" "texts and not serial and not heavy" \
     "those of them that read the texts, $TEST_WORKERS at a time (QUA-14)" $(without_tests integration browser)
+}
+
+# shellcheck disable=SC2046
+integration_group() {
   group integration "$TEST_WORKERS" "not serial and not heavy" \
     "the integration tests with coverage, $TEST_WORKERS at a time, in a random order (QUA-09)" \
     $(tests_in integration)
+}
+
+# shellcheck disable=SC2046
+programs_group() {
   group programs "$HEAVY_WORKERS" "heavy and not serial" \
     "the tests with processes or a program of their own, $HEAVY_WORKERS at a time" \
     $(without_tests browser template)
-  if [[ ${1:-} != without-browser ]]; then browser_group; fi
-  if [[ -d tests/template ]]; then
-    group pruned "$HEAVY_WORKERS" "heavy and not serial" \
-      "the program without each of its blocks, $HEAVY_WORKERS at a time" tests/template
-  fi
+}
+
+pruned_group() {
+  group pruned "$HEAVY_WORKERS" "heavy and not serial" \
+    "the program without each of its blocks, $HEAVY_WORKERS at a time" tests/template
 }
 
 # shellcheck disable=SC2046
@@ -1245,7 +1265,7 @@ run_part() {  # $1 = level (verify or full), $2 = part, $3 = tree
       fi
       if image_due "$1" "$3"; then image_gates "$1"; fi
       ;;
-    checks | tests | browser)
+    *)
       if inside; then
         scripts/gates full-part --package "$PACKAGE" --part "$2" "$3"
       else
@@ -1346,6 +1366,31 @@ full_part_inside() {  # $1 = part
       browser_group
       group serial:browser 0 serial "the browser tests that need the machine for themselves" tests/browser
       ;;
+    # aquarium:begin template
+    unit)  # the limits hold for these tests alone: stricter than for all of them
+      choose_core_tests
+      all_quick_tests
+      unit_groups
+      coverage_limit "$CORE_RAN" quick texts
+      ;;
+    integration)
+      choose_core_tests
+      integration_group
+      ;;
+    heavy)
+      choose_core_tests
+      programs_group
+      browser_group
+      ;;
+    serial)
+      choose_core_tests
+      group serial 0 serial "the tests that need the machine or a shared file for themselves, one at a time"
+      ;;
+    pruned)
+      choose_core_tests
+      pruned_group
+      ;;
+    # aquarium:end template
     *)
       echo "gates: full-part requires --part checks|tests|browser" >&2
       exit 2
@@ -1480,6 +1525,9 @@ case ${1:-} in
   full-part)  # internal: one parallel CI slice of `verify` and `full` in the dev container (checks, tests, browser)
     TREE=${2:-$(worktree)}
     trap ended EXIT
+    # aquarium:begin template
+    python3 scripts/vue.py install  # without the packages the tests that build the interface would be skipped
+    # aquarium:end template
     full_part_inside "$PART"
     ;;
   quick)  # internal: the hook `pytest` of the fast gate; what a level or a commit just ran on these files stands

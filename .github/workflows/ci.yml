@@ -311,7 +311,7 @@ jobs:
             type=gha,scope=dev-${{ matrix.arch }}-${{ needs.plan.outputs.lock_hash }}
 
       - name: Build runtime image from cache
-        if: matrix.part == 'image'
+        if: contains(matrix.part, 'image')
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -329,14 +329,14 @@ jobs:
           GREEN_SHA: ${{ needs.plan.outputs.green_sha }}
         run: python3 scripts/workflow.py core-green
 
-      - name: Run verify or full gate slice
+      - name: Run the parts of the verify or full gates
         env:
           AQUARIUM_DEV_NO_BUILD: "1"
           AQUARIUM_APP_NO_BUILD: "1"
           PACKAGE: ${{ needs.plan.outputs.package }}
           LEVEL: ${{ needs.plan.outputs.mode }}
           PART: ${{ matrix.part }}
-        run: scripts/gates "$LEVEL" --package "$PACKAGE" --part "$PART"
+        run: python3 scripts/workflow.py full
 
       - name: Gather the logs of the failed job
         if: ${{ always() && !success() && steps.checkout.outcome == 'success' }}
