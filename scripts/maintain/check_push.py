@@ -142,7 +142,8 @@ def green_here(branch: str, commit: str) -> None:
         version = named.group(1) if named else "X.Y.Z"
         raise RefusedError(
             f"{branch} ({commit[:8]}) has no proof of its release. Run `python3 "
-            f"scripts/maintain/release_proof.py {version} [PROJECT]` with its test project"
+            f"scripts/maintain/release_proof.py {version} [PROJECT]`, before the first push with "
+            "its test project"
         )
 
 
