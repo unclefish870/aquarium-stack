@@ -93,13 +93,13 @@ The template runs the same `ci.yml` as a project (REL-06), and the plan job know
 `.github/workflows/standards-release.yml`, which the setup step removes. What each of its three stages tests and how
 long it may take is in [MAINTAINING.md](../MAINTAINING.md#the-three-stages-of-the-ci), how a project's CI differs in
 [docs/development.md](../docs/development.md#the-gates). Each stage runs in parts side by side; GitHub runs 20 jobs at
-once on a free account, and the others start as soon as one of those ends:
+once on a free account, so no stage has more than 20:
 
 | Stage | Parts |
 | --- | --- |
 | pull request, also that of a candidate `release-X.Y.Z-rc.N`; test package `light` | on both architectures four each: `static`, the fast gates without their tests, with Vitest; `unit-1/3` to `unit-3/3`, the unit, contract and structural tests, every third test by name (`pytest --slice K/N`) |
-| push to `main`, after a merge; test package `complete`, with the stress tests (`deep`) | on both architectures ten each: `static`; `unit-1/2` and `unit-2/2`; `int-1/3` to `int-3/3`, the integration tests; `heavy`, the browser tests and the tests with a program of their own; `serial`; `image-app` and `image-gateways`. On x86-64 alone four more, whose answer does not depend on the architecture: `pruned-1/3` to `pruned-3/3`, the program without its parts, and `audits`, the audits of the packages and licenses and the history |
-| pull request of a release branch `release-X.Y.Z` of the repository itself, and `full` started by hand; test package `complete` | 20 jobs of about 30 minutes at most, as many as GitHub runs at once: `full` in two jobs on each architecture (`image heavy serial` and `checks unit integration`) and one on x86-64 alone (`pruned`), and `scripts/gates mutation --all` in 15 parallel shards, checked against the combined 80% |
+| push to `main`, after a merge; test package `complete`, with the stress tests (`deep`) | on both architectures the same ten jobs: `image-app`; `unit-1/2`, `unit-2/2` and `image-gateways`; `static`, `audits`, the audits of the packages and licenses and the history, and `serial`; `heavy`, the browser tests and the tests with a program of their own; `int-1/3` to `int-3/3`, the integration tests; `pruned-1/3` to `pruned-3/3`, the program without its parts |
+| pull request of a release branch `release-X.Y.Z` of the repository itself, and `full` started by hand; test package `complete` | `full` in the same three jobs on both architectures (`image heavy serial`, `checks unit integration` and `pruned`), and `scripts/gates mutation --all` on x86-64 in 14 parallel shards, checked against the combined 80% |
 
 Other pushes run nothing; the summary of such a push is named `CI status (not run)`, so it never counts as the required
 `CI status`, and a push has a concurrency group of its own, so it never cancels the run of its pull request; only a
