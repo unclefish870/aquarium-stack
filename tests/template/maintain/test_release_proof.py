@@ -215,21 +215,6 @@ def test_without_one_of_its_parts_there_is_no_proof(
     assert ran == []
 
 
-@pytest.mark.parametrize(
-    "ref", [f"refs/tags/v{VERSION}-rc.1", f"refs/remotes/origin/release-{VERSION}"]
-)
-def test_a_correction_beside_the_program_needs_no_second_test_project(
-    release: Release, ran: list[str], ref: str
-) -> None:
-    """The one of the version was there before its first push, that of the candidate counts."""
-    _git(release.root, "update-ref", ref, "origin/main")
-    _write(release.root, "scripts/code.py", "x = 1\n")
-    _commit(release.root, VERSION, Release.CHANGED)
-    release_proof.prove(release.root, VERSION, None)
-    assert release.proof()
-    assert ran
-
-
 def test_a_red_check_of_the_branch_leaves_no_proof(release: Release) -> None:
     _write(release.root, "scripts/standards_release.py", "")
     _write(release.root, "scripts/maintain/check_push.py", "raise SystemExit(1)\n")

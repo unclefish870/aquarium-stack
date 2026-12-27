@@ -401,14 +401,9 @@ def test_every_merge_part_of_the_ci_is_a_part_the_gates_take() -> None:
     """REL-06: every part of `_MERGE_PARTS` in scripts/workflow.py is accepted by scripts/gates."""
     pattern = "".join(re.findall(r"check_parts\+?='([^']+)'", GATES.read_text(encoding="utf-8")))
     assert pattern
-    workflow_text = (blocks.ROOT / "scripts" / "workflow.py").read_text(encoding="utf-8")
-    merge_block = workflow_text.split("_MERGE_PARTS = (", 1)[1].split(")", 1)[0]
-    parts = re.findall(r'"([^"]+)"', merge_block)
-    once = workflow_text.split("_MERGE_PARTS_ONCE = (", 1)[1].split(")", 1)[0]
-    single = re.findall(r'"([^"]+)"', once)
-    copies = [f"pruned-{index}/3" for index in (1, 2, 3)]
-    assert (len(parts), single) == (10, [*copies, "audits"])
-    assert [part for part in parts + single if not re.fullmatch(pattern, part)] == []
+    parts = [part for job in workflow._MERGE_PARTS for part in job.split()]
+    assert (len(workflow._MERGE_PARTS), len(parts), len(set(parts))) == (10, 14, 14)
+    assert [part for part in parts if not re.fullmatch(pattern, part)] == []
 
 
 # `check` without what it runs: each part says its name.

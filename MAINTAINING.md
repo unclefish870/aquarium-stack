@@ -238,24 +238,26 @@ Decided by the maintainer:
    rules to test something. Before it writes one, the agent says in a sentence what it proves and how long it takes; a
    yes to the scope of a piece of work covers the tests named there. A test that a change makes wrong is corrected
    without asking.
-2. **While working, only the tests of what changed:** the test files at hand (`scripts/dev pytest <file>`,
+2. **Every test runs on x86-64 and ARM64,** in every stage of the CI. Leaving one of them out, for speed too, needs the
+   maintainer's yes before it is written.
+3. **While working, only the tests of what changed:** the test files at hand (`scripts/dev pytest <file>`,
    `scripts/dev scripts/vue.py related <file>`), never a whole level in between.
-3. **Before the push, only the short check,** at most 5 minutes: `python3 scripts/maintain/check_push.py ready TEST ...`
+4. **Before the push, only the short check,** at most 5 minutes: `python3 scripts/maintain/check_push.py ready TEST ...`
    runs the fast gates, which the commit has mostly run already, and the test files of what changed. Nobody runs
    `scripts/gates check`, `verify` or `full` here for a branch.
-4. **For each branch exactly one review, one short check and one run on GitHub.** After a red part and its fix, only
+5. **For each branch exactly one review, one short check and one run on GitHub.** After a red part and its fix, only
    what the fix concerns runs again here.
-5. **No test project for a branch.** Only a release has one, before its first push. What the CI finds afterward is
+6. **No test project for a branch.** Only a release has one, before its first push. What the CI finds afterward is
    corrected without another, unless the correction changes the program's own code
    ([maintaining/release.md](maintaining/release.md#3-the-release-branch)). A change to the setup, the prune step or the
    update proves itself with their tests.
-6. **Nothing twice.** What was green on the same files is not run again, neither by hand nor to be sure; a run is
+7. **Nothing twice.** What was green on the same files is not run again, neither by hand nor to be sure; a run is
    started only when nothing that comes after it makes it worthless. A reason to repeat one is a test that turned red by
    chance ([maintaining/pitfalls.md](maintaining/pitfalls.md#tests)).
-7. **Nobody waits for the run on `main` after a merge.** The next piece of work starts; only its push waits while a run
+8. **Nobody waits for the run on `main` after a merge.** The next piece of work starts; only its push waits while a run
    is going ([Locks](#locks)). What the short check leaves out can turn red there. Then it comes first: it is fixed or
    its merge reverted before the next merge.
-8. **The time is named before the work starts,** together with the scope, and again before a long run. When it does not
+9. **The time is named before the work starts,** together with the scope, and again before a long run. When it does not
    hold, the agent says so at once, with the reason and a way to shorten it.
 
 ### The three stages of the CI
@@ -264,7 +266,7 @@ A pull request runs the short check, aiming at 5 minutes, at most 10: on x86-64 
 contract and structural tests, no integration tests and no mutation testing. A push to `main`, after a merge, runs
 `check` over everything, with the program without its parts, the stress tests, the image and the audits, aiming at 15
 minutes, at most 30; it blocks no pull request but reports at once what the short check leaves out. The pull request of
-a release runs `full` and the whole mutation suite, aiming at 45 minutes, at most 60; that of a release candidate runs
+a release runs `full` and the whole mutation suite, at most 45 minutes; that of a release candidate runs
 the short check only. Every stage runs in as many parts side by side as GitHub runs at once, and every job has a timeout
 of its stage's limit. A stage that takes longer than its aim is a defect: its tests are made faster or cut into more
 parts at once, never dropped.
