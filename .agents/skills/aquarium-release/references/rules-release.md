@@ -508,14 +508,16 @@ and named. The agent recognizes new versions (REL-13), recommends the update and
 goes from one version to the next, and none is ever skipped:** Aquarium guarantees only the way from the release
 directly before. A project that is several releases behind takes them one after the other, each one whole, with its code
 changes, green gates and commits, before the next begins; `check` offers only the next one, and `apply --version`
-refuses a later one. Release candidates do not count as versions here. The update never changes code, so every version
-that fixes or changes the code of Aquarium Core, a patch or a minor one too, lists the steps for existing projects under
-`### Code changes` in its changelog entry, security fixes marked and first; each says in brackets whom it concerns
-(`[all]`, `[Reef]`). `scripts/update_standards code` lays Aquarium's code before and after out in Git, as this project
-has it, so that Git merges the difference and shows where the project changed the same lines. The agent carries them out
-after the update as a step of its own, security fixes before anything else. Code changes that a major version requires
-run as a milestone of their own, following the `### Migration` section. Standards versions follow SemVer: major = code
-migration needed, minor = new rules, options or blocks, patch = clarifications and fixes.
+refuses a later one. **A project never takes a release candidate of Aquarium.** Candidates (`vX.Y.Z-rc.N`) serve the
+development of Aquarium itself and do not count as versions here: the agent never offers one and never updates a project
+to one, not on the user's request either; it names the release that follows. The update never changes code, so every
+version that fixes or changes the code of Aquarium Core, a patch or a minor one too, lists the steps for existing
+projects under `### Code changes` in its changelog entry, security fixes marked and first; each says in brackets whom it
+concerns (`[all]`, `[Reef]`). `scripts/update_standards code` lays Aquarium's code before and after out in Git, as this
+project has it, so that Git merges the difference and shows where the project changed the same lines. The agent carries
+them out after the update as a step of its own, security fixes before anything else. Code changes that a major version
+requires run as a milestone of their own, following the `### Migration` section. Standards versions follow SemVer: major
+= code migration needed, minor = new rules, options or blocks, patch = clarifications and fixes.
 
 **Why.** The rules and Aquarium Core improve over time; projects should benefit, a security fix within days, without
 losing their own decisions or code.

@@ -2,7 +2,7 @@
 
 All notable changes to Aquarium are documented in this file.
 
-## [1.5.0-rc.2] - 2026-12-26
+## [1.5.0] - 2026-12-27
 
 ### Highlights
 
@@ -34,7 +34,8 @@ an existing project takes a new version with one merge.
   exceptions and no third: a technical one with fixed conditions, and the user's own instruction for one named thing.
 - **Updates go from one version to the next.** Only the way from the release directly before is guaranteed.
   `scripts/update_standards check` offers the version that follows the project's own, and `apply --version` refuses to
-  skip one (REL-12, REL-13).
+  skip one. An agent never updates a project to a release candidate: those serve the development of Aquarium itself
+  (REL-12, REL-13).
 - **Locks in Aquarium's own repository:** no push, no new pull request and no manual run on GitHub goes through before
   the short check is green locally, and manual release commands are refused. A project made from the template has none of
   them.
@@ -105,10 +106,10 @@ an existing project takes a new version with one merge.
 
 ### Code changes
 
-Carry these steps out in a project built with 1.4.0, or with 1.5.0-rc.1, which then stands for 1.4.0 below. One built
-with an older version takes every version before this one first, one after the other. The files come from the tag
-`v1.5.0-rc.2` of the template. The steps belong together, since every start refuses any pair of the extension and SQLite
-but the tested one: all of them are one step (`fix(core): apply the code changes of Aquarium 1.5.0-rc.2`).
+Carry these steps out in a project built with 1.4.0. One built with an older version takes every version before this one
+first, one after the other. The files come from the tag `v1.5.0` of the template. The steps belong together, since every
+start refuses any pair of the extension and SQLite but the tested one: all of them are one step (`fix(core): apply the
+code changes of Aquarium 1.5.0`).
 
 1. [all] **The new tools first.** Take `scripts/update_standards`, `scripts/update_standards.py` and `scripts/prune.py`
    from the new version: the older ones do not know the variants and cannot merge the code. Then let the new tool write

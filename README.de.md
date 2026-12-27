@@ -49,7 +49,7 @@ denselben Regeln und haben dieselbe Sicherheit und Qualität. Dein Programm ents
 | Variante | Gemacht für | So läuft sie | Stand |
 | --- | --- | --- | --- |
 | **[Aquarium Cove](#wie-es-weitergeht)**, die leichte | kleine Programme, etwa ein Notizbuch, ein Kalender oder ein Werkzeug für eine Aufgabe | ein Container, mit weniger Funktionen | in Entwicklung |
-| **[Aquarium Reef](variants/reef/README.de.md)**, die mittlere | mittelgroße Programme mit eigener Logik, Arbeit im Hintergrund und auf Wunsch einem Datenbankserver daneben | ein Container mit vielen Prozessen, die mit der Last mehr und weniger werden | **fertig zum Benutzen** |
+| **[Aquarium Reef](variants/reef/README.de.md)**, die mittlere | mittelgroße Programme mit eigener Logik, Arbeit im Hintergrund und auf Wunsch einem Datenbankserver daneben | ein Container mit vielen Prozessen, die mit der Last mehr und weniger werden | **einsatzbereit** |
 | **[Aquarium Atoll](#wie-es-weitergeht)**, die große | Programme, die eine GPU, einen eigenen Cache-Server, mehrere Datenbankserver oder andere Spezialisten brauchen | mehrere Container, asynchron | geplant |
 
 **Das Template, das du hier heute bekommst, ist Aquarium Reef.** Cove und Atoll kann man noch nicht benutzen. Wo sich
@@ -99,7 +99,7 @@ Was ein Container braucht, der über Jahre läuft, und wie Aquarium das löst:
 | Updates, die sich zurücknehmen lassen | eine Sicherung vor jedem Update; eine fehlgeschlagene Migration stellt die Daten wieder her | [docs/installation.md](docs/installation.md#updates) |
 | die Freiheit, sich bei der Datenbank umzuentscheiden | eine Sicherung der externen Datenbank lässt sich in jede der vier unterstützten zurückspielen, mit jedem Wert, jedem Schlüssel und jedem Zähler | [Datenbank wechseln, Daten behalten](#datenbank-wechseln-daten-behalten) |
 | einen Build, den du wiederholen kannst | jede Datei mit ihrer Prüfsumme festgelegt, neue Versionen warten 5 Tage, der Container lädt nie etwas herunter | [docs/build.md](docs/build.md) |
-| Gewissheit, dass es noch funktioniert | Gates bei jedem Commit, jedem Schritt und jedem Meilenstein, bis hin zu Mutationstests, wenn du sie wählst | [Gezeigt, nicht behauptet](#gezeigt-nicht-behauptet) |
+| Gewissheit, dass es noch funktioniert | Gates bei jedem Commit, jedem Schritt, jedem Meilenstein und vor jedem Release, bis hin zu Mutationstests, wenn du sie wählst | [Gezeigt, nicht behauptet](#gezeigt-nicht-behauptet) |
 
 ## Was du bekommst
 
@@ -158,7 +158,7 @@ hinter ihrem Gateway ergänzen, nach festen Regeln und mit denselben Contract-Te
 <table>
   <tr>
     <td width="50%"><img src=".github/readme/aquarium-charts.png" alt="Diagramme der letzten 24 Stunden: Speicher, Jobs und Anfragen"><br><sub>Die letzten 24 Stunden: Speicher, Jobs und Anfragen</sub></td>
-    <td width="50%"><img src=".github/readme/aquarium-jobs.png" alt="Die Liste der Jobs im dunklen Schema, mit den Jobs des letzten Tages auf ihren Plätzen"><br><sub>Die Jobs des letzten Tages auf ihren Slots</sub></td>
+    <td width="50%"><img src=".github/readme/aquarium-jobs.png" alt="Die Liste der Jobs im dunklen Schema, mit den Jobs des letzten Tages auf ihren Slots"><br><sub>Die Jobs des letzten Tages auf ihren Slots</sub></td>
   </tr>
   <tr>
     <td><img src=".github/readme/aquarium-palette.png" alt="Die Befehlspalette im dunklen Schema, die nach back sucht und Ansichten und Befehle anbietet"><br><sub>Die Befehlspalette auf Strg+K</sub></td>
@@ -274,8 +274,8 @@ fügt er Aquarium dort ein, und die Geschichte bleibt.
 scripts/doctor
 ```
 
-Es sieht sich Git, Docker mit Compose und buildx, den Kernel, die Architektur, den Speicher, die Uhr und den freien
-Platz an und nennt für alles, was nicht passt, die Abhilfe.
+Das Skript prüft Git, Docker mit Compose und buildx, den Kernel, die Architektur, den Speicher, die Uhr und den freien
+Platz und nennt für alles, was nicht passt, die Abhilfe.
 
 **3. Sag deinem Agenten, was du bauen willst.** Öffne den Ordner in deinem KI-Werkzeug und beschreibe dein Programm.
 Der Agent liest [`AGENTS.md`](AGENTS.md), lädt die Aquarium-Skills und beginnt mit fünf kurzen Fragen: deine Sprache,
@@ -326,9 +326,8 @@ sag mir bitte Bescheid.
 ## Aquarium Core
 
 Aquarium Core ist die Basis, auf der jedes Aquarium-Programm läuft, in jeder Variante. Es kommt mit dem Template als ein
-Paket unter einem Namen, gebaut und getestet für eine Art von Programm: einen Container, der rund um die Uhr läuft. Es
-erledigt die Arbeit, die ein anderer Stack an einen Prozessverwalter, einen Proxy vor den Workern und einen Cache-Server
-abgibt.
+Paket unter einem Namen, gebaut und getestet für Programme, die rund um die Uhr laufen. Es erledigt die Arbeit, die ein
+anderer Stack an einen Prozessverwalter, einen Proxy vor den Workern und einen Cache-Server abgibt.
 
 Was es für dein Programm tut:
 
@@ -354,8 +353,8 @@ immer nur Kopien: Jeder Datensatz geht sofort in die Datenbank, und Versionszäh
 aktuell. Jeder Cache hat ein Budget, sodass der Speicherverbrauch innerhalb der Grenze des Containers bleibt.
 
 Willst du hineinsehen? [What is Aquarium Core?](AQUARIUM_CORE.md) (auf Englisch) öffnet es: die Teile, wie sie im
-Container sitzen, wie jedes geprüft wird und was der Lasttest misst. Die Seite geht absichtlich ins Einzelne. Lass
-dich davon nicht abschrecken: Ein fertiges Paket ist innen nicht weniger verwickelt, man öffnet es nur selten.
+Container sitzen, wie sie geprüft werden und was der Lasttest misst. Die Seite geht absichtlich ins Einzelne. Lass dich
+davon nicht abschrecken: Ein fertiges Paket ist innen nicht weniger verwickelt, man öffnet es nur selten.
 
 ## Die Aquarium CLI
 
@@ -486,20 +485,21 @@ Port und ohne Token, und er beginnt nur mit Lesezugriff. Die Einzelheiten stehen
 Ein ehrlicher Hinweis zu den Kosten. Die Regeln sind streng und die Gates gründlich, deshalb dauert das Bauen hier
 länger und braucht mehr Tokens als ohne sie. Das ist Absicht: Gebaut wird ein Programm, das über Jahre rund um die Uhr
 läuft, nicht eines, das du startest, nutzt und wieder schließt. Die Gates haben feste Zeitbudgets: 3 Minuten vor jedem
-Commit, 4 Minuten nach einem Schritt, 10 Minuten am Ende eines Meilensteins und 15 Minuten vor einem Release.
-Gemessen sind sie auf den Rechnern der Maintainer; auf deinem kann es länger oder kürzer dauern.
+Commit, 4 Minuten nach einem Schritt, 10 Minuten am Ende eines Meilensteins und 15 Minuten vor einem Release. Gemessen
+sind sie auf meinen Rechnern; auf deinem kann es länger oder kürzer dauern.
 
-Einiges wird immer getestet: die Gates vor jedem Commit, nach jedem Schritt und an jedem Meilenstein, ein Test für
-jedes Abnahmekriterium, zuerst geschrieben, und die Tests von Aquarium Core, sobald sich Aquarium Core ändert. Wie
-viel mehr, wählst du, als eines von vier Testpaketen. Zu Beginn fragt dich der Agent, nennt, was jedes findet und was
-es kostet, und empfiehlt keines; ohne Antwort nimmt er `standard`, und du kannst es jederzeit ändern:
+Einiges wird immer getestet: die Gates vor jedem Commit, nach jedem Schritt, an jedem Meilenstein und vor einem Release,
+ein Test für jedes Abnahmekriterium, zuerst geschrieben, und die Tests von Aquarium Core, sobald sich Aquarium Core
+ändert. Wie viel mehr es sein soll, wählst du über eines von vier Testpaketen. Zu Beginn fragt dich der Agent, nennt,
+was jedes findet und was es kostet, und empfiehlt keines; ohne Antwort nimmt er `standard`, und du kannst es jederzeit
+ändern:
 
 | Paket | Was es hinzufügt |
 | --- | --- |
 | `light` | das Minimum: ein Test für jedes Abnahmekriterium und für jede Verbindung nach außen, einige erzeugte Eingaben |
 | `standard` | Grenzen für ungetesteten Code, automatische Prüfungen deiner Seiten in einem echten Browser, ein kurzer Lasttest |
 | `heavy` | Mutationstests der geänderten Dateien, mehr erzeugte Eingaben, ein längerer Lasttest |
-| `complete` | alles, wie Aquarium sich selbst testet |
+| `complete` | die meisten erzeugten Eingaben und, wenn sich Aquarium Core geändert hat, seine Stresstests |
 
 Das Paket ist eine Zeile in `config/build/gates.toml`. Mehr Tests bedeuten mehr Sicherheit, mehr Zeit und mehr Tokens;
 weniger Tests bedeuten einen schnelleren Build und mehr Risiko. Solange ein Schritt nur deinen eigenen Teil ändert,
@@ -507,9 +507,9 @@ seine Module, Befehle, Texte, Seiten und neuen Pakete, lassen die Gates die Test
 Paket: Diese Tests haben mit dem Release des Templates bestanden. Nur die Browserprüfungen jeder Seite laufen wieder,
 wenn sich deine Seiten ändern. Eine geänderte Version eines Pakets oder eine Änderung an Aquarium Core selbst holt sie
 zurück, und das Gate am Ende des Meilensteins dauert dann etwa doppelt so lange. Mit GitHub fragt der Agent außerdem, ob
-du die GitHub-CI überhaupt willst; ein privates Repository bezahlt sie mit seinen Freiminuten. Kein Projekt fährt die
-Stunde Mutationstests des Templates über alle Dateien. Der Agent hält fest, was du entschieden hast, und ändert es nie
-von sich aus.
+du die GitHub-CI überhaupt willst; ein privates Repository bezahlt sie mit seinen Freiminuten. Auch mit `complete`
+prüfen die Mutationstests nur die geänderten Dateien; den einstündigen Lauf über alle Dateien fährt nur das Template
+selbst. Der Agent hält fest, was du entschieden hast, und ändert es nie von sich aus.
 
 ## Die Aquarium Principles
 
@@ -630,7 +630,7 @@ Ein README kann alles behaupten. Das hier steht hinter den Sätzen oben:
 | --- | --- |
 | Schichten und Grenzen | 9 Import-Verträge und die Strukturtests, bei jedem Commit |
 | Die Tests selbst | Mutationstests: Mindestens 80 % der Änderungen, die sie am Code vornehmen, muss ein Test bemerken |
-| Last und Speicher | ein Lasttest (ab dem Paket `standard`) und der Notbetrieb bei Speichernot laufen in den Gates `verify` und `full` gegen das Image |
+| Last und Speicher | ein Lasttest (ab dem Paket `standard`) und der Notbetrieb bei knappem Speicher laufen in den Gates `verify` und `full` gegen das Image |
 | Die API | jede Operation des OpenAPI-Dokuments wird mit erzeugten gültigen und ungültigen Eingaben aufgerufen |
 | Die Oberfläche | Browsertests mit Prüfungen der Barrierefreiheit, Kontrast in beiden Farbschemata gemessen, ein Bildvergleich |
 | Lieferkette | Audits der Python- und npm-Pakete, ein Lizenz-Audit, eine Suche nach Geheimnissen über die ganze Geschichte |
@@ -884,7 +884,7 @@ Die Dokumentation ist auf Englisch. Jedes Dokument mit einem Satz, in der Reihen
 
 | Dokument | Was es abdeckt |
 | --- | --- |
-| [AQUARIUM_CORE.md](AQUARIUM_CORE.md) | was Aquarium Core ist: seine Teile, wie sie im Container sitzen und wie jedes geprüft wird |
+| [AQUARIUM_CORE.md](AQUARIUM_CORE.md) | was Aquarium Core ist: seine Teile, wie sie im Container sitzen und wie sie geprüft werden |
 | [docs/why.md](docs/why.md) | warum es Aquarium gibt, die Ideen dahinter und die Einwände gegen den Stack mit ihren Antworten |
 | [docs/terms.md](docs/terms.md) | jeder Name, den Aquarium einer Sache gibt, mit seiner genauen Bedeutung |
 | [docs/decisions/](docs/decisions/README.md) | die Entscheidungen, die Aquarium geprägt haben, jede mit den verworfenen Wegen |
@@ -907,7 +907,7 @@ Die Dokumentation ist auf Englisch. Jedes Dokument mit einem Satz, in der Reihen
 Aquarium steht unter der [MIT-Lizenz](LICENSE). Programme, die du damit baust, gehören dir, unter der Lizenz, die du
 wählst.
 
-Aquarium steht auf der Arbeit vieler Open-Source-Projekte, jedes mit seiner Lizenz in
+Aquarium baut auf der Arbeit vieler Open-Source-Projekte auf, jedes mit seiner Lizenz in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Danke an alle, die Open Source bauen, pflegen und unterstützen. Ohne
 eure Arbeit gäbe es Aquarium nicht.
 

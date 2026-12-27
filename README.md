@@ -98,7 +98,7 @@ What a container that runs for years needs, and how Aquarium provides it:
 | updates you can roll back | a backup before every update; a failed migration restores the data | [docs/installation.md](docs/installation.md#updates) |
 | room to change your mind about the database | a backup of the external database restores into any of the four supported ones, with every value, key and counter | [Change the database, keep the data](#change-the-database-keep-the-data) |
 | a build you can repeat | every file pinned with its checksum, new versions wait 5 days, the container never downloads anything | [docs/build.md](docs/build.md) |
-| a way to know it still works | gates on every commit, every step and every milestone, down to mutation testing if you choose it | [Shown, not claimed](#shown-not-claimed) |
+| a way to know it still works | gates on every commit, every step, every milestone and before every release, down to mutation testing if you choose it | [Shown, not claimed](#shown-not-claimed) |
 
 ## What you get
 
@@ -318,8 +318,8 @@ I develop on Linux, on Windows with WSL2 and on macOS. If something does not wor
 ## Aquarium Core
 
 Aquarium Core is the base every Aquarium program runs on, in every variant. It comes with the template as one package
-under one name, built and tested for one kind of program: a container that runs around the clock. It does the work that
-another stack hands to a process manager, a proxy in front of the workers and a cache server.
+under one name, built and tested for programs that run around the clock. It does the work that another stack hands to a
+process manager, a proxy in front of the workers and a cache server.
 
 What it does for your program:
 
@@ -469,23 +469,24 @@ reference, `--help --json`, a short `/llms.txt`, the OpenAPI document and, with 
 server whose tools are the catalog's commands. Locally, an agent connects without a port and without a token, and it
 starts with read access only. The details are in [docs/mcp.md](docs/mcp.md).
 
-One honest note on cost. The rules are strict and the gates are thorough, so building here takes longer and uses
-more tokens than building without them. That is on purpose: what gets built is a program that runs around the clock
-for years, not one you start, use and close. The gates have fixed time budgets: 3 minutes before every commit, 4
-minutes after a step, 10 minutes at the end of a milestone and 15 minutes before a release. They are measured on the
-maintainers' machines; on yours it can take more or less time.
+One honest note on cost. The rules are strict and the gates are thorough, so building here takes longer and uses more
+tokens than building without them. That is on purpose: what gets built is a program that runs around the clock for
+years, not one you start, use and close. The gates have fixed time budgets: 3 minutes before every commit, 4 minutes
+after a step, 10 minutes at the end of a milestone and 15 minutes before a release. They are measured on my machines; on
+yours it can take more or less time.
 
-A few things are always tested: the gates before every commit, after every step and at every milestone, a test for
-every acceptance criterion, written first, and the tests of Aquarium Core whenever Aquarium Core changes. How
-much more is yours to choose, as one of four test packages. At the start, the agent asks you, names what each one finds
-and what it costs, and recommends none; without an answer it takes `standard`, and you can change it at any time:
+A few things are always tested: the gates before every commit, after every step, at every milestone and before a
+release, a test for every acceptance criterion, written first, and the tests of Aquarium Core whenever Aquarium Core
+changes. How much more is yours to choose, as one of four test packages. At the start, the agent asks you, names what
+each one finds and what it costs, and recommends none; without an answer it takes `standard`, and you can change it at
+any time:
 
 | Package | What it adds |
 | --- | --- |
 | `light` | the minimum: a test for every acceptance criterion and for every connection to the outside, a few generated inputs |
 | `standard` | limits for untested code, automatic checks of your pages in a real browser, a short load test |
 | `heavy` | mutation testing of the changed files, more generated inputs, a longer load test |
-| `complete` | everything, as Aquarium tests itself |
+| `complete` | the most generated inputs and, when Aquarium Core changed, its stress tests |
 
 The package is one line in `config/build/gates.toml`. More tests mean more safety, more time and more tokens; fewer
 tests mean a faster build and more risk. While a step changes only your own part, its modules, commands, texts, pages
@@ -493,8 +494,8 @@ and new packages, the gates leave out the tests of Aquarium Core, with every pac
 template release. Only the browser checks of every page run again when your pages change. A changed version of a package
 or a change to Aquarium Core itself brings them back, and the gate at the end of the milestone then takes about twice as
 long. With GitHub, the agent also asks whether you want the GitHub CI at all; a private repository pays for it with its
-free minutes. No project runs the template's hour of mutation testing over every file. The agent records what you
-decided and never changes it on its own.
+free minutes. Even with `complete`, mutation testing covers only the files that changed; the hour-long run over every
+file stays with the template itself. The agent records what you decided and never changes it on its own.
 
 ## The Aquarium Principles
 
@@ -613,7 +614,7 @@ A README can say anything. This is what stands behind the sentences above:
 | --- | --- |
 | Layers and boundaries | 9 import contracts and the structural tests, on every commit |
 | The tests themselves | mutation testing: at least 80% of the changes it makes to the code must be noticed by a test |
-| Load and memory | a load test (from the package `standard` up) and the memory emergency mode run against the image in the verify and full gates |
+| Load and memory | a load test (from the `standard` package up) and the memory emergency mode run against the image in the verify and full gates |
 | The API | every operation of the OpenAPI document is called with generated valid and invalid input |
 | The interface | browser tests with accessibility checks, contrast measured in both color schemes, a visual comparison |
 | Supply chain | audits of the Python and npm packages, a license audit, a secret scan over the whole history |

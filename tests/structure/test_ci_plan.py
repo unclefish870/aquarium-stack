@@ -629,7 +629,7 @@ def test_a_project_s_canceled_run_counts_as_replaced_only_by_a_run_of_its_group(
             "release-1.3.0",
             "complete",
             ["x86_64", "aarch64"],
-            ["image serial", "checks unit integration heavy", "pruned"],
+            ["image", "checks unit integration", "heavy serial", "pruned"],
         ),
     ],
 )
@@ -653,7 +653,7 @@ def test_a_pull_request_to_the_template_is_short_and_its_release_runs_everything
     ]
     if plan["mutation_all"] == "true":
         # GitHub runs 20 jobs at once: with more, one would wait, and the run take far longer.
-        assert len(matrix) + len(json.loads(plan["mutation_matrix"])) == 17
+        assert len(matrix) + len(json.loads(plan["mutation_matrix"])) == 20
 
 
 def test_a_merge_to_the_template_checks_everything_on_both_architectures(tmp_path: Path) -> None:

@@ -215,7 +215,7 @@ it runs everything; a project tests what it changes, with the test package its u
 | after a merge to `main` | `check` over everything | `verify`; `full` on version tags |
 | test package | `light` on a pull request, `complete` after a merge and on the pull request of a release | the user's choice in `config/build/gates.toml` |
 | Aquarium Core's tests | all of them, every run | only when the project changed Aquarium Core |
-| mutation testing | every file (`--all`), 11 parallel shards, only on x86-64 | only the changed files, minutes, with the packages `heavy` and `complete`; never `--all` |
+| mutation testing | every file (`--all`), 12 parallel shards, only on x86-64 | only the changed files, minutes, with the packages `heavy` and `complete`; never `--all` |
 | release | `standards-release.yml`; `release.yml` never publishes there | `release.yml`, without mutation testing, without the gates when the tag's CI ran green |
 <!-- aquarium:end template -->
 
