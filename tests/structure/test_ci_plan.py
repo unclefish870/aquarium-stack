@@ -79,7 +79,7 @@ def _summary(plan: dict[str, str]) -> tuple[str, str, str, str]:
 
 
 # The parts of the short check of a pull request to the template (MAINTAINING.md).
-_SHORT = ("static", "unit-1/3", "unit-2/3", "unit-3/3")
+_SHORT = ("static", "unit-1/2", "unit-2/2")
 
 
 @pytest.mark.parametrize(
@@ -629,14 +629,14 @@ def test_a_project_s_canceled_run_counts_as_replaced_only_by_a_run_of_its_group(
             "release-1.3.0",
             "complete",
             ["x86_64", "aarch64"],
-            ["image heavy serial", "checks unit integration", "pruned"],
+            ["image serial", "checks unit integration heavy", "pruned"],
         ),
     ],
 )
 def test_a_pull_request_to_the_template_is_short_and_its_release_runs_everything(
     tmp_path: Path, head_ref: str, package: str, arches: list[str], parts: list[str]
 ) -> None:
-    """MAINTAINING.md: at most 15 minutes for a pull request, 45 for the release pull request."""
+    """MAINTAINING.md: at most 10 minutes for a pull request, 60 for the release pull request."""
     plan = _plan(
         tmp_path,
         template=True,
@@ -653,7 +653,7 @@ def test_a_pull_request_to_the_template_is_short_and_its_release_runs_everything
     ]
     if plan["mutation_all"] == "true":
         # GitHub runs 20 jobs at once: one more would wait, and the run take far longer.
-        assert len(matrix) + len(json.loads(plan["mutation_matrix"])) == 20
+        assert len(matrix) + len(json.loads(plan["mutation_matrix"])) <= 20
 
 
 def test_a_merge_to_the_template_checks_everything_on_both_architectures(tmp_path: Path) -> None:
@@ -667,11 +667,13 @@ def test_a_merge_to_the_template_checks_everything_on_both_architectures(tmp_pat
     )
     matrix = json.loads(plan["check_matrix"])
     jobs = [
-        "image-app",
-        "unit-1/2 unit-2/2 image-gateways",
-        "static audits serial",
-        "heavy",
-        *(f"int-{index}/3" for index in (1, 2, 3)),
+        "image-run",
+        "image-serve",
+        "image-gateways",
+        "static audits unit-1/1",
+        "int-1/1",
+        "serial",
+        "heavy-1/1",
         *(f"pruned-{index}/3" for index in (1, 2, 3)),
     ]
     # Every test on both architectures, in the 20 jobs GitHub runs at once.

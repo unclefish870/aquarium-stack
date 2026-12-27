@@ -210,12 +210,12 @@ it runs everything; a project tests what it changes, with the test package its u
 
 | | The Aquarium template's own repository | A project made from the template |
 | --- | --- | --- |
-| when its CI runs | the short `check` on every pull request (at most 10 minutes); `check` over everything after a merge to `main` (at most 30); `full` with the whole mutation suite on the pull request of a release (at most 45), never on that of a candidate; always both architectures | on every push, pull request and version tag, when the user chose the GitHub CI |
-| `check` | on a pull request four parts side by side on each architecture: the fast gates without their tests and three slices of the unit tests; after a merge every part of the gates, in the same ten jobs on each architecture | three parts side by side in a public repository |
+| when its CI runs | the short `check` on every pull request (at most 10 minutes); `check` over everything after a merge to `main` (at most 30); `full` with the whole mutation suite on the pull request of a release (at most 60), never on that of a candidate; always both architectures | on every push, pull request and version tag, when the user chose the GitHub CI |
+| `check` | on a pull request three parts side by side on each architecture: the fast gates without their tests and two slices of the unit tests; after a merge every part of the gates, in the same ten jobs on each architecture | three parts side by side in a public repository |
 | after a merge to `main` | `check` over everything | `verify`; `full` on version tags |
 | test package | `light` on a pull request, `complete` after a merge and on the pull request of a release | the user's choice in `config/build/gates.toml` |
 | Aquarium Core's tests | all of them, every run | only when the project changed Aquarium Core |
-| mutation testing | every file (`--all`), 14 parallel shards, within 40 minutes | only the changed files, minutes, with the packages `heavy` and `complete`; never `--all` |
+| mutation testing | every file (`--all`), 11 parallel shards, only on x86-64 | only the changed files, minutes, with the packages `heavy` and `complete`; never `--all` |
 | release | `standards-release.yml`; `release.yml` never publishes there | `release.yml`, without mutation testing, without the gates when the tag's CI ran green |
 <!-- aquarium:end template -->
 

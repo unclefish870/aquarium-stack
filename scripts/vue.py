@@ -82,6 +82,8 @@ COMMANDS = {
     ],
     "test": [["run", "test"]],
 }
+# How many of the checks run at a time: each reads the whole interface and takes up to 1 GB.
+AT_ONCE = 3
 # Stryker's configuration, relative to the frontend; `mutate` lists the files it mutates.
 STRYKER_CONFIG = "stryker.config.json"
 # Where Stryker keeps its copies of the frontend: tempDirName of frontend/stryker.config.json.
@@ -118,11 +120,28 @@ def coverage_limits(root: Path) -> bool:
     return chosen != "light"
 
 
-def npm(frontend: Path, *arguments: str) -> None:
-    """Runs npm in the frontend folder; stops with its exit code if it fails."""
-    done = subprocess.run(["npm", *arguments], cwd=frontend, check=False)  # noqa: S603, S607 - npm from the dev container
+def npm(frontend: Path, *arguments: str, whole: bool = False) -> None:
+    """Runs npm in the frontend folder; stops with its exit code if it fails.
+
+    With `whole` its output comes in one piece at the end, for commands that run side by side.
+    """
+    kept: dict[str, Any] = {"stdout": subprocess.PIPE, "stderr": subprocess.STDOUT, "text": True}
+    done = subprocess.run(["npm", *arguments], cwd=frontend, check=False, **(kept if whole else {}))  # noqa: S603, S607 - npm from the dev container
+    if whole:
+        sys.stdout.write(done.stdout)
     if done.returncode != 0:
         sys.exit(done.returncode)
+
+
+def npm_each(frontend: Path, commands: list[list[str]]) -> None:
+    """Runs several npm commands side by side; all of them, also after a red one."""
+    if len(commands) == 1:
+        npm(frontend, *commands[0])
+        return
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        runs = [pool.submit(npm, frontend, *arguments, whole=True) for arguments in commands]
+    for run in runs:
+        run.result()
 
 
 def install(frontend: Path) -> None:
@@ -484,8 +503,8 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(f"vue: {treemap(options.frontend)}\n")
     else:
         extra = _passed_on(options)
-        for arguments in COMMANDS.get(options.command, []):
-            npm(options.frontend, *arguments, *extra)
+        commands = COMMANDS.get(options.command, [])
+        npm_each(options.frontend, [[*arguments, *extra] for arguments in commands])
         if options.command == "build":
             compress(options.out or (options.frontend / BUILT).resolve())
     return 0

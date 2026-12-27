@@ -5,6 +5,7 @@ made (scripts/maintain/traces.py). The setup step removes this folder (SET-04).
 """
 
 import ast
+import functools
 import json
 import re
 import shutil
@@ -46,16 +47,34 @@ def _modules_that_go(blocks: set[str]) -> set[str]:
     }
 
 
-def _imports(root: Path) -> set[str]:
-    """The top-level modules every Python file of the copy imports."""
+@functools.cache  # most files are the same in every copy
+def _imported(text: str) -> frozenset[str]:
+    """The top-level modules a Python file imports; it must be valid."""
     found: set[str] = set()
-    for path in root.rglob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Import):
-                found |= {alias.name.split(".")[0] for alias in node.names}
-            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-                found.add(node.module.split(".")[0])
-    return found
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            found |= {alias.name.split(".")[0] for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            found.add(node.module.split(".")[0])
+    return frozenset(found)
+
+
+_READERS: dict[str, Callable[[str], object]] = {
+    ".py": _imported,
+    ".yaml": lambda text: list(yaml.compose_all(text)),  # Compose has tags of its own
+    ".toml": tomllib.loads,
+    ".json": json.loads,
+}
+
+
+@functools.cache
+def _error(suffix: str, text: str) -> str | None:
+    """Why a file with this content is not valid."""
+    try:
+        _READERS[suffix](text)
+    except Exception as error:
+        return str(error)
+    return None
 
 
 PRUNINGS = sorted({tuple(sorted(with_dependents({name, "example"}))) for name in BLOCKS["block"]})
@@ -67,20 +86,15 @@ def test_a_pruned_repository_stays_valid(tmp_path: Path, blocks: tuple[str, ...]
     valid files, no unused import, no import of a package that goes with them, and only known
     events (QUA-13)."""
     root = pruned(tmp_path, set(blocks))
-    assert not _imports(root) & _modules_that_go(set(blocks))
-    checks: dict[str, Callable[[str], object]] = {
-        ".py": ast.parse,
-        ".yaml": lambda text: list(yaml.compose_all(text)),  # Compose has tags of its own
-        ".toml": tomllib.loads,
-        ".json": json.loads,
-    }
+    imported: set[str] = set()
     for path in sorted(root.rglob("*")):
-        check = checks.get(path.suffix)
-        if check is not None and path.is_file():
-            try:
-                check(path.read_text(encoding="utf-8"))
-            except Exception as error:
-                pytest.fail(f"{path.relative_to(root)}: {error}")
+        if path.suffix in _READERS and path.is_file():
+            text = path.read_text(encoding="utf-8")
+            error = _error(path.suffix, text)
+            assert error is None, f"{path.relative_to(root)}: {error}"
+            if path.suffix == ".py":
+                imported |= _imported(text)
+    assert not imported & _modules_that_go(set(blocks))
     flakes = subprocess.run(  # noqa: S603 - the dev container's ruff, a list without shell
         [
             shutil.which("ruff") or "ruff",

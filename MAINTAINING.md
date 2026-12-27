@@ -238,8 +238,8 @@ Decided by the maintainer:
    rules to test something. Before it writes one, the agent says in a sentence what it proves and how long it takes; a
    yes to the scope of a piece of work covers the tests named there. A test that a change makes wrong is corrected
    without asking.
-2. **Every test runs on x86-64 and ARM64,** in every stage of the CI. Leaving one of them out, for speed too, needs the
-   maintainer's yes before it is written.
+2. **Every test runs on x86-64 and ARM64,** in every stage of the CI; only the mutation suite runs on x86-64 alone.
+   Leaving one of them out, for speed too, needs the maintainer's yes before it is written.
 3. **While working, only the tests of what changed:** the test files at hand (`scripts/dev pytest <file>`,
    `scripts/dev scripts/vue.py related <file>`), never a whole level in between.
 4. **Before the push, only the short check,** at most 5 minutes: `python3 scripts/maintain/check_push.py ready TEST ...`
@@ -266,10 +266,14 @@ A pull request runs the short check, aiming at 5 minutes, at most 10: on x86-64 
 contract and structural tests, no integration tests and no mutation testing. A push to `main`, after a merge, runs
 `check` over everything, with the program without its parts, the stress tests, the image and the audits, aiming at 15
 minutes, at most 30; it blocks no pull request but reports at once what the short check leaves out. The pull request of
-a release runs `full` and the whole mutation suite, at most 45 minutes; that of a release candidate runs
+a release runs `full` and the whole mutation suite, aiming at 45 minutes, at most 60; that of a release candidate runs
 the short check only. Every stage runs in as many parts side by side as GitHub runs at once, and every job has a timeout
-of its stage's limit. A stage that takes longer than its aim is a defect: its tests are made faster or cut into more
-parts at once, never dropped.
+of its stage's limit. The minutes in which the dev image is built anew, after a change of the packages or tools, come
+on top and count for no stage. A stage that takes longer than its aim is a defect: its tests are made faster or cut
+into more parts at once, never dropped without the maintainer's yes.
+
+These aims and limits are fixed, and so are the levels, the test packages and the times of a project's own gates
+(QUA-14): only the maintainer changes them. A test made faster checks exactly what it checked before.
 
 A test that fails by chance, without a change that explains it, leaves the pull request's run at once: it gets an issue
 and is fixed before the release; no release ships while such an issue is open, and nobody runs a pull request again

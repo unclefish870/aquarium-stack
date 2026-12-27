@@ -196,7 +196,7 @@ suite() {  # the tests of the suite against the three servers, none skipped; eac
     -e HOME=/home/dev -e AQUARIUM_TEST_POSTGRES="postgresql+psycopg://$user:$password@postgres/postgres" \
     -e AQUARIUM_TEST_MARIADB="mariadb+pymysql://$user:$password@mariadb/aquarium" \
     -e AQUARIUM_TEST_MYSQL="mysql+pymysql://$user:$password@mysql/aquarium" \
-    -v "$PWD:/app" --tmpfs /app/.secrets:mode=0700 --shm-size 1g -w /app \
+    -v "$PWD:/app" --tmpfs /app/.secrets:mode=0700 --tmpfs /tmp:exec,mode=1777 --shm-size 1g -w /app \
     "$(docker compose -f compose.dev.yaml config --images dev)" \
     pytest -q -rs -n "$workers" -p no:randomly -p no:cacheprovider --allow-hosts=127.0.0.1,::1,postgres,mariadb,mysql \
     -k "postgresql or mariadb or mysql or not sqlite" "${tests[@]}" 2>&1) || {

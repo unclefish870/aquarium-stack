@@ -18,7 +18,7 @@ def npm_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, ...]]:
     """Records every npm call instead of running npm; `ci` creates node_modules as npm would."""
     calls: list[tuple[str, ...]] = []
 
-    def fake(frontend: Path, *arguments: str) -> None:
+    def fake(frontend: Path, *arguments: str, whole: bool = False) -> None:  # noqa: ARG001 - as vue.npm
         calls.append(arguments)
         if arguments[0] == "ci":
             (frontend / "node_modules").mkdir(exist_ok=True)
@@ -62,7 +62,8 @@ def test_only_build_gets_the_output_folder(
     assert npm_calls[-1] == ("run", "build", "--", "--outDir", str(out.resolve()))
     _main(frontend, "check", "--out", str(out))
     checks = ("lint", "lint:styles", "typecheck", "types", "unused", "imports")
-    assert npm_calls[-len(checks) :] == [("run", name) for name in checks]
+    ran = npm_calls[-len(checks) :]  # side by side, in any order
+    assert sorted(ran) == sorted(("run", name) for name in checks)
 
 
 def test_node_modules_from_the_build_with_its_marker_is_not_installed_again(

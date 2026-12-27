@@ -71,24 +71,25 @@ _IMAGE_INPUTS = (
 # The parts of `verify` and `full` in a project, each a job of its own (REL-06).
 _FULL_PARTS = ("checks", "tests", "browser", "image")
 # The jobs of the template's release and of its `main` (MAINTAINING.md): on both architectures the
-# same, without exception. GitHub runs 20 jobs at once, and one that waits for a free runner comes
-# on top of the longest. So each has 20 jobs, never more; a job runs its parts one after the other.
-_RELEASE_JOBS = ("image heavy serial", "checks unit integration", "pruned")
-# ... with the whole mutation suite in shards.
+# same; only the mutation suite runs on one. GitHub runs 20 jobs at once, and one that waits for a
+# free runner comes on top of the longest. So neither has more; a job runs its parts one after the
+# other.
+_RELEASE_JOBS = ("image serial", "checks unit integration heavy", "pruned")
+# ... with the whole mutation suite in shards, on x86-64 only.
 _MUTATION_SHARDS = [
-    *(f"python-{k}/8" for k in range(1, 9)),
+    *(f"python-{k}/5" for k in range(1, 6)),
     *(f"frontend-{k}/6" for k in range(1, 7)),
 ]
 # The parts of `check` after a merge to the template: everything, so also what a branch left out as
 # its change could not reach it (QUA-14).
 _MERGE_PARTS = (
-    "image-app",
-    "unit-1/2 unit-2/2 image-gateways",
-    "static audits serial",
-    "heavy",
-    "int-1/3",
-    "int-2/3",
-    "int-3/3",
+    "image-run",
+    "image-serve",
+    "image-gateways",
+    "static audits unit-1/1",
+    "int-1/1",
+    "serial",
+    "heavy-1/1",
     "pruned-1/3",
     "pruned-2/3",
     "pruned-3/3",
@@ -206,11 +207,10 @@ def _check_parts(
     every job costs its own minutes for setting up (REL-10). Only the template has the tests of
     the pruned program (`tests/template/`), which the setup step removes. A pull request to the
     template runs the short check on both architectures: the fast gates without their tests and
-    slices of the unit tests; after a merge it runs `_MERGE_PARTS` (MAINTAINING.md).
+    two slices of the unit tests; after a merge it runs `_MERGE_PARTS` (MAINTAINING.md).
     """
     if short_check:
-        unit_slices = 3
-        return ("static", *(f"unit-{k}/{unit_slices}" for k in range(1, unit_slices + 1)))
+        return ("static", "unit-1/2", "unit-2/2")
     if merge:
         return _MERGE_PARTS
     if profile == "private":

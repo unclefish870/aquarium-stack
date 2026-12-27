@@ -25,6 +25,9 @@ services:
     # What the program's own `serve` (scripts/vue.py dev) shares among its processes on its tmpfs, as in compose.yaml.
     tmpfs:
       - /app/.secrets:mode=0700
+      # The files of the tests: every commit of a database waits for the disk otherwise (QUA-14). It takes only the
+      # memory of the files in it.
+      - /tmp:size=50%,mode=1777,exec
       - /run/aquarium:size=33%,mode=1777
     # The shared memory the database engine of the tests maps its files into (2g for parallel tests and mutmut).
     shm_size: 2g

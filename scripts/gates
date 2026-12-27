@@ -34,11 +34,11 @@
 # locally (REL-06).
 # `check --part static|unit-K/N` is the short check of a pull request to the template itself, in parts side by side:
 # the fast gates without their tests and Vitest; slice K of N of the unit, contract and structural tests. After a merge
-# the template adds `int-K/N`, slice K of N of the integration tests, `heavy`, the browser tests and the tests with a
-# program of their own, `serial`, the tests that need the machine for themselves, `pruned-K/N`, the copies of the
-# program without some of its parts, `audits`, the audits and the checks of the history, which `check` holds in no
-# other way, and `image-app` / `image-gateways`, the two halves of the image gates. A slice takes every N-th test by
-# name (`pytest --slice K/N`, tests/conftest.py).
+# the template adds `int-K/N`, slice K of N of the integration tests, `heavy-K/N`, of the browser tests and the tests
+# with a program of their own, `serial`, the tests that need the machine for themselves, `pruned-K/N`, the copies of
+# the program without some of its parts, `audits`, the audits and the checks of the history, which `check` holds in no
+# other way, and `image-run` / `image-serve` / `image-gateways`, the thirds of the image gates. A slice takes every
+# N-th test by name (`pytest --slice K/N`, tests/conftest.py).
 # In the template `verify` and `full` take what `tests` and `browser` hold in smaller parts too: `unit`, the unit,
 # contract and structural tests with the coverage limits, `integration`, `heavy`, `serial` and `pruned`.
 # A part records no green state: only the whole stage does.
@@ -114,11 +114,11 @@ if [[ -n $PART ]]; then
       exit 2
     }
   elif [[ ${1:-} == check || ${1:-} == check-code ]]; then
-    check_parts='^(unit|integration|pruned|image|image-app|image-gateways|static|heavy|serial|audits'
-    check_parts+='|(unit|int|pruned)-[1-9][0-9]*/[1-9][0-9]*)$'
+    check_parts='^(unit|integration|pruned|image|image-run|image-serve|image-gateways|static|serial|audits'
+    check_parts+='|(unit|int|heavy|pruned)-[1-9][0-9]*/[1-9][0-9]*)$'
     [[ $PART =~ $check_parts ]] || {
-      echo "gates: part $PART of check is not unit, integration, pruned, image, image-app, image-gateways, static," \
-        "heavy, serial, audits, unit-K/N, int-K/N or pruned-K/N" >&2
+      echo "gates: part $PART of check is not unit, integration, pruned, image, image-run, image-serve," \
+        "image-gateways, static, serial, audits, unit-K/N, int-K/N, heavy-K/N or pruned-K/N" >&2
       exit 2
     }
   elif [[ ${1:-} == mutation ]]; then
@@ -728,11 +728,12 @@ check_code() {  # $1 = changed paths, $2 = tree
       $(tests_in integration)
     return
   fi
-  if [[ $PART == heavy ]]; then
+  if [[ $PART == heavy-* ]]; then
     [[ -f frontend/package-lock.json ]] && python3 scripts/vue.py install
-    echo "== the browser tests and the tests with processes or a program of their own, $HEAVY_WORKERS at a time"
+    echo "== slice ${PART#heavy-} of the browser tests and the tests with processes or a program of their own," \
+      "$HEAVY_WORKERS at a time"
     # shellcheck disable=SC2046
-    selected_tests pytest -q -n "$HEAVY_WORKERS" -m "$(deep "heavy and not serial")" \
+    selected_tests pytest -q -n "$HEAVY_WORKERS" --slice "${PART#heavy-}" -m "$(deep "heavy and not serial")" \
       $(tests_in unit integration browser)
     return
   fi
@@ -1172,7 +1173,7 @@ ldd_gate() {  # $1 = image, then the folders to check
   [[ -z $missing ]] || { echo "$image: missing libraries (CTR-10):" >&2; echo "$missing" >&2; return 1; }
 }
 
-# The image gates: $1 = level, $2 = scope: all (default), app (ldd, run, serve), gateways (storage, database), beside
+# The image gates: $1 = level, $2 = scope: all (default), run (ldd, run), serve, gateways (storage, database), beside
 # (what other parts can run beside) or alone (serve, whose load test needs the machine for itself). `check` runs only
 # the tests of the image that the change in IMAGE_CHANGE can reach.
 IMAGE_CHANGE='*'
@@ -1180,7 +1181,8 @@ image_gates() {
   local level=$1 scope=${2:-all} image step steps due=0 reached=''
   case $scope in
     all) steps='image image-run image-serve image-storage image-database' ;;
-    app) steps='image image-run image-serve' ;;
+    run) steps='image image-run' ;;
+    serve) steps='image-serve' ;;
     gateways) steps='image-storage image-database' ;;
     beside) steps='image image-run image-storage image-database' ;;
     alone) steps='image-serve' ;;
@@ -1417,19 +1419,13 @@ case ${1:-} in
     inside || one_heavy_run
     TREE=$tree LEVEL_RANK=1 IMAGE_CHANGE=$changed
     begin_times "scripts/gates check${PART:+ --part $PART}"
-    if [[ $PART == image || $PART == image-app || $PART == image-gateways ]]; then
+    if [[ $PART == image || $PART == image-* ]]; then
       if inside; then
         echo "The image gates need Docker: run scripts/gates check --part $PART on the host." >&2
         exit 3
       fi
       if touches "$changed" "$IMAGE"; then
-        if [[ $PART == image-app ]]; then
-          image_gates check app
-        elif [[ $PART == image-gateways ]]; then
-          image_gates check gateways
-        else
-          image_gates check
-        fi
+        if [[ $PART == image ]]; then image_gates check; else image_gates check "${PART#image-}"; fi
       else
         echo "The change does not reach the image."
       fi

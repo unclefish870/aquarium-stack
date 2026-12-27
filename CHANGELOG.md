@@ -50,6 +50,9 @@ an existing project takes a new version with one merge.
   on the same files, a change runs only the parts and tests it can reach, and after a red part the same command goes on
   where it stopped. `scripts/gates full` of a project took 16 to 20 minutes and takes about 10. No test was left out
   (QUA-14).
+- **The tests** migrate a new database once and copy it for every program they start, and their files lie in the memory
+  of the dev container: the integration tests take about a third of the time. The checks of the interface
+  run side by side.
 - **Kept results, events that wait for a webhook and the details of running uploads** are in the databases instead of
   files of their own. Media types, the ways to sign in, the short forms of a schedule, the pairs of colors that are
   checked and the icons and shortcuts of the installed app are tables of the reference database. An update and the
