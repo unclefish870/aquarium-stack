@@ -270,7 +270,7 @@ a release runs `full` and the whole mutation suite, aiming at 45 minutes, at mos
 the short check only. Every stage runs in as many parts side by side as GitHub runs at once, and every job has a timeout
 of its stage's limit. The minutes in which the dev image is built anew, after a change of the packages or tools, come
 on top and count for no stage. A stage that takes longer than its aim is a defect: its tests are made faster or cut
-into more parts at once, never dropped without the maintainer's yes.
+into more parts at once, never dropped.
 
 These aims and limits are fixed, and so are the levels, the test packages and the times of a project's own gates
 (QUA-14): only the maintainer changes them. A test made faster checks exactly what it checked before.

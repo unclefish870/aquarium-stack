@@ -652,8 +652,8 @@ def test_a_pull_request_to_the_template_is_short_and_its_release_runs_everything
         (arch, part) for arch in arches for part in parts
     ]
     if plan["mutation_all"] == "true":
-        # GitHub runs 20 jobs at once: one more would wait, and the run take far longer.
-        assert len(matrix) + len(json.loads(plan["mutation_matrix"])) <= 20
+        # GitHub runs 20 jobs at once: with more, one would wait, and the run take far longer.
+        assert len(matrix) + len(json.loads(plan["mutation_matrix"])) == 17
 
 
 def test_a_merge_to_the_template_checks_everything_on_both_architectures(tmp_path: Path) -> None:

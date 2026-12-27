@@ -121,6 +121,8 @@ def leaving(
 
 def as_its_variant() -> Path:
     """The repository as the first variant, once per process: to copy and read, never to change."""
+    if not Path(_first_variant().name).is_dir():  # it lay in the folder of an earlier test run
+        _first_variant.cache_clear()
     return Path(_first_variant().name)
 
 

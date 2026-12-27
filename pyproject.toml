@@ -616,5 +616,8 @@ also_copy = [
 ]
 pytest_add_cli_args_test_selection = ["tests/unit", "tests/contract"]
 # Every mutant meets the tests in the same order, so that two runs give the same score; keep
-# enough pytest session folders that parallel mutmut children never delete a sibling's basetemp.
-pytest_add_cli_args = ["-p", "no:randomly", "-o", "tmp_path_retention_count=32"]
+# enough pytest session folders that parallel mutmut children never delete a sibling's basetemp, and the
+# folder of a green run too: the next run in the same process still knows its databases.
+pytest_add_cli_args = [
+    "-p", "no:randomly", "-o", "tmp_path_retention_count=32", "-o", "tmp_path_retention_policy=all",
+]

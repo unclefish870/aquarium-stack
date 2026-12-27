@@ -579,6 +579,9 @@ heavy_workers() {
   echo "$workers"
 }
 HEAVY_WORKERS=$(heavy_workers)
+# Where the tests under load and the mutation suite keep their files: on the disk, as the program does. The files of
+# the others lie in the memory of the dev container (compose.dev.yaml).
+ON_DISK=/var/tmp
 
 # Coverage and mutation thresholds (QUA-10, QUA-11) for the kernel and the domain and application layers.
 CORE='src/app/kernel/*,src/app/modules/*/domain/*,src/app/modules/*/application/*'
@@ -740,7 +743,7 @@ check_code() {  # $1 = changed paths, $2 = tree
   if [[ $PART == serial ]]; then
     [[ -f frontend/package-lock.json ]] && python3 scripts/vue.py install
     echo "== the tests that need the machine or a shared file for themselves"
-    selected_tests pytest -q -m "$(deep serial)" tests/browser tests/integration/test_vue_bundles.py \
+    TMPDIR=$ON_DISK selected_tests pytest -q -m "$(deep serial)" tests/browser tests/integration/test_vue_bundles.py \
       tests/unit/platform/test_scratch.py tests/integration/test_web_workers.py \
       tests/integration/test_capacity_program.py tests/integration/test_crashes_program.py \
       tests/integration/test_steady_program.py
@@ -906,12 +909,13 @@ api_stability() {
 # One group of tests with coverage: $1 = part, $2 = how many at a time (0: one after the other), $3 = marker, then the
 # rest for pytest. Every part keeps its coverage, so that one that runs again joins those that were green before.
 tests_with_coverage() {
-  local name=${1%%:*} workers=() data marker=$3
+  local name=${1%%:*} workers=() data marker=$3 files=${TMPDIR:-/tmp}
   data=$(part_coverage "$1" "$PART_KEY")
-  [[ $2 == 0 ]] || workers=(-n "$2")
+  if [[ $2 == 0 ]]; then files=$ON_DISK; else workers=(-n "$2"); fi
   [[ $name == quick || $name == texts ]] || marker=$(deep "$3")  # as in the commit hook, every one of them
   rm -f "$PARTS/coverage-$1-"*
-  COVERAGE_FILE=$data HYPOTHESIS_PROFILE=$(profile) selected_tests pytest -q ${workers[@]+"${workers[@]}"} \
+  TMPDIR=$files COVERAGE_FILE=$data HYPOTHESIS_PROFILE=$(profile) selected_tests pytest -q \
+    ${workers[@]+"${workers[@]}"} \
     -m "$marker" "${@:4}" --cov --cov-report= --durations=5 --durations-min=5
   [[ -f $data ]] || : >"$data"  # no test selected
 }
@@ -1010,7 +1014,7 @@ sys.stdout.writelines(f"{test}\n" for test in sorted(failed) if pathlib.Path(tes
   HYPOTHESIS_PROFILE=$(profile) selected_tests pytest -q -n "$HEAVY_WORKERS" -m "$(deep "heavy and not serial")" \
     ${ids[@]+"${ids[@]}"}
   echo "== ... those that need the machine or a shared file for themselves, one at a time"
-  HYPOTHESIS_PROFILE=$(profile) selected_tests pytest -q -m "$(deep serial)" ${ids[@]+"${ids[@]}"}
+  TMPDIR=$ON_DISK HYPOTHESIS_PROFILE=$(profile) selected_tests pytest -q -m "$(deep serial)" ${ids[@]+"${ids[@]}"}
 }
 
 # The tests of Aquarium Core or without them, as `core_tests_needed` decides: sets CORE_RAN. Left out, those of the
@@ -1144,7 +1148,8 @@ mutmut_score() {  # [--report path] then mutant names (globs) to run; none for a
   done
   # mutmut exits non-zero when mutants survive; the score below decides. A crash leaves no results. A mutant that
   # crashes its process writes no core dump: there would be gigabytes of them in mutants/.
-  (ulimit -c 0 && mutmut run "$@" >mutants.log 2>&1) || true
+  # Its many folders of tests lie on the disk: a full memory would fail tests, and a mutant would count as killed.
+  (ulimit -c 0 && TMPDIR=$ON_DISK mutmut run "$@" >mutants.log 2>&1) || true
   local status=0 sum_args=("$MUTATION_MINIMUM" --mutants-dir mutants --log mutants.log)
   if [[ -n $report ]]; then
     sum_args+=(--report "$report")
