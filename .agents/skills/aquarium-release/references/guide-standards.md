@@ -31,7 +31,11 @@ code changes (§5), green gates, the commits. Then it runs `check` again for the
 at once, neither with `--version` nor with `--from`: only the way from the release directly before is tried and
 guaranteed.
 
-Pre-releases of Aquarium are offered only when the user asks for them (`check --include-prerelease`).
+**Never a release candidate (REL-12).** The candidates of Aquarium (`vX.Y.Z-rc.N`) serve its own development. The agent
+never offers one and never updates a project to one: not with `--include-prerelease`, which is there for the test
+projects of Aquarium itself, and not with `--version` or `--from`. When the user asks for one, it says so and waits for
+the release that follows.
+
 `check --json` gives the same result for a script.
 
 ## 2. Proposing the update

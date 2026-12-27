@@ -1,6 +1,6 @@
 # Aquarium Knowledge 3: Quality, Operations, Stack and Delivery
 
-> Aquarium v1.5.0-rc.2 — Generated from `.agents/skills/` (`scripts/chat_package.py`); do not edit.
+> Aquarium v1.5.0 — Generated from `.agents/skills/` (`scripts/chat_package.py`); do not edit.
 > Testing and gates, code quality, security, container and deployment, operations, stack and licenses, documentation, releases and external access.
 
 ## Contents
@@ -9581,7 +9581,7 @@ not exist.
 | REL-09 | Image tags; update and rollback of a deployment, documented per target |
 | REL-10 | The GitHub pitfalls: irreversible publishing, limits, visibility, plan gaps |
 | REL-11 | The open-source files: always, with GitHub, when publishing |
-| REL-12 | Standards updates go version by version, none skipped, and replace only template-owned files; migrations as a milestone |
+| REL-12 | Standards updates go version by version, none skipped, never to a release candidate, and replace only template-owned files; migrations as a milestone |
 | REL-13 | The update check at session start and extension cycle; a decline holds until a newer version is out |
 
 All in [rules-release.md](references/rules-release.md). Close by: GIT-02, GIT-05, GIT-07, GIT-08, GIT-09, GIT-10,
@@ -10147,14 +10147,16 @@ and named. The agent recognizes new versions (REL-13), recommends the update and
 goes from one version to the next, and none is ever skipped:** Aquarium guarantees only the way from the release
 directly before. A project that is several releases behind takes them one after the other, each one whole, with its code
 changes, green gates and commits, before the next begins; `check` offers only the next one, and `apply --version`
-refuses a later one. Release candidates do not count as versions here. The update never changes code, so every version
-that fixes or changes the code of Aquarium Core, a patch or a minor one too, lists the steps for existing projects under
-`### Code changes` in its changelog entry, security fixes marked and first; each says in brackets whom it concerns
-(`[all]`, `[Reef]`). `scripts/update_standards code` lays Aquarium's code before and after out in Git, as this project
-has it, so that Git merges the difference and shows where the project changed the same lines. The agent carries them out
-after the update as a step of its own, security fixes before anything else. Code changes that a major version requires
-run as a milestone of their own, following the `### Migration` section. Standards versions follow SemVer: major = code
-migration needed, minor = new rules, options or blocks, patch = clarifications and fixes.
+refuses a later one. **A project never takes a release candidate of Aquarium.** Candidates (`vX.Y.Z-rc.N`) serve the
+development of Aquarium itself and do not count as versions here: the agent never offers one and never updates a project
+to one, not on the user's request either; it names the release that follows. The update never changes code, so every
+version that fixes or changes the code of Aquarium Core, a patch or a minor one too, lists the steps for existing
+projects under `### Code changes` in its changelog entry, security fixes marked and first; each says in brackets whom it
+concerns (`[all]`, `[Reef]`). `scripts/update_standards code` lays Aquarium's code before and after out in Git, as this
+project has it, so that Git merges the difference and shows where the project changed the same lines. The agent carries
+them out after the update as a step of its own, security fixes before anything else. Code changes that a major version
+requires run as a milestone of their own, following the `### Migration` section. Standards versions follow SemVer: major
+= code migration needed, minor = new rules, options or blocks, patch = clarifications and fixes.
 
 **Why.** The rules and Aquarium Core improve over time; projects should benefit, a security fix within days, without
 losing their own decisions or code.
@@ -10600,7 +10602,11 @@ code changes (§5), green gates, the commits. Then it runs `check` again for the
 at once, neither with `--version` nor with `--from`: only the way from the release directly before is tried and
 guaranteed.
 
-Pre-releases of Aquarium are offered only when the user asks for them (`check --include-prerelease`).
+**Never a release candidate (REL-12).** The candidates of Aquarium (`vX.Y.Z-rc.N`) serve its own development. The agent
+never offers one and never updates a project to one: not with `--include-prerelease`, which is there for the test
+projects of Aquarium itself, and not with `--version` or `--from`. When the user asks for one, it says so and waits for
+the release that follows.
+
 `check --json` gives the same result for a script.
 
 ## 2. Proposing the update
