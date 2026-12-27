@@ -84,26 +84,29 @@ def test_the_store_adds_the_counts_of_every_process() -> None:
     ]
 
 
-@given(st.lists(st.tuples(st.sampled_from("abc"), st.floats(0, 1e6)), max_size=40))
-def test_flushing_in_any_split_sums_to_the_same(
-    tmp_path_factory: pytest.TempPathFactory, durations: list[tuple[str, float]]
-) -> None:
-    folder = tmp_path_factory.mktemp("metrics")
-    core_database(folder / "p.sqlite", folder / "locks")
-    store, meter = MetricStore(), Meter()
-    expected: dict[str, Tally] = {}
-    for number, (series, ms) in enumerate(durations):
-        meter.add("request", series, ms)
-        expected.setdefault(series, Tally()).add(ms)
-        if number % 3 == 0:
-            store.add(meter.take())
-    store.add(meter.take())
-    stored = {name[1]: tally for name, tally in store.read()}
-    assert stored.keys() == expected.keys()
-    for series, tally in expected.items():
-        assert stored[series].count == tally.count
-        assert stored[series].max_ms == tally.max_ms
-        assert stored[series].total_ms == pytest.approx(tally.total_ms)
+@pytest.mark.usefixtures("database")
+def test_flushing_in_any_split_sums_to_the_same() -> None:
+    from app.platform.models import Metric  # noqa: PLC0415 - Django set up by `database`
+
+    @given(st.lists(st.tuples(st.sampled_from("abc"), st.floats(0, 1e6)), max_size=40))
+    def sums(durations: list[tuple[str, float]]) -> None:
+        Metric.objects.all().delete()  # one database for every example
+        store, meter = MetricStore(), Meter()
+        expected: dict[str, Tally] = {}
+        for number, (series, ms) in enumerate(durations):
+            meter.add("request", series, ms)
+            expected.setdefault(series, Tally()).add(ms)
+            if number % 3 == 0:
+                store.add(meter.take())
+        store.add(meter.take())
+        stored = {name[1]: tally for name, tally in store.read()}
+        assert stored.keys() == expected.keys()
+        for series, tally in expected.items():
+            assert stored[series].count == tally.count
+            assert stored[series].max_ms == tally.max_ms
+            assert stored[series].total_ms == pytest.approx(tally.total_ms)
+
+    sums()
 
 
 def test_each_write_transaction_is_counted_but_not_the_flush(tmp_path: Path) -> None:

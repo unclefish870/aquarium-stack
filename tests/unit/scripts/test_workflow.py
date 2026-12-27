@@ -393,7 +393,7 @@ def test_a_shard_of_the_template_names_its_report_and_mutates_its_part(
     [
         ("whole", [("check", "--package", "heavy")]),
         ("int-2/3", [("check", "--package", "heavy", "--part", "int-2/3")]),
-        ("image-app", [("check", "--package", "heavy", "--part", "image-app")]),
+        ("image-run", [("check", "--package", "heavy", "--part", "image-run")]),
         # Every part of the job, also after a red one.
         (
             "unit-1/2 image-gateways",

@@ -330,7 +330,7 @@ cli_announced() {  # DAT-11: `docker exec` runs the command through its parent, 
 stopped_job_goes_on() {  # DAT-10, CTR-15: docker stop of serve interrupts a running job; at the next start it goes on
   local container=$1 job="" state=""
   docker exec "$container" \
-    sh -c 'mkdir -p /data/many && cd /data/many && for i in $(seq 3000); do echo "$i" > "f$i"; done'
+    sh -c 'mkdir -p /data/many && cd /data/many && for i in $(seq 2000); do echo "$i" > "f$i"; done'
   docker exec -d "$container" python3 -m app run checksum /data/many --yes
   for _ in $(seq 100); do  # until the worker runs it, at most 10 seconds
     job=$(in_container "$container" dir job --status running --json | grep -o '"id": [0-9]*' | head -1 | cut -d' ' -f2)

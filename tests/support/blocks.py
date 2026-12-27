@@ -3,9 +3,11 @@
 Delegates pruning logic to scripts/prune.py so tests and scripts/prune stay identical (PRI-13).
 """
 
+import functools
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import prune
@@ -117,6 +119,19 @@ def leaving(
     return prune.leaving(BLOCKS, selection, key)
 
 
+def as_its_variant() -> Path:
+    """The repository as the first variant, once per process: to copy and read, never to change."""
+    return Path(_first_variant().name)
+
+
+@functools.cache
+def _first_variant() -> tempfile.TemporaryDirectory[str]:
+    folder = tempfile.TemporaryDirectory(prefix="aquarium-variant-")  # goes with the process
+    root = copied(Path(folder.name))
+    prune.choose_variant(root, prune.project_variant(root))
+    return folder
+
+
 def pruned(
     tmp_path: Path,
     blocks: set[str],
@@ -129,8 +144,7 @@ def pruned(
 
     In the template it becomes the first variant before, as the setup step settles it.
     """
-    copied(tmp_path)
-    prune.choose_variant(tmp_path, prune.project_variant(tmp_path))
+    shutil.copytree(as_its_variant(), tmp_path, symlinks=True, dirs_exist_ok=True)
     selection = prune.Selection(
         blocks=frozenset(blocks),
         languages=frozenset(languages),

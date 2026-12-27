@@ -16,7 +16,7 @@ from typing import Any, Literal, cast
 
 import pytest
 from PIL import Image, ImageChops
-from playwright.sync_api import Browser, Page, expect
+from playwright.sync_api import Browser, FloatRect, Page, expect
 
 from browsing import (
     APP_PATHS,
@@ -170,6 +170,14 @@ def ring_area(focused: bytes, plain: bytes) -> int:
         return sum(1 for one, other in pairs if one != other and contrast(one, other) >= 3)
 
 
+def _around(left: float, top: float, width: float, height: float) -> FloatRect:
+    """The box with room for its ring, within the window: a picture of all of it takes longer."""
+    x, y = max(0, left - _AROUND), max(0, top - _AROUND)
+    right = min(DESKTOP["width"], left + width + _AROUND)
+    bottom = min(DESKTOP["height"], top + height + _AROUND)
+    return {"x": x, "y": y, "width": right - x, "height": bottom - y}
+
+
 def _pixels(image: Image.Image) -> list[tuple[int, int, int]]:
     """The pixels of an RGB image, row by row."""
     return cast("list[tuple[int, int, int]]", list(image.get_flattened_data()))
@@ -201,13 +209,14 @@ def test_every_focus_ring_of_the_workbench_changes_a_two_pixel_perimeter_by_thre
         stop = page.evaluate(_STOP, _AROUND)
         if not stop["inMain"]:
             break
-        _, _, width, height = stop["box"]
+        left, top, width, height = stop["box"]
         if stop["kind"] in measured or width < 1 or height < 1:
             continue
-        focused = page.screenshot(animations="disabled", caret="hide")
+        around = _around(left, top, width, height)
+        focused = page.screenshot(animations="disabled", caret="hide", clip=around)
         page.evaluate("() => { window.focusedBefore = document.activeElement; }")
         page.evaluate("() => document.activeElement.blur()")
-        plain = page.screenshot(animations="disabled", caret="hide")
+        plain = page.screenshot(animations="disabled", caret="hide", clip=around)
         page.evaluate("() => window.focusedBefore.focus({ preventScroll: true })")
         measured[stop["kind"]] = ring_area(focused, plain) / (2 * 2 * (width + height))
     else:

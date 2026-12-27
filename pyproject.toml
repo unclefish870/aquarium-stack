@@ -474,6 +474,8 @@ markers = [
     "texts: reads the texts of the repository (Markdown, docs/, the skills) or starts a program that may; the gates run these again when only texts changed, and the other unit, contract and structural tests not (QUA-14)",
     "deep: a stress test of Aquarium Core or the template's matrix of pruned copies; only the test package complete runs it (QUA-09, QUA-14)",
 ]
+# The folder of a green test goes when it ends: they lie in memory (compose.dev.yaml).
+tmp_path_retention_policy = "failed"
 # No test hangs for good, and none reaches another computer: only this one, where the tests start their own servers.
 timeout = 300
 

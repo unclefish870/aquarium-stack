@@ -252,8 +252,8 @@ def test_only_a_green_verify_or_full_records_the_last_green_state_of_aquarium_co
         (["fast", "--part", "checks"], "--part is only valid with check, verify, full or mutation"),
         (
             ["check", "--part", "tests"],
-            "part tests of check is not unit, integration, pruned, image, image-app, "
-            "image-gateways, static, heavy, serial, audits, unit-K/N, int-K/N or pruned-K/N",
+            "part tests of check is not unit, integration, pruned, image, image-run, image-serve, "
+            "image-gateways, static, serial, audits, unit-K/N, int-K/N, heavy-K/N or pruned-K/N",
         ),
         (["full", "--part", "unknown"], "part unknown is not checks, tests, browser or image"),
         (["verify", "--part", "static"], "part static is not checks, tests, browser or image"),
@@ -332,12 +332,11 @@ def test_check_parts_cover_all_of_check_and_never_record_green() -> None:
     gates = GATES.read_text(encoding="utf-8")
     cases = gates.split("\ncase ${1:-} in\n", 1)[1]
     check = dict(re.findall(r"^  ([a-z-]+)\)(.*?);;$", cases, re.M | re.S))["check"]
-    image, rest = check.split(
-        "if [[ $PART == image || $PART == image-app || $PART == image-gateways ]]; then", 1
-    )[1].split("\n    fi\n", 1)
+    image, rest = check.split("if [[ $PART == image || $PART == image-* ]]; then", 1)[1].split(
+        "\n    fi\n", 1
+    )
     assert "image_gates" in image
-    assert "image_gates check app" in image
-    assert "image_gates check gateways" in image
+    assert 'image_gates check "${PART#image-}"' in image
     assert "check_code" not in image
     assert image.rstrip().endswith("exit 0")
     code, whole = rest.split("if [[ -n $PART ]]; then", 1)
@@ -357,7 +356,7 @@ def test_check_parts_cover_all_of_check_and_never_record_green() -> None:
 def test_the_image_parts_of_check_run_every_step_of_image_gates_exactly_once(
     tmp_path: Path,
 ) -> None:
-    """REL-06: image-app and image-gateways together run every check of image_gates once."""
+    """REL-06: the parts of the image together run every check of image_gates once."""
     stubs = """
 room() { :; }
 scripts/mirror_images() { :; }
@@ -387,11 +386,9 @@ tests/e2e/database() { echo "step: database"; }
         return [line for line in out.splitlines() if line.startswith("step: ")]
 
     whole = steps("all")
-    app = steps("app")
-    gateways = steps("gateways")
-    assert app and gateways
-    assert sorted(app + gateways) == sorted(whole)
-    assert set(app).isdisjoint(gateways)
+    parts = [steps(scope) for scope in ("run", "serve", "gateways")]
+    assert all(parts)
+    assert sorted(step for part in parts for step in part) == sorted(whole)
     beside, alone = steps("beside"), steps("alone")
     assert sorted(beside + alone) == sorted(whole)
     assert alone == ["step: serve"]  # the load test measures the machine
@@ -402,7 +399,7 @@ def test_every_merge_part_of_the_ci_is_a_part_the_gates_take() -> None:
     pattern = "".join(re.findall(r"check_parts\+?='([^']+)'", GATES.read_text(encoding="utf-8")))
     assert pattern
     parts = [part for job in workflow._MERGE_PARTS for part in job.split()]
-    assert (len(workflow._MERGE_PARTS), len(parts), len(set(parts))) == (10, 14, 14)
+    assert (len(workflow._MERGE_PARTS), len(parts), len(set(parts))) == (10, 12, 12)
     assert [part for part in parts if not re.fullmatch(pattern, part)] == []
 
 

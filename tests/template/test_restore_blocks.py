@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 import prune
-from blocks import BLOCKS, ROOT, pruned
+from blocks import BLOCKS, as_its_variant, pruned
 
 # reads the texts of the repository, or starts a program that may (QUA-14)
 pytestmark = pytest.mark.texts
@@ -30,7 +30,7 @@ def test_a_block_comes_back_without_work_by_hand(without_every_block: Path, bloc
     restored = prune.restore_repository(
         without_every_block,
         prune.Selection(blocks=frozenset({block})),
-        source=ROOT,
+        source=as_its_variant(),
         dry_run=True,
         relock=False,
         regenerate_docs=False,
@@ -48,7 +48,7 @@ def test_a_block_comes_back_without_a_line_of_what_stays_out(
     restored = prune.restore_repository(
         project,
         prune.Selection(blocks=frozenset({block})),
-        source=ROOT,
+        source=as_its_variant(),
         relock=False,
         regenerate_docs=False,
     )

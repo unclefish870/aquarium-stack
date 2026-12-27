@@ -75,8 +75,9 @@ output=$(docker run --rm --name "$run_id-test" --network "$run_id" --user "$(id 
   -e AQUARIUM_DEV_CONTAINER=1 -e HOME=/home/dev -e AQUARIUM_TEST_WEBDAV=http://webdav:8080/ \
   -e AQUARIUM_TEST_SFTP=sftp://aquarium@sftp:2022/ -e AQUARIUM_TEST_SERVER_SECRETS=/run/servers \
   -e AQUARIUM_TEST_SERVED=/served \
-  -v "$work/served:/served:z" -v "$work/secrets:/run/servers:ro,z" -v "$PWD:/app" --tmpfs /app/.secrets:mode=0700 \
-  --shm-size 1g -w /app "$dev" pytest -q -rs -p no:randomly -p no:cacheprovider \
+  -v "$work/served:/served:z" -v "$work/secrets:/run/servers:ro,z" -v "$PWD:/app" \
+  --tmpfs /app/.secrets:mode=0700 --tmpfs /tmp:exec,mode=1777 --shm-size 1g -w /app "$dev" \
+  pytest -q -rs -p no:randomly -p no:cacheprovider \
   --allow-hosts=127.0.0.1,::1,webdav,sftp -k server tests/contract/test_file_area_contract.py \
   tests/integration/test_connections_program.py 2>&1) || code=$?
 if ((code != 0)) || grep -q SKIPPED <<<"$output"; then
