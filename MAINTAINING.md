@@ -81,9 +81,9 @@ Runs on GitHub and further agents cost the maintainer's account, and too many ru
 deals with them sparingly:
 
 - **Before a push, only the short check runs here:** the fast gates and the tests of what changed, at most 5 minutes
-  ([Tests](#tests-few-and-exact)); before a release also its one test project and the rehearsal of the attachments. All
-  of it has ended green before the push: a check that is still running is not green. Everything else runs on GitHub,
-  while the computer is free. [Locks](#locks) refuse a push that does not keep this.
+  ([Tests](#tests-few-and-exact)); before the first push of a release also its one test project, and before each the
+  rehearsal of the attachments. All of it has ended green before the push: a check that is still running is not green.
+  Everything else runs on GitHub, while the computer is free. [Locks](#locks) refuse a push that does not keep this.
 - **Bundle before every push:** what else is ready or known to be missing goes along, so that one run checks it all.
   Several commits are pushed at once, never one by one. When a run is red, everything it found is fixed and green
   locally before the one push that follows.
@@ -113,7 +113,7 @@ CLI):
 | Lock | What it does |
 | --- | --- |
 | before a push, `scripts/maintain/check_push.py` | refuses a branch whose exact state `python3 scripts/maintain/check_push.py ready TEST ...` did not find green here (the fast gates and the test files of what changed; a green `scripts/gates check`, `verify` or `full` counts too), a release branch without its proof, `main`, a tag that is no release or stands on a commit of `main` without a green run, and a push that starts tests while a run is going. When GitHub does not answer, it refuses too |
-| the proof of a release branch, `scripts/maintain/release_proof.py` | written only when the test project, the attachments and the short check of the branch are green ([maintaining/release.md](maintaining/release.md#3-the-release-branch)) |
+| the proof of a release branch, `scripts/maintain/release_proof.py` | written only when the one test project of the version, the attachments and the short check of the branch are green ([maintaining/release.md](maintaining/release.md#3-the-release-branch)) |
 | before a command, `scripts/maintain/guard_command.py` | refuses what goes past the checks: `--no-verify`, `git commit -n`, another `core.hooksPath`, `git push --tags`, `--all`, `--mirror` or `--follow-tags`, `gh release create`, `edit` or `upload`, and the same through `gh api`. Asks the maintainer before a run is canceled, deleted or repeated, a release is deleted, a workflow is switched on or off, or `gh api` deletes something. Lets `gh pr create` and `gh workflow run` through only when the check before a push does |
 
 A refusal says what is missing and which command brings it. **A lock is never bypassed;** one that is wrong is fixed by
@@ -245,9 +245,10 @@ Decided by the maintainer:
    `scripts/gates check`, `verify` or `full` here for a branch.
 4. **For each branch exactly one review, one short check and one run on GitHub.** After a red part and its fix, only
    what the fix concerns runs again here.
-5. **No test project for a branch.** Only a release has one, and only one
-   ([maintaining/release.md](maintaining/release.md#3-the-release-branch)). A change to the setup, the prune step or
-   the update proves itself with their tests.
+5. **No test project for a branch.** Only a release has one, before its first push. What the CI finds afterward is
+   corrected without another, unless the correction changes the program's own code
+   ([maintaining/release.md](maintaining/release.md#3-the-release-branch)). A change to the setup, the prune step or the
+   update proves itself with their tests.
 6. **Nothing twice.** What was green on the same files is not run again, neither by hand nor to be sure; a run is
    started only when nothing that comes after it makes it worthless. A reason to repeat one is a test that turned red by
    chance ([maintaining/pitfalls.md](maintaining/pitfalls.md#tests)).

@@ -218,17 +218,18 @@ repeated, nothing from the start.
      pull request of the branch `release-X.Y.Z`, in about an hour; they are not run locally before, and a candidate
      does without them. The branch holds the newest `main` when it is merged, since the tag check of
      `standards-release.yml` accepts only the tree that ran green there;
-   - **one test project, never a second:** a project of the last release, with removed blocks (`--external-access no`),
-     a module of its own and a changed file of Aquarium Core. It is updated once, with the `scripts/update_standards
-     apply` it has and the steps of the changelog; then one removed block is restored. The module and the change are
-     still there, nothing of the update is missing, and `scripts/gates full` is green in it on the host (x86-64 is
-     enough), once, after the last change of the release branch. When a step of the changelog turns out wrong, it is
-     corrected and the update goes on from there. **A release has none** when only its version and texts differ from its
-     last candidate, which had it;
+   - **one test project for a version, before its first push:** a project of the last release, with removed blocks
+     (`--external-access no`), a module of its own and a changed file of Aquarium Core. It is updated once, with the
+     `scripts/update_standards apply` it has and the steps of the changelog; then one removed block is restored. The
+     module and the change are still there, nothing of the update is missing, and `scripts/gates full` is green in it on
+     the host (x86-64 is enough), once, after the last change of the release branch. When a step of the changelog turns
+     out wrong, it is corrected and the update goes on from there. **The one of a candidate counts for its release
+     too,** and what the CI on GitHub finds afterward is corrected without another one. Only a change to the program's
+     own code (`src/`, `frontend/src/`, `variants/*/src/`) needs a second;
    - the attachments: `scripts/update_toolchain release vX.Y.Z` without `--confirm` bundles all six and uploads nothing;
    - **the proof:** `python3 scripts/maintain/release_proof.py X.Y.Z [PROJECT]` with the folder of the test project. It
      checks that the project is committed and was green with a whole `scripts/gates full` after the last change of the
-     branch that is not only text, or that the release needs none, checks the attachments, and runs
+     branch that is not only text, or that the version had its project already, checks the attachments, and runs
      `standards_release.py check` and the short check of every branch itself. Without it the
      [lock](../MAINTAINING.md#locks) lets no release branch out. A new commit on the branch needs a new proof.
 

@@ -148,10 +148,10 @@ def _no_project(release: Release) -> None:
     release.project = None
 
 
-def _changed_since_the_candidate(release: Release) -> None:
+def _program_changed_since_the_candidate(release: Release) -> None:
     release.project = None
-    _git(release.root, "tag", f"v{VERSION}-rc.1")
-    _write(release.root, "code.py", "x = 1\n")
+    _git(release.root, "tag", f"v{VERSION}-rc.1", "origin/main")
+    _write(release.root, "variants/reef/src/app/code.py", "x = 1\n")
     _commit(release.root, VERSION, Release.CHANGED)
 
 
@@ -195,7 +195,7 @@ def _attachments_before(release: Release) -> None:
         (_project_of_another_version, "has Aquarium 1.4.1, not 1.5.0"),
         (_not_updated, "was not updated from the last release, 1.4.0"),
         (_no_project, "the test project that was updated"),
-        (_changed_since_the_candidate, "the test project that was updated"),
+        (_program_changed_since_the_candidate, "the test project that was updated"),
         (_no_last_release, "no release tag"),
         (_no_attachments, "no attachments"),
         (_attachment_gone, "is not there"),
@@ -213,6 +213,21 @@ def test_without_one_of_its_parts_there_is_no_proof(
         release_proof.prove(release.root, VERSION, release.project)
     assert release.proof() == ""
     assert ran == []
+
+
+@pytest.mark.parametrize(
+    "ref", [f"refs/tags/v{VERSION}-rc.1", f"refs/remotes/origin/release-{VERSION}"]
+)
+def test_a_correction_beside_the_program_needs_no_second_test_project(
+    release: Release, ran: list[str], ref: str
+) -> None:
+    """The one of the version was there before its first push, that of the candidate counts."""
+    _git(release.root, "update-ref", ref, "origin/main")
+    _write(release.root, "scripts/code.py", "x = 1\n")
+    _commit(release.root, VERSION, Release.CHANGED)
+    release_proof.prove(release.root, VERSION, None)
+    assert release.proof()
+    assert ran
 
 
 def test_a_red_check_of_the_branch_leaves_no_proof(release: Release) -> None:
