@@ -161,7 +161,7 @@ One container runs the whole program, as one container per `/config` (CTR-10, CT
 In Reef, every process of it writes the databases at the same time through sqlite-multiwriter (DAT-11); <!-- aquarium:variant reef -->
 none waits for another to finish its transaction. <!-- aquarium:variant reef -->
 In Cove, every process of it writes the databases itself, one transaction after the other: whoever writes stands in <!-- aquarium:variant cove -->
-one queue (DAT-11), and whoever reads never waits. <!-- aquarium:variant cove -->
+one queue (DAT-11), and reads never wait. <!-- aquarium:variant cove -->
 
 ```mermaid
 flowchart TB
@@ -209,7 +209,7 @@ flowchart TB
 | --- | --- | --- |
 | `serve` | PID 1: holds the instance lock on `/config/.instance.lock`, starts the Watcher, lets a short-lived child migrate the databases and make the setup code, then starts the others; restarts a child that crashed with a growing pause and ends after five restarts within ten minutes, so that Docker's restart policy takes over; starts and drains web workers as the Regulator decides; switches the files of a restore. It never loads Django | `src/app/entrypoints/web/serve.py`, `src/app/entrypoints/web/supervisor.py` |
 | the **Watcher** | watches every process that opens a database: by `pidfd`, by a look every tenth of a second, by a heartbeat every two seconds and by the marks of the requests; ends a process that froze or a request that runs longer than ten seconds, with its stacks in the log. It runs the Regulator every second and opens no database itself | `src/app/entrypoints/watcher.py`, `src/app/platform/watched.py` |
-| the web's **Steward** | the one listener on the published port 8080: takes each request whole (at most 8 MiB), gives it a request ID, sends it to the web worker with the fewest short requests open and holds it while none has a place, first come, first served; sends it again to another worker when one ends in the middle, and continues an answer that flows. It never opens a database | `src/app/entrypoints/web/steward.py` |
+| the web's **Steward** | the one listener on the published port 8080: takes each request whole (at most 8 MiB), gives it a request ID, sends it to the web worker with the fewest short requests open and holds it while none has a place, first come, first served; sends it again when a worker ends in the middle, to one that runs, and continues an answer that flows. It never opens a database | `src/app/entrypoints/web/steward.py` |
 | `web-1`, `web-2` … in Reef | one Granian with Django per web worker, on a Unix socket of its own, each with up to 32 threads; the Regulator runs between two and one per usable core | `src/app/processes.py` (`web`) | <!-- aquarium:variant reef -->
 | `web-1` in Cove | the one Granian with Django, on a Unix socket of its own, with up to 16 threads; it keeps the caches and the counts of the API calls for the whole program, and the Regulator renews it in a quiet moment | `src/app/processes.py` (`web`) | <!-- aquarium:variant cove -->
 | the worker process | the job runner, the clock of the schedules, the upkeep of the databases at intervals, and the events of the processes that write no database | `src/app/processes.py` |
@@ -235,9 +235,9 @@ A second one, `WEB_MAX_WORKERS`, does the same for the web workers. <!-- aquariu
 **A command in a terminal** (`docker exec … aquarium <command>`) is a parent and its child: the parent announces the
 command to the command line's Steward and runs it as its child in the same terminal, and starts it again with the same
 request ID when the child is killed in the middle. While `serve` does not run, as with `docker compose run --rm app
-<command>`, the parent starts a **deputy** for the length of the command: the command line's Steward, the Watcher and
-the writer of the documents. A second container on the same `/config` is refused while the first works with the
-databases.
+<command>`, the parent starts a **deputy** for the length of the command: the command line's Steward and the Watcher.
+In Reef, the Scribe belongs to it as well. <!-- aquarium:variant reef -->
+A second container on the same `/config` is refused while the first works with the databases.
 
 The processes share the run folder on the tmpfs `/run/aquarium`: the sockets, the marks of running requests, the state
 files of `serve` and the Watcher and the spools of events.
@@ -252,6 +252,7 @@ threads (cachetools).
 Each kind of data has exactly one cache, fixed in the code: the settings and the accounts in Halo 1, the last checks of
 backups and tools with the kept results among the documents, the other documents in their own query caches, every other
 table in SQLite's page cache.
+In Cove, the sessions and the counts of the API calls are in Halo 1 of the one web worker. <!-- aquarium:variant cove -->
 The sessions and the counts of the API calls are in Halo 2, which takes plain JSON and raw numbers only. <!-- aquarium:part rack-cache -->
 Nothing is pickled, and a cache is never the only copy: records go to the database at once, and a missing entry is read
 anew. Version counters in the database keep every copy current, so that a change in one process counts at once in all.

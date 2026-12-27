@@ -13,14 +13,17 @@ Was jede Variante von Aquarium mitbringt, von Aquarium Core bis zu den Regeln f�
 
 | Was | Wie Cove es macht | Mehr dazu |
 | --- | --- | --- |
-| **Ein Web-Worker** | genau ein Prozess beantwortet die Anfragen, mit höchstens 16 Threads; erneuert wird er in einem ruhigen Moment, und Anfragen, die dabei kommen, warten kurz, statt zu scheitern | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
-| **Ein Schreiber zur selben Zeit** | wer in die internen Datenbanken schreibt, steht in einer Warteschlange und kommt der Reihe nach dran; wer liest, wartet nie | [docs/data.md](../../docs/data.md) |
-| **Dokumente in SQLite** | Informationen ohne feste Struktur liegen in SQLites eigenem Schlüssel-Wert-Speicher, den Python mitbringt; eine Sicherung enthält sie als lesbares JSON | [docs/data.md](../../docs/data.md#documents) |
-| **Eine Cache-Stufe** | Aquarium Halo hält im Speicher des Prozesses, was oft gelesen wird; bei einem einzigen Web-Worker gibt es niemanden, mit dem er ihn teilen müsste | [docs/architecture.md](../../docs/architecture.md#caches-aquarium-halo) |
+| **Ein Web-Worker** | genau ein Prozess beantwortet die Anfragen, mit bis zu 16 Threads, und jeder Job läuft in einem eigenen Prozess; erneuert wird der Web-Worker in einem ruhigen Moment, und Anfragen, die währenddessen eintreffen, warten kurz, statt zu scheitern | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
+| **Ein Schreiber zur selben Zeit** | wer in die internen Datenbanken schreibt, die reines SQLite sind, steht in einer Warteschlange und kommt der Reihe nach dran; wer liest, wartet nie | [docs/data.md](../../docs/data.md) |
+| **Dokumente in SQLite** | Informationen ohne feste Struktur liegen in `dbm.sqlite3`, dem Schlüssel-Wert-Speicher auf SQLite, den Python mitbringt; eine Sicherung enthält sie als lesbares JSON | [docs/data.md](../../docs/data.md#documents) |
+| **Eine Cache-Stufe** | Aquarium Halo hat hier eine Stufe: Halo 1 hält im Speicher des Prozesses, was oft gelesen wird; bei einem einzigen Web-Worker gibt es niemanden, mit dem er ein Halo 2 teilen müsste | [docs/architecture.md](../../docs/architecture.md#caches-aquarium-halo) |
+| **Wenig Speicher** | rund 450 MB in Ruhe, ohne optionale Bausteine; mit ihnen kann es etwas mehr werden, und mit der Last steigt er | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
 | **Eine externe Datenbank in einer Datei** | auf Wunsch eine SQLite-Datei auf einer lokalen Platte für die Arbeitsdaten | [docs/installation.md](../../docs/installation.md#external-database) |
+| **Zugriff vor Ort** | Menschen benutzen die Weboberfläche, Skripte und KI-Agenten die Kommandozeile auf dem Rechner; Zugriffstoken, OAuth-Clients und MCP von außen gehören zu Reef | [docs/cli.md](../../docs/cli.md) |
+| **Eine eigene Obergrenze** | `JOBS_MAX_PARALLEL` in `.env`, das jede Variante hat, begrenzt die Jobs, die zugleich laufen; der Web-Worker braucht keine Grenze, denn es gibt nur einen | [docs/configuration.md](../../docs/configuration.md) |
 | **Ein Weg nach oben** | wächst dein Programm über Cove hinaus, bringt es ein Werkzeug samt deinem Code nach Reef, und eine Sicherung bringt die Daten | [docs/installation.md](../../docs/installation.md#moving-to-a-larger-variant) |
 
-Oberfläche, Module, Anmeldung, Sicherung, Regeln und Tests sind dieselben wie in jeder Variante.
+Oberfläche, Jobs und Zeitpläne, Module, Anmeldung, Sicherung, Regeln und Tests sind dieselben wie in jeder Variante.
 
 ## Wann eine andere Variante besser passt
 

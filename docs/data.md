@@ -194,7 +194,7 @@ it the program does not start.
 <!-- aquarium:end variant reef -->
 <!-- aquarium:begin variant cove -->
 In Cove, every process of the container writes the core and the program database itself, one after the other: whoever
-writes stands in one queue with all the others and begins once it has its turn, and whoever reads never waits. SQLite's
+writes stands in one queue with all the others and begins once it has its turn, and reads never wait. SQLite's
 own files lie next to the database (`-wal`, `-shm`); the lock files of the queue lie in memory in `/dev/shm/aquarium`,
 which is why only one container may work with a `/config` at a time. SQLite is the one the bundled Python brings, and
 every start checks its version.
@@ -267,12 +267,15 @@ the queue or the counts that add up, are SQL on Django's connection. The web int
 stays warm; a thread of a web worker has a second one to each database for the requests that may change data, so that
 the requests that only read never wait behind them.
 
-**Writing.** A commit that lost against another one on the same page fails, and the whole transaction runs again: every
-write transaction runs in `retrying()` (`src/app/platform/orm.py`), which waits a short, growing random time and runs
-the block again, for at most five seconds. Whatever a transaction does besides the database, a file or a message, comes
-after the commit (`transaction.on_commit()`), so that it happens once. No table counts its IDs up with `AUTOINCREMENT`,
-which every insert would write in the same row; counters are kept per process and written in batches. `/metrics` counts
-the write transactions and their lost tries (`sqlite_commits_*`, `sqlite_retries_*`).
+**Writing.** Every write transaction runs in `retrying()` (`src/app/platform/orm.py`).
+In Reef, a commit that lost against another one on the same page fails, and `retrying()` waits a short, growing <!-- aquarium:variant reef -->
+random time and runs the whole transaction again, for at most five seconds. <!-- aquarium:variant reef -->
+In Cove, a transaction waits for its turn in the queue, for at most five seconds, and then begins with <!-- aquarium:variant cove -->
+`BEGIN IMMEDIATE`, so that it never loses against another one of the program. <!-- aquarium:variant cove -->
+Whatever a transaction does besides the database, a file or a message, comes after the commit
+(`transaction.on_commit()`), so that it happens once. No table counts its IDs up with `AUTOINCREMENT`, which every
+insert would write in the same row; counters are kept per process and written in batches. `/metrics` counts the write
+transactions and their lost tries (`sqlite_commits_*`, `sqlite_retries_*`).
 
 ```mermaid
 erDiagram
@@ -329,6 +332,7 @@ and a missing or removed entry is read or computed anew, never an error.
 | Cache | Where | Holds |
 | --- | --- | --- |
 | Halo 1, the blade cache | the memory of each process, shared by its threads | the settings, the users with their roles and rights, the OpenAPI document |
+| Halo 1 in the one web worker | the memory of the web worker, each kind with a share of its own | the sessions, the counts of the API calls | <!-- aquarium:variant cove -->
 | Halo 2, the rack cache | SQLite files of diskcache on the tmpfs `/run/aquarium/cache`, shared by every process of the container | the sessions, the counts of the API calls and of the registrations of MCP clients | <!-- aquarium:part rack-cache -->
 | the kept results | documents of the group `results` in `/config/documents/`, below `cache.files_max_mb` | what is expensive to compute and cheap to keep across starts: the last check of each backup, the version and checksum of each external program |
 | the documents' caches | each process, per file | the query caches and indexes of the documents |

@@ -10,10 +10,10 @@ A program built with Aquarium keeps its own records in `docs/adr/`; these belong
 | [0002](0002-one-container-with-everything-in-the-image.md) | a program is one container, and the image holds everything it needs |
 | [0003](0003-database-first.md) | everything the program needs while it runs lives in its databases; two exceptions, each with a record, and a test that finds what stays in the code |
 | [0004](0004-exceptions-of-aquarium-core-to-database-first.md) | where Aquarium Core keeps facts in code, and why |
-| [0005](0005-internal-data-in-sqlite-with-many-writers.md) | the internal data lives in SQLite, written by every process at once |
+| [0005](0005-internal-data-in-sqlite-with-many-writers.md) | the internal data lives in SQLite, written by every process at once (Reef; Cove: [0020](0020-three-variants-side-by-side.md)) |
 | [0006](0006-the-glass-wall-and-two-orms.md) | internal and external data are separated, each side with its own tool |
 | [0007](0007-aquarium-core-supervises-its-processes.md) | Aquarium Core supervises its processes and fits them to the machine |
-| [0008](0008-caches-and-jobs-without-servers-of-their-own.md) | caches on a tmpfs and jobs in the database, without a cache server or a task system |
+| [0008](0008-caches-and-jobs-without-servers-of-their-own.md) | caches on a tmpfs (Reef; Cove: in the web worker) and jobs in the database, without a cache server or a task system |
 | [0009](0009-one-command-catalog-and-fixed-verbs.md) | one command catalog behind every way in, and a closed set of verbs |
 | [0010](0010-polling-instead-of-live-connections.md) | the web app polls instead of keeping live connections |
 | [0011](0011-packages-before-custom-code.md) | a finished package first, fitted with code around it; custom code last |
@@ -24,5 +24,5 @@ A program built with Aquarium keeps its own records in `docs/adr/`; these belong
 | [0016](0016-a-job-that-waits-has-no-process.md) | a job that needs a person's approval waits without a process and runs again from its start |
 | [0017](0017-access-data-of-users-in-a-vault.md) | what a user signs in with at another service is sealed and theirs alone, in a building block |
 | [0018](0018-change-a-package-when-a-fix-around-it-is-not-enough.md) | a package is changed itself, if its license allows it, where a fix around it does not work, costs far more or is impossible |
-| [0019](0019-correct-sqlite-multiwriter-with-one-patch.md) | sqlite-multiwriter is patched in six places: folded log files give back their disk space, no reader takes one for another, it works with SQLite 3.55.0, a small commit writes little, and a killed process or an opening at the wrong moment no longer makes a whole database look malformed |
+| [0019](0019-correct-sqlite-multiwriter-with-one-patch.md) | sqlite-multiwriter, which Reef uses, is patched: folded log files give back their disk space, no reader takes one for another, it works with SQLite 3.55.0, a small commit writes little, and a killed process or an opening at the wrong moment no longer makes a whole database look malformed |
 | [0020](0020-three-variants-side-by-side.md) | Cove, Reef and Atoll live in one repository, side by side: shared once where that is easy, a file of its own per variant where not, and a register that lets no change forget one |

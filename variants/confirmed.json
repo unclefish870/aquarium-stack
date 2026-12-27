@@ -40,8 +40,8 @@
     "why": "changed in every variant"
   },
   ".agents/skills/aquarium-stack/references/rules-stack.md": {
-    "reef": "0cd726dc7d1f4f7199c14dae6197b4ac9a4c587e7e091fc550a2858daef92848",
-    "cove": "2b51ad62f08f4d4dd6add6f2379fc910f8361dd19aabd4cec3d13a203713f7dd",
+    "reef": "54d40676e747be778dd9a6c82eb38609b174c6d803887bbabd1efd5535ddf0f8",
+    "cove": "c9cb2c65dab6dee394656acfe7b89082af9b5ec43dd7191d81b2c748ff715a16",
     "why": "changed in every variant"
   },
   ".editorconfig": {
@@ -75,8 +75,8 @@
     "why": "tests of the write queue, which only Cove has"
   },
   "docs/architecture.md": {
-    "reef": "a8f06c0653042ca9202df8e4a2920813a28b6dee02e3fe8f7ba69b33d1b94001",
-    "cove": "80265cdb2cdfc39898d3223a7e76c4702e329b7ba52fc545f350b66ac117b29c",
+    "reef": "e6ed0ef7d491c5889fe54a9e027096f5918551ac6a724e7389077d2023938bf9",
+    "cove": "8e6fbaf94ee8bd37a3f886cd5a2e7c87b67000e3ff3fcf98e0d63101d974229c",
     "why": "changed in every variant"
   },
   "docs/build.md": {
@@ -90,19 +90,24 @@
     "why": "changed in every variant"
   },
   "docs/data.md": {
-    "reef": "b3f559522ca832e926529bb4b8032900cc586d3b344e25558a198ad6a0f1d150",
-    "cove": "414874d4a8b9a10e7b9e89254e21b1804ccec2f1e44914511a9df12dbd81747b",
+    "reef": "a337d5fcb69a41f2ac260b0e875b072c436211785638f773c7fb46b3bac7186c",
+    "cove": "2006b8ffa737d883096ae099e085ee7d24a8e4f3fdfd0ed641a8135c64b2b793",
     "why": "changed in every variant"
   },
   "docs/faq.md": {
-    "reef": "d780f52418bf721016cf25a663083251c1f0212f4f234629804d112f704c7fb9",
-    "cove": "68142aff5e6f1ba8ff669b1721c8e4efba5d849da408250241b9d2db13a24f38",
-    "why": "the write queue, which only Cove has"
+    "reef": "90c1474745dcaaa4b8d23c07c7a1a5b2ac06374db20dde2216e38df34aab2482",
+    "cove": "107702bacf81e405dc48c7b89cc492986ba2b9875227d4019cabfd019914a4a8",
+    "why": "changed in every variant"
+  },
+  "docs/installation.md": {
+    "cove": "c5eaa89e0769562575082cc4ab234b28e56fbbb14e205ca0453e3ea6e3699fdc",
+    "reef": "6a360653306a80a0e214cb9fa91dfa6b3375c5e28f296c3ad3448ad8c737d150",
+    "why": "changed in every variant"
   },
   "docs/operations.md": {
-    "reef": "c8687d90c23836c3520f03a0997a834f1d31864b1812b22c2c7853d000aa0dac",
-    "cove": "1a3a1ae945f1b085db4d36c1af99d4fd16a7e03acc63463fcb10726624cb3c39",
-    "why": "the renewal of the only web worker"
+    "reef": "c3c58bd0dbfe508fca90856c31a7c6e687aa35b06eac74201b3a391457cfd8c4",
+    "cove": "9691ec20b4a5b7739b19351114b5851bef16729afba3e19ae44a70f147f78ef2",
+    "why": "changed in every variant"
   },
   "docs/security.md": {
     "reef": "46766ecd03952cdbaca706c4d0ef91f990da4cdf3e38c20cbce3f25e204c6fa5",
@@ -110,8 +115,8 @@
     "why": "changed in every variant"
   },
   "docs/troubleshooting.md": {
-    "reef": "1a05d243f52bf7b599cf36dc11f2a12f7664a490190d5f060ac1a6268da847c6",
-    "cove": "18d5f8bdd86b8c3df99542d30a641a5b147cf97a65fd8948c6d14dc5b97a91f0",
+    "reef": "bccea85459e76cb502d59380b4cd67565145b527a8d8cc83b9f91811aa12b93b",
+    "cove": "7645aaaf909d7190422ed9ce2d452e869d059f1717f15f59549cda59a4d5f556",
     "why": "changed in every variant"
   },
   "documents": {

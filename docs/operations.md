@@ -29,10 +29,10 @@ Levels: `debug` for details, `info` for runs, phases and changes, `warning` for 
 operations, `critical` when the program aborts. Granian, the web server, writes a few lines of its own in its own form
 (`[INFO]`, `[WARNING]`); its warnings that are only noise stay out of the log. Its warning "Killing worker-1 after it
 refused to gracefully stop" appears only when a web worker really ran on past its time to end, for example with an
-answer that still flowed, which the Steward continues on another worker. One exception: when Granian replaces a worker
-at its memory limit, the warning can also name a worker that ended on its own; it is harmless there. Commands show
-warnings and above on stderr, `-v` adds `info`, `-vv` adds `debug`, `-q` shows errors only. `serve` logs at `log.level`.
-Secret values never appear in the log.
+answer that still flowed, which the Steward continues on a worker that runs. One exception: when Granian replaces a
+worker at its memory limit, the warning can also name a worker that ended on its own; it is harmless there. Commands
+show warnings and above on stderr, `-v` adds `info`, `-vv` adds `debug`, `-q` shows errors only. `serve` logs at
+`log.level`. Secret values never appear in the log.
 
 ## Error IDs
 
@@ -173,7 +173,7 @@ message explains what to change, without an ID.
 | `steward_gave_up` | error | a Steward found no worker that answered a request within a minute (`why` `deadline`), or the kernel's OOM killer ended its worker three times (`why` `memory`: memory runs short in the container, no fault of the request), and answered it 503 with `Retry-After`; the app says the program is recovering: `request_id`, `method`, `path`, `tries`, `why` | |
 | `steward_poison_request` | error | a request ended a worker twice; the Steward sends it no more and answers 500 with its request ID. An end by the Watcher after a freeze or by the kernel's OOM killer does not count: `request_id`, `method`, `path`, `tries` | |
 | `steward_answer_broken` | warning | a worker ended in the middle of an answer that had begun and the Steward could not continue it (no download with `Range`, no stream of events, or the file changed); the caller's connection ended with it: `request_id`, `method`, `path` | |
-| `steward_answer_resumed` | info | a worker ended in the middle of a download or a stream of events; the Steward continues it on another worker with `Range` or `Last-Event-ID`: `request_id`, `method`, `path` | |
+| `steward_answer_resumed` | info | a worker ended in the middle of a download or a stream of events; the Steward continues it on a worker that runs, with `Range` or `Last-Event-ID`: `request_id`, `method`, `path` | |
 | `steward_complained` | warning | a request has waited five seconds in a Steward; it writes the complaint file for `serve` until none waits that long: `request_id`, `seconds` | |
 | `steward_call_restarted` | warning | the process of a command line ended in the middle, by `signal`; the command line's Steward lets it start again with the same request ID, and a change it made already is not made twice: `request_id`, `call`, `kind`, `signal`, `tries`, `why` (`ended`, `recovered` after the Watcher ended it, `memory` after the kernel's OOM killer did) | |
 | `steward_call_not_restarted` | warning | the process of a call ended in the middle, by `signal`, and it is not started again: a session, a line of the shell, a job or a command that reads the standard input, or a call the kernel's OOM killer ended three times; the command line reports it with its request ID: `request_id`, `call`, `kind`, `signal`, `tries`, `why` | |
@@ -301,11 +301,11 @@ still due (`cleanups_due` in `status --json`): `del user` names the cleanups tha
 fails stays due until the worker's upkeep ran it. Who is no administrator sees the cleanups without the user name. Then
 the web server and the Regulator (Capacity and memory, below):
 
-- the usable cores and the CPU quota; the web workers now and their range (2 to one per core, or fewer with a cap), the
-  threads per worker at most and of all workers now; the jobs at most at a time (the program's limit, or
-  `JOBS_MAX_PARALLEL`),
-- the state of the capacity regulator (steady, waits for a new web worker, drains one, CPU full …) and its last step
-  with the reason,
+- the usable cores and the CPU quota; the web workers now and their range (in Reef 2 to one per core, or fewer with a
+  cap; in Cove always one), the threads per worker at most and of all workers now; the jobs at most at a time (the
+  program's limit, or `JOBS_MAX_PARALLEL`),
+- the state of the capacity regulator (steady, waits for a new web worker, drains or renews one, CPU full …) and its
+  last step with the reason,
 - the memory in use against the limit with its pressure, what the caches hold against the budget the memory regulator
   allows, and the stage of the memory emergency mode,
 - Halo 2, the rack cache, with its entries, and what it may hold of its tmpfs `/run/aquarium`, <!-- aquarium:part rack-cache -->
@@ -340,7 +340,7 @@ Every name starts with the program's name (`<program>_`):
 | write transactions of each database, from their start to the commit with every try, and the tries lost against another writer with the time they cost | `sqlite_commits_*`, `sqlite_retries_*` | `database` |
 | operations of the rack cache that waited for a locked shard, and entries it refused | `cache_waits_*`, `cache_refused_*` | `operation` | <!-- aquarium:part rack-cache -->
 | jobs waiting and running, the finished runs per command with their time, the jobs at most and the cores the web leaves them | `jobs`, `job_run*`, `jobs_most`, `jobs_ceiling`, `job_cores` | `state`, `command` |
-| the Stewards: requests taken, sent again, held for a free worker, given up after a minute, poison requests, too large ones, answers continued on another worker, their waits and the places busy | `steward_*` | `door` (`web`, `mcp`) |
+| the Stewards: requests taken, sent again, held for a free worker, given up after a minute, poison requests, too large ones, answers continued on a worker that runs, their waits and the places busy | `steward_*` | `door` (`web`, `mcp`) |
 | the Watcher: processes watched, ends without a clean exit, crashes, freezes and recoveries, stuck requests, workers that answered no more or ran 25 hours | `watcher_*` | |
 | the Regulator: cores, CPU quota and throttling, CPU pressure, web workers now, least, most, wanted, draining and capped, threads | `cores`, `cpu_*`, `web_workers*`, `web_threads*`, `regulator_*` | |
 | memory: in use, the limit, the aim, what is kept free for the Stewards, the pressure, the stage of the emergency mode; per kind of cache what it holds, its budget, its hits and misses | `memory_*` | `cache`, and `halo` (`1`, `2`) for Aquarium Halo |
@@ -483,14 +483,14 @@ at most every ten minutes; after ten minutes below 70% without that pressure it 
 | `3` | no new job starts; running ones go on |
 
 It never stops a running job itself. If the memory still runs out, the kernel ends a process of the container, `serve`
-starts it again, and the Steward sends its requests again to another worker. Each change is logged as `memory_stage`
+starts it again, and the Steward sends its requests again. Each change is logged as `memory_stage`
 with the reason and the measurements, and notifies when the event is among `notifications.events`; `status`, the
 status page and its memory chart, and `/metrics` (`memory_stage`) show the stage. A container that reaches stage 3
 often needs more memory.
 
 **A web worker that ends or hangs.** The caller notices nothing but a longer wait: the Steward sends the request again
-with the same request ID to another worker, and a request that changed data already gets its stored answer instead of
-running twice. The Watcher ends a process that froze within about ten seconds and `serve` starts it again. A request
+with the same request ID to a worker that runs, and a request that changed data already gets its stored answer instead
+of running twice. The Watcher ends a process that froze within about ten seconds and `serve` starts it again. A request
 that found no worker that answered within a minute gets 503 with `Retry-After`; one that ended a worker twice is a
 poison request and gets 500 with its request ID (`steward_poison_request`), and is not sent again.
 
@@ -529,13 +529,14 @@ workers (`--cpus 2`):
 
 `serve` starts the web interface on port 8080 of the container. The image runs it when the container gets no command;
 `compose.yaml` publishes the port on `127.0.0.1` only. First a short-lived process brings the databases up to date; then
-the web's Steward listens on the port and sends every request to one of the web workers, each a Granian with Django on a
-socket of its own, 2 at the start and up to one per usable core by the load (Capacity and memory, above), next to the
-worker process for jobs and schedules ([architecture.md](architecture.md#processes)). The Steward takes a request body
-of at most 8 MiB (larger uploads come in pieces) and refuses a larger one with 413. `docker stop` ends it cleanly, also
-during the migrations of the start: the Steward takes no more requests while the workers finish theirs, running jobs get
-the signal and save their state, and the ones that can be repeated run again after the next start. It logs at
-`log.level`.
+the web's Steward listens on the port and sends every request to a web worker, a Granian with Django on a socket of its
+own, next to the worker process for jobs and schedules ([architecture.md](architecture.md#processes)).
+In Reef, there are 2 web workers at the start and up to one per usable core by the load (Capacity and memory, above). <!-- aquarium:variant reef -->
+In Cove, there is exactly one, and the Steward holds the requests while it is renewed (Capacity and memory, above). <!-- aquarium:variant cove -->
+The Steward takes a request body of at most 8 MiB (larger uploads come in pieces) and refuses a larger one with 413.
+`docker stop` ends it cleanly, also during the migrations of the start: the Steward takes no more requests while the
+workers finish theirs, running jobs get the signal and save their state, and the ones that can be repeated run again
+after the next start. It logs at `log.level`.
 
 Every page needs a sign-in; `/health` (for proxies), `/llms.txt` (for AI agents), the program's icon `/icon.svg` (and
 `/icon-alert.svg`, the same with a red dot) and the app's service worker `/app/sw.js` do not, nor, with an installable

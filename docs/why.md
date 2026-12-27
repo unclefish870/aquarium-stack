@@ -29,10 +29,10 @@ The tank has to do its job first: stay watertight, keep the pump running, keep t
 stable. That part is Aquarium Core, finished and tested. What lives in it is the program, and the program belongs to
 whoever builds it.
 
-Every job of the tank has a name, a place in the code and tests of its own: the Steward, the Watcher, the Regulator,
-the Scribe, Aquarium Halo, the Glass Wall and the Aquarium Gateways ([terms.md](terms.md#aquarium-core-and-its-parts)).
-A part with a name can be found, tested, documented and talked about; a part without one is reinvented by the next
-session.
+Every job of the tank has a name, a place in the code and tests of its own: the Steward, the Watcher, the Regulator, the
+write queue (Cove), the Scribe (Reef), Aquarium Halo, the Glass Wall and the Aquarium Gateways
+([terms.md](terms.md#aquarium-core-and-its-parts)). A part with a name can be found, tested, documented and talked
+about; a part without one is reinvented by the next session.
 
 ## How Aquarium is built
 
@@ -41,9 +41,9 @@ Five habits run through all of it, in the code as much as in the way it is maint
 | Habit | What it means here |
 | --- | --- |
 | **Clean cuts** | layers, modules, ports and adapters with boundaries a test checks; one commit and one pull request per piece of work |
-| **Clear agreements** | fixed interfaces between the parts, one catalog of commands behind the CLI, the API and MCP, a rule ID for every rule, decisions recorded where they are made |
+| **Clear agreements** | fixed interfaces between the parts, one catalog of commands behind the CLI, the API and MCP (Reef), a rule ID for every rule, decisions recorded where they are made |
 | **Good tests** | every promise rests on a test, a gate or a measurement, down to mutation testing that tests the tests |
-| **Clear responsibilities** | one tool per purpose, one writer per store, one owner for every file of the repository |
+| **Clear responsibilities** | one tool per purpose, one way to write each store, one owner for every file of the repository |
 | **Clear building blocks** | the base is always there; every building block is shipped, tested and removed with all of its files when a program does not need it |
 
 ## Database first
@@ -64,8 +64,9 @@ There are two exceptions and no third: a technical one, where the database canno
 proportion, and the user's own instruction for one thing in a module of their own. Accounts, rights, settings, jobs,
 events and whatever several processes write stay in the databases in any case. Each exception is recorded with its ADR,
 and an independent review confirms a technical one. A test finds the lists and the file readers in the code, and
-[`facts_in_code.toml`](../config/build/facts_in_code.toml) says of each why it is there. Aquarium Core has a few exceptions of its own, each
-with its reason, in [ADR 0004](decisions/0004-exceptions-of-aquarium-core-to-database-first.md).
+[`facts_in_code.toml`](../config/build/facts_in_code.toml) says of each why it is there. Aquarium Core has a few
+exceptions of its own, each with its reason, in [ADR
+0004](decisions/0004-exceptions-of-aquarium-core-to-database-first.md).
 
 ## Packages before custom code
 
@@ -101,21 +102,23 @@ are in the [FAQ](faq.md#the-stack) and in the [decision records](decisions/READM
 | Objection | Answer |
 | --- | --- |
 | "Why not FastAPI?" | Django brings accounts, sessions and security middleware that are mature and well known; the business logic lives outside it, in use cases the CLI, the API and the jobs share |
-| "A database server is the safer choice inside." | inside, SQLite with many writers needs no second container to run, back up and keep in step; a database server is welcome outside, for working data |
-| "SQLite cannot take many writers." | with sqlite-multiwriter every transaction works on a snapshot of its own; the verify and full gates run a load test against exactly this |
-| "Where is Redis, where is Celery?" | for one container on one machine, files on a tmpfs do what the cache needs and a queue in the database does what the jobs need |
+| "A database server is the safer choice inside." | inside, SQLite with one queue for writing (Cove) or with many writers (Reef) needs no second container to run, back up and keep in step; a database server is welcome outside, for working data |
+| "One writer at a time is too slow." (Cove) | for a few users it is not: a write usually takes milliseconds, every writer gets its turn in order, and reads never wait; the verify and full gates run a load test against exactly this |
+| "SQLite cannot take many writers." (Reef) | with sqlite-multiwriter every transaction works on a snapshot of its own; the verify and full gates run a load test against exactly this |
+| "Where is Redis, where is Celery?" | for one container on one machine, the memory of the process (Cove) or files on a tmpfs (Reef) do what the cache needs and a queue in the database does what the jobs need |
 | "Why polling instead of WebSockets?" | live connections across several processes need a shared channel, which would be another service; a poll with an ETag costs almost nothing while nothing changes |
 | "Two ORMs are one too many." | the Glass Wall: Django's ORM for the internal data, SQLAlchemy for an external database, each made for its side, and no code crosses |
 | "Infrastructure of its own is a risk." | it lives in one place under one name, Aquarium Core, built only where no finished package did the job, with tests for every part |
 
 ## One template, a family
 
-No single stack suits every size of program, so Aquarium is a family of three variants. **Aquarium Reef** is the middle
-one and the one the template offers today. **Aquarium Cove**, in development, is the light one, for small programs that
-need fewer functions, with the same security and quality. **Aquarium Atoll**, planned, is the large one, with several
-containers and room for more load and for a GPU. All of them follow the same principles and the same rules; what changes
-is how much of the machine a program may assume. How they live side by side in one repository is in
-[ADR 0020](decisions/0020-three-variants-side-by-side.md).
+No single stack suits every size of program, so Aquarium is a family of three variants. The template offers two of them
+today. **Aquarium Cove** is the light one, for small programs with a few users that need fewer functions, with the same
+security and quality. **Aquarium Reef** is the middle one, for mid-sized programs, with many processes, several writers,
+database servers and access from outside. **Aquarium Atoll**, planned, is the large one, with several containers and
+room for more load and for a GPU. All of them follow the same principles and the same rules; what changes is how much of
+the machine a program may assume. How they live side by side in one repository is in [ADR
+0020](decisions/0020-three-variants-side-by-side.md).
 
 ## See also
 
