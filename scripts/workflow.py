@@ -74,10 +74,10 @@ _FULL_PARTS = ("checks", "tests", "browser", "image")
 # same; only the mutation suite runs on one. GitHub runs 20 jobs at once, and one that waits for a
 # free runner comes on top of the longest. So neither has more; a job runs its parts one after the
 # other.
-_RELEASE_JOBS = ("image serial", "checks unit integration heavy", "pruned")
+_RELEASE_JOBS = ("image", "checks unit integration", "heavy serial", "pruned")
 # ... with the whole mutation suite in shards, on x86-64 only.
 _MUTATION_SHARDS = [
-    *(f"python-{k}/5" for k in range(1, 6)),
+    *(f"python-{k}/6" for k in range(1, 7)),
     *(f"frontend-{k}/6" for k in range(1, 7)),
 ]
 # The parts of `check` after a merge to the template: everything, so also what a branch left out as

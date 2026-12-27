@@ -23,7 +23,7 @@ LIMIT = 33
 
 
 def _parts(suite: str) -> list[tuple[int, int]]:
-    """The parts of one suite as the workflow names them, `python-1/5` as (1, 5)."""
+    """The parts of one suite as the workflow names them, `python-1/6` as (1, 6)."""
     names = [part.removeprefix(f"{suite}-") for part in workflow._MUTATION_SHARDS if suite in part]
     return [python_mutation.parse_shard(name) for name in names]
 
