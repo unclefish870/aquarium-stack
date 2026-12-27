@@ -67,7 +67,7 @@ from app.modules.system import CheckResult, HealthReport, PreferencesExport
 from app.modules.transfer import ExportReport
 from app.platform import request_ids, restore_handover
 from app.platform.audit import Way
-from app.platform.database import is_busy
+from app.platform.database import DatabaseBusyError, is_busy
 from app.platform.files import parse_json
 from app.platform.i18n import Translator
 from app.platform.log import MASK, as_fields, console_level
@@ -578,7 +578,10 @@ def _dev(app: Application) -> bool:
 def _until_committed[R](attempt: Callable[[], R]) -> R:
     """Runs a call again while its commit loses against another writer (DAT-11).
 
-    As the web's steward sends a request again; after `CONFLICT_SECONDS` the last loss is the error.
+    As the web's steward sends a request again, for `CONFLICT_SECONDS`.
+
+    Raises:
+        DatabaseBusyError: It lost, or waited for its turn, until then.
     """
     began = time.monotonic()
     tries = 0
@@ -586,9 +589,11 @@ def _until_committed[R](attempt: Callable[[], R]) -> R:
         tries += 1
         try:
             return attempt()
-        except LostCommit:
+        except LostCommit as lost:
             if time.monotonic() - began >= CONFLICT_SECONDS:
-                raise
+                program = lost.tables.startswith(f"{PROGRAM}.")
+                file = "program.sqlite" if program else "core.sqlite"
+                raise DatabaseBusyError("database_busy", file=file, tries=tries) from lost
             time.sleep(random.random() * min(tries, 8) * CONFLICT_STEP_SECONDS)  # noqa: S311 - a random wait, no secret
 
 

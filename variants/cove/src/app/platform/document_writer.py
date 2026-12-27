@@ -111,7 +111,8 @@ class DocumentFiles:
         it anew meanwhile, and a restore may be replacing the documents. Nobody may have it open:
         the last one to close it would remove the log of the new file. It does not wait for that,
         since a request that writes holds everyone's turn meanwhile: each thread of this process
-        closes its connection at its next use of a document, and a later call removes the file.
+        closes its connection at its next use of a document and opens this file no more, and a
+        later call removes it.
 
         Raises:
             DocumentsError: The file cannot be read now, but nothing says it is damaged.
@@ -129,6 +130,7 @@ class DocumentFiles:
                 self._remove(path)
 
     def _remove(self, path: Path) -> None:
+        Documents.of(path).give_up()
         Documents.let_go()
         with database_engine.exclusive([path], wait=0):
             for ending in ("", "-wal", "-shm", "-journal"):

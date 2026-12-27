@@ -5957,7 +5957,7 @@ calls for the whole program, so two never run at the same time:
 
 - **Renewal in a quiet moment:** a worker that ran a day, or whose memory grew beyond 512 MiB, ends first, and a new one
   starts once it is gone. The regulator waits for that until no short request has been open for five seconds, half an
-  hour at most. The Steward holds the requests that come meanwhile, and the answers that flow continue on the new worker
+  hour at most; beyond 768 MiB it does not wait. The Steward holds the requests that come meanwhile, and the answers that flow continue on the new worker
   (CTR-15); the Watcher's 25 hours are the net behind it.
 - **After a crash** the worker starts again at once, without the first pause of the other children, since no second one
   answers meanwhile.
@@ -11829,12 +11829,12 @@ Three things matter most:
 
 ## 2. What it asks of new code
 
-- **Prepare, then write.** Read files, call services, run tools and compute before the transaction; inside it only the
+- **Prepare, then write,** in a job and wherever the code opens its transactions itself. Read files, call services, run tools and compute before the transaction; inside it only the
   statements. Nothing in a transaction waits for the network, a file or a lock of its own.
 - **Many rows in batches,** each a short transaction of its own (about two seconds of work at most, DAT-11), so that
   the web gets its turn between them.
-- **A request that would take more than a moment is `queued`** (DAT-10). One that changes data is a transaction from its
-  start to its answer: nobody else writes meanwhile. And four long requests would hold every place for short ones; a job
+- **What would take more than a moment is `queued`** (DAT-10). A request or a command that changes data is a transaction
+  from its start to its answer, so in it nothing can be prepared before: nobody else writes meanwhile. And four long requests would hold every place for short ones; a job
   runs in a process of its own.
 - **State still belongs in the database** (ARC-01). That only one web worker runs is no reason for a dictionary in a
   module: the worker is renewed every day, and jobs and the command line are other processes.
@@ -11849,8 +11849,9 @@ Skills explain parts that only some variants have. In Cove, skip what they say a
 
 | Named there | Why it is not here |
 | --- | --- |
-| `WEB_MAX_WORKERS`, `web.max_workers`, adding and draining web workers by the load | there is exactly one |
-| Halo 2, the rack cache, `/run/aquarium/cache` | with one web worker there is nobody to share a cache with |
+| `WEB_MAX_WORKERS`, also in the templates for a deployment, `web.max_workers`, adding and draining web workers by the load | there is exactly one |
+| Halo 2, the rack cache, `/run/aquarium/cache`, `cache_not_tmpfs`, emptying it before a restore | with one web worker there is nobody to share a cache with, so its Halo 1 also holds the sessions |
+| a large `/dev/shm` for shared files of the databases | it holds only the empty lock files of the write queue |
 | PostgreSQL, MariaDB, MySQL, `DB_HOST`, `db_password` | the external database is a SQLite file |
 | the block `external-access`, MCP, port 8081, access tokens, Swagger UI | the block is not offered |
 | stage 2 of the memory emergency mode | there is no second web worker to take |

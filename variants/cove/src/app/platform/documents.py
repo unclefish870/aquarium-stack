@@ -145,10 +145,11 @@ class Store:
                 # `dbm.sqlite3` would leave its connection to a file that is no database open.
                 name = database_engine.uri(path, created=True)
                 with closing(sqlite3.connect(name, uri=True)) as probe:
-                    probe.execute("PRAGMA schema_version").fetchone()
-                # `c` also for a file that is there: a process that was killed between making it and
-                # making its table left it without one, and it holds no documents yet.
-                self._store = _opened(path, "c")
+                    has_table = _has_table(probe, new=create)
+                # `c` also for a file without its table: a process that was killed between making
+                # the two left it so, and it holds no documents yet. Else `w`, which leaves its
+                # time.
+                self._store = _opened(path, "w" if has_table else "c")
                 self.identity = _identity(path)
             self.cx.execute(f"PRAGMA busy_timeout = {_BUSY_MS}")
             self.cx.execute(f"PRAGMA cache_size = -{_CACHE_KIB}")
@@ -263,6 +264,19 @@ class Store:
         self.cx.execute("REPLACE INTO Dict (key, value) VALUES (?, ?)", (key, value))
 
 
+def _has_table(probe: sqlite3.Connection, *, new: bool) -> bool:
+    """Whether the documents' table is in the file, which is a database.
+
+    Raises:
+        sqlite3.Error: The file cannot be read, or is none.
+    """
+    found = probe.execute("SELECT 1 FROM sqlite_schema WHERE name = 'Dict'").fetchone()
+    # SQLite takes the rest of a file shorter than a page for an empty database.
+    if not new and probe.execute("PRAGMA page_count").fetchone() == (0,):
+        raise sqlite3.DatabaseError("the file holds no page of a database")
+    return found is not None
+
+
 def _opened(path: Path, flag: str) -> Any:
     """`dbm.sqlite3.open` with SQLite's own error, which the module hides behind its own."""
     try:
@@ -277,6 +291,15 @@ def _opened(path: Path, flag: str) -> Any:
 def _identity(path: Path) -> tuple[int, int]:
     info = path.stat()
     return info.st_dev, info.st_ino
+
+
+def _state(path: Path) -> tuple[int, ...] | None:
+    """The file in its place and its last change, since a new file may get the number of an old."""
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino, info.st_ctime_ns
 
 
 def _key(key: Key) -> bytes:
@@ -350,6 +373,7 @@ class Documents:
         self._shipped = shipped
         self._lock = threading.RLock()
         self._version: int | None = None  # of what is kept
+        self._given_up: tuple[int, ...] | None = None  # the damaged file nobody opens any more
         self._kept: dict[str, list[Document]] = {}
         self._sizes: dict[tuple[str, str], int] = {}
         self._indexes: dict[tuple[str, str], Index[Document]] = {}
@@ -364,6 +388,10 @@ class Documents:
             if found is None:
                 found = cls._open[path] = cls(path, shipped=shipped)
             return found
+
+    def give_up(self) -> None:
+        """Opens the damaged file now in its place no more, until another one is there."""
+        self._given_up = _state(self.path)
 
     @classmethod
     def let_go(cls) -> None:
@@ -452,6 +480,8 @@ class Documents:
             _close(self.path)
         if now is None or (not self._shipped and not database_engine.made(self.path)):
             return None
+        if self._given_up is not None and self._given_up == _state(self.path):
+            raise DocumentsError("documents_damaged", file=str(self.path))
         opened = Store(self.path, shipped=self._shipped)
         _MINE.stores[self.path] = (opened, Documents._round)
         return opened

@@ -20,7 +20,7 @@ from app.kernel.events import Event
 from app.platform import once, request_ids
 from app.platform.database import DatabaseBusyError
 from app.platform.database_engine import uri  # aquarium:variant reef
-from app.platform.once_run import TwoDatabasesError
+from app.platform.once_run import LostCommit, TwoDatabasesError
 from app.platform.routers import CORE, PROGRAM
 from databases import core_database
 
@@ -344,3 +344,19 @@ def test_a_command_line_call_that_loses_inside_runs_again_and_never_commits_a_ha
         replayed=lambda _answer: "again",
     )
     assert (done, len(tries), _changes()) == ("done", 2, {2})
+
+
+def test_a_command_line_call_that_gives_up_names_the_busy_database(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An error of the program with its text, never an unexpected one."""
+    from app.entrypoints.cli import run  # noqa: PLC0415 - the CLI's own
+
+    monkeypatch.setattr(run, "CONFLICT_SECONDS", 0.0)
+
+    def lose() -> None:
+        raise LostCommit("")
+
+    with pytest.raises(DatabaseBusyError) as refused:
+        run._until_committed(lose)
+    assert refused.value.params == {"file": "core.sqlite", "tries": 1}

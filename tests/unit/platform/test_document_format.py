@@ -6,7 +6,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from app.platform.document_format import DocumentsError, decode, encode
+from app.kernel.errors import ConfigError
+from app.platform.document_format import DocumentsError, check_variant, decode, encode
 
 # The format holds integers of 64 bits; JSON's others are refused before they are written.
 json_values = st.recursive(
@@ -52,3 +53,29 @@ def test_text_that_is_not_of_this_form_is_damaged(content: bytes) -> None:
         decode(content, Path("d.json"))
     assert raised.value.message_key == "documents_damaged"
     assert decode(b"\n", Path("d.json")) == {}
+
+
+@pytest.mark.parametrize(
+    ("files", "refused"),
+    [
+        ((), False),
+        (("system.own", "results.own", "system.own-wal"), False),
+        (("system.other", "system.other-wal"), True),
+        (("system.own", "results.other"), False),  # a file somebody put there
+        ((".system.123.tmp", "Read me.txt"), False),
+    ],
+)
+def test_the_config_of_another_variant_is_refused(
+    tmp_path: Path, files: tuple[str, ...], refused: bool
+) -> None:
+    check_variant(tmp_path / "documents", ".own")  # not there yet
+    (tmp_path / "documents").mkdir()
+    for name in files:
+        (tmp_path / "documents" / name).touch()
+    if not refused:
+        check_variant(tmp_path / "documents", ".own")
+        return
+    with pytest.raises(ConfigError) as raised:
+        check_variant(tmp_path / "documents", ".own")
+    assert raised.value.message_key == "config_other_variant"
+    assert raised.value.params["file"] == "system.other"

@@ -335,6 +335,7 @@ from app.platform.data_volume import (
     prepare_data_volume,
 )
 from app.platform.database import Database
+from app.platform.document_format import check_variant
 from app.platform.document_writer import DocumentFiles, switch_guards, writer_of
 from app.platform.encryption import AesGcmCipher  # aquarium:block backup-encryption
 from app.platform.event_table import (
@@ -537,22 +538,25 @@ class Bootstrap:
     def _check_before_the_databases(self, options: StartOptions) -> None:
         """Refuses an unsafe host or volume, and a missing or untested SQLite extension.
 
-        CTR-13 for the volume, DAT-11 and DAT-08 for the extensions, the room in `/dev/shm` and one
-        container on the databases (platform/host.py, platform/database_owner.py).
+        CTR-13 for the volume, DAT-07 for one another variant wrote, DAT-11 and DAT-08 for the
+        extensions, the room in `/dev/shm` and one container on the databases
+        (platform/host.py, platform/database_owner.py).
         # aquarium:begin part rack-cache
         Then the cache every process shares, DAT-18 (platform/cache_store.py).
         # aquarium:end part rack-cache
 
         Raises:
             ConfigError: The kernel is older than 5.3, the volume is not local or not writable,
-                the SQLite extension and SQLite are not the pair that targets.toml names, the
-                extension scratchvfs is missing or does not load, or `/dev/shm` is too small.
+                another variant of Aquarium wrote it, the SQLite extension and SQLite are not the
+                pair that targets.toml names, the extension scratchvfs is missing or does not
+                load, or `/dev/shm` is too small.
             BlockedError: Processes of another container work with the databases.
         """
         # Before anything is written to the volume, in every process.
         if not options.peek_settings:
             host.check_kernel()
             check_config_volume(self._paths.config)
+            check_variant(self._paths.documents, documents.SUFFIX)
         # Before any database is opened, for every command.
         database_engine.check(self._paths.program / "config" / "build" / "targets.toml")
         scratch.check()

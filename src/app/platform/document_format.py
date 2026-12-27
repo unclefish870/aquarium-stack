@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, cast
 
-from app.kernel.errors import AdapterError
+from app.kernel.errors import AdapterError, ConfigError
 from app.platform.files import decode_json, encode_json
 
 # The name of a group of documents, which is the name of its file.
@@ -23,6 +23,31 @@ type Tables = dict[str, dict[str, dict[str, Any]]]
 
 class DocumentsError(AdapterError):
     """A document file is damaged or cannot be read or written, or a change is no JSON."""
+
+
+def check_variant(folder: Path, suffix: str) -> None:
+    """Refuses the /config of another variant, whose documents this one would not see.
+
+    Each variant names the file of a group after its store. The first start writes documents, so
+    a folder that has some, and none of this variant, is another's.
+
+    Args:
+        folder: The documents' folder, `AppPaths.documents`.
+        suffix: What this variant's files end in (`documents.SUFFIX`).
+
+    Raises:
+        ConfigError: `config_other_variant`.
+    """
+    if not folder.is_dir():
+        return
+    groups = [file for file in sorted(folder.iterdir()) if _is_group(file)]
+    if groups and all(file.suffix != suffix for file in groups):
+        raise ConfigError("config_other_variant", folder=str(folder.parent), file=groups[0].name)
+
+
+def _is_group(file: Path) -> bool:
+    """Whether this is a group's file, not one a store keeps beside it or writes for a moment."""
+    return file.suffix[1:].isalnum() and GROUP.fullmatch(file.stem) is not None
 
 
 def encode(tables: Mapping[str, Any]) -> bytes:

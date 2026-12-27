@@ -185,7 +185,7 @@ calls for the whole program, so two never run at the same time:
 
 - **Renewal in a quiet moment:** a worker that ran a day, or whose memory grew beyond 512 MiB, ends first, and a new one
   starts once it is gone. The regulator waits for that until no short request has been open for five seconds, half an
-  hour at most. The Steward holds the requests that come meanwhile, and the answers that flow continue on the new worker
+  hour at most; beyond 768 MiB it does not wait. The Steward holds the requests that come meanwhile, and the answers that flow continue on the new worker
   (CTR-15); the Watcher's 25 hours are the net behind it.
 - **After a crash** the worker starts again at once, without the first pause of the other children, since no second one
   answers meanwhile.

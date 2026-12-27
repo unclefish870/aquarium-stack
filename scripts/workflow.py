@@ -225,8 +225,12 @@ def _check_parts(profile: str) -> tuple[str, ...]:
 
 
 def _changed_paths(repo: str) -> list[str] | None:
-    """The files the pull request or the push changed; None when GitHub does not name them all."""
-    base = _env("PR_BASE_SHA") or _env("PUSH_BEFORE")
+    """The files changed by the pull request, or on main since its last green run.
+
+    Since then and not since the last push: that one's run may have failed, or was replaced while it
+    waited, and its changes were never found good. None when GitHub does not name them all.
+    """
+    base = _env("PR_BASE_SHA") or _last_green_on_main(repo)
     head = _env("PR_HEAD_SHA") or _env("GITHUB_SHA")
     if not (_known(base) and _known(head)):
         return None
@@ -310,9 +314,9 @@ def plan() -> int:
     """Prints the plan's outputs, one `name=value` per line, from the run's variables.
 
     The template's three stages (MAINTAINING.md): every pull request the short check; a push to
-    main, after a merge, `check` over everything; the pull request of a
-    release `X.Y.Z` of the repository itself, never of a release candidate, `full` and the whole
-    mutation suite. Other pushes run nothing there.
+    main, after a merge, the whole `check` in every variant changed since its last green run; the
+    pull request of a release `X.Y.Z` of the repository itself, never of a release candidate,
+    `full` and the whole mutation suite. Other pushes run nothing there.
     """
     targets = tomllib.loads(Path("config/build/targets.toml").read_text(encoding="utf-8"))
     arches = list(targets["toolchain"]["architectures"])

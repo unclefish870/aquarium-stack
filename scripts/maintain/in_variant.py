@@ -134,7 +134,17 @@ def follow(root: Path) -> None:
 
 
 def settle_here(root: Path, variant: str) -> None:
-    """Settles the folder itself on the variant, for a copy or a checkout that goes afterward."""
+    """Settles the folder itself on the variant, for a copy or a checkout that goes afterward.
+
+    Raises:
+        ValueError: Something in it is not committed: settling removes files for good.
+    """
+    git = ["git", "-c", f"safe.directory={root}", "-C", str(root)]
+    head = [*git, "rev-parse", "--quiet", "--verify", "HEAD"]
+    if subprocess.run(head, check=False, capture_output=True).returncode == 0:  # noqa: S603 - fixed; a copy has no commit
+        status = [*git, "status", "--porcelain"]
+        if subprocess.run(status, check=True, capture_output=True).stdout:  # noqa: S603 - fixed
+            raise ValueError("the folder holds changes that are not committed")
     prune.choose_variant(root, variant)
     follow(root)
 
@@ -188,7 +198,10 @@ def main(argv: Sequence[str] | None = None, template: Path = ROOT) -> int:
     options = parser.parse_args(given[:border])
     variant = options.variant
     if options.here:
-        settle_here(template, variant)
+        try:
+            settle_here(template, variant)
+        except ValueError as error:
+            parser.error(str(error))
         return 0
     try:
         commands = commands_of(given[border:])

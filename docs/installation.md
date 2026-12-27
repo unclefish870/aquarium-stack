@@ -487,6 +487,9 @@ scripts/dev python scripts/generate_docs.py
 scripts/gates full
 ```
 
+The lock files start from those of Aquarium and get your own packages again, so packages that others bring may come in
+another version: look at `git diff --cached uv.lock frontend/package-lock.json` before you commit.
+
 What only Reef offers, such as access from outside, is not switched on by the move: `scripts/prune --restore` brings a
 building block afterward.
 
@@ -495,7 +498,7 @@ building block afterward.
 1. In the running program, make a backup: `docker compose exec app <program> backup`. Then stop it with
    `docker compose down`.
 2. Give the new program an empty `/config`: another folder in `CONFIG_PATH`, or another named volume. `/data` stays.
-   Keep the old `/config`.
+   Keep the old `/config`; the new program refuses to start on it (`config_other_variant`).
 3. Build and start the new program, and restore the backup on the setup page, as on [a new computer](#a-new-computer).
 4. Sign in and look at your data. If something is wrong, start the old version again on the old `/config`.
 

@@ -31,8 +31,8 @@
   },
   ".agents/skills/aquarium-operations/references/rules-processes.md": {
     "reef": "9673fcf4dda5884520cf258c0e10615b5ab4e4c613f3eb3d652dc5f39e53d276",
-    "cove": "6ca8c8645caa431a05d364c4416c334fc6978bb6f8dd93212ee073c8872ddada",
-    "why": "changed in every variant"
+    "cove": "bd5da9c51cc471bebb40e6bb6598762b926d83c6308fca0f90ed22e520a0b4b9",
+    "why": "the renewal of the only web worker"
   },
   ".agents/skills/aquarium-stack/references/guide-updates.md": {
     "reef": "e8e5f8f7c574169e810cb8f58f05704c995f1bc1947e71e796310853513a6342",
@@ -115,7 +115,7 @@
     "why": "changed in every variant"
   },
   "documents": {
-    "cove": "534f15d86e4f519ce651d847012934164139e14049f79efe62319e1308a36354",
+    "cove": "3215388286691b9dd33599599044e0f0f0bce4e368a5731fd10c39d91d20dfcf",
     "reef": "3cf266004b12598781f3db820f3fae3127eed540c2600e72bb0f580e02292800",
     "why": "how Cove's SQLite files are opened, told from damaged ones and removed; Reef's store is one JSON text"
   },
@@ -150,8 +150,8 @@
     "why": "changed in every variant"
   },
   "the variant's skill": {
-    "cove": "4d1d125cc8b8607acc2e74307898c00ea3e8da49abe95f96344e23dc6f44b924",
+    "cove": "999c41564c2003faa3f0fbc53609a50f34a0bb800339c2303990a84c39aada56",
     "reef": "dccdf7c9614cb15943436c8c0b298a46206e4237cd35c7295862a45174a94461",
-    "why": "the turn of a request that writes, which only Cove has"
+    "why": "what of the other skills Cove does not have"
   }
 }

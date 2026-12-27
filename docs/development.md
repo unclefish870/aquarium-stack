@@ -233,9 +233,9 @@ it runs everything; a project tests what it changes, with the test package its u
 
 | | The Aquarium template's own repository | A project made from the template |
 | --- | --- | --- |
-| when its CI runs | the short `check` on every pull request (at most 10 minutes); `check` over everything after a merge to `main` (at most 30); `full` with the whole mutation suite on the pull request of a release (at most 60), never on that of a candidate; always both architectures | on every push, pull request and version tag, when the user chose the GitHub CI |
+| when its CI runs | the short `check` on every pull request (at most 10 minutes); the whole `check` after a merge to `main`, in every variant that changed since its last green run (at most 30); `full` with the whole mutation suite on the pull request of a release (at most 60), never on that of a candidate; always both architectures | on every push, pull request and version tag, when the user chose the GitHub CI |
 | `check` | on a pull request three parts side by side on each architecture: the fast gates without their tests and two slices of the unit tests; after a merge every part of the gates, in the same ten jobs on each architecture; each variant a change reaches in jobs of its own | three parts side by side in a public repository |
-| after a merge to `main` | `check` over everything | `verify`; `full` on version tags |
+| after a merge to `main` | the whole `check` | `verify`; `full` on version tags |
 | test package | `light` on a pull request, `complete` after a merge and on the pull request of a release | the user's choice in `config/build/gates.toml` |
 | Aquarium Core's tests | all of them, every run | only when the project changed Aquarium Core |
 | mutation testing | every file (`--all`), 10 parallel shards, only on x86-64 | only the changed files, minutes, with the packages `heavy` and `complete`; never `--all` |

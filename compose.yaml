@@ -36,9 +36,9 @@ services:
     tmpfs:
       - /tmp:size=128m
       - /run/aquarium:size=33%,mode=1777
-    # The shared memory, where the database engine maps the files its processes share (DAT-11): sparse files that take
-    # memory only as they fill, but a full /dev/shm ends a process at once (SIGBUS). Docker gives 64 MiB without this;
-    # every process checks at its start that the files of three databases fit whole. A ceiling; it reserves nothing.
+    # The shared memory, for the files with which the processes work on the databases together (DAT-11). They take memory
+    # only as they fill, but a full /dev/shm ends a process at once (SIGBUS). Docker gives 64 MiB without this; every
+    # process checks at its start that these files fit whole. A ceiling; it reserves nothing.
     shm_size: 1g
     cap_drop:
       - ALL

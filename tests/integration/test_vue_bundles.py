@@ -49,6 +49,7 @@ SIZE_LIMITS = (
     ("site-*.css", 640_000),  # Tabler's and Bootstrap's styles
     # The packages only the app loads. Without the page of the API reference, some that it shares
     # with the app come into this file instead of one of their own: 436 kB, no byte more to load.
+    ("vendor~app-*.js", 400_000),  # aquarium:block external-access
     ("vendor~app-*.js", 460_000),
     ("*.js", 400_000),
     ("*.css", 200_000),

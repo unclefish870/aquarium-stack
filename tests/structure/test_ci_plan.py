@@ -60,14 +60,18 @@ def _plan(tmp_path: Path, *, template: bool, **case: str) -> dict[str, str]:
         tools = tmp_path / "bin"
         tools.mkdir()
         files = [{"filename": name} for name in case["changed"].split()]
-        gh = f"#!{sys.executable}\nprint({json.dumps(json.dumps({'files': files}))})\n"
+        # The last green run on main, then the files changed since a commit.
+        gh = (
+            f"#!{sys.executable}\nimport sys\nruns = any('/runs' in one for one in sys.argv)\n"
+            f"print({case.get('green', 'a' * 40)!r} if runs else "
+            f"{json.dumps(json.dumps({'files': files}))})\n"
+        )
         (tools / "gh").write_text(gh, encoding="utf-8")
         (tools / "gh").chmod(0o755)
     env = {
         "PATH": str(tools),
         "PR_BASE_SHA": "a" * 40 if case["event"] == "pull_request" else "",
         "PR_HEAD_SHA": "b" * 40 if case["event"] == "pull_request" else "",
-        "PUSH_BEFORE": "a" * 40,
         "GITHUB_SHA": "b" * 40,
         "EVENT_NAME": case["event"],
         "REF": case["ref"],
@@ -738,6 +742,15 @@ def test_the_ci_checks_the_variants_a_change_reaches(
         assert {"static", "unit-1/1" if number else "unit-1/2"} <= parts
         if number:
             assert ("image-run" in parts) is folder
+
+
+def test_the_ci_checks_every_variant_on_main_without_a_green_run_before(tmp_path: Path) -> None:
+    """What a failed or replaced run left unchecked never passes with the next push."""
+    changed = f"variants/{_VARIANTS[0]}/src/app/a.py"
+    push = {"event": "push", "ref": "refs/heads/main"}
+    plan = _plan(tmp_path, template=True, changed=changed, green="", **push)
+    jobs = _jobs(json.loads(plan["check_matrix"]))
+    assert "lagoon" in {variant for _, variant, _ in jobs}
 
 
 @pytest.mark.skipif(prune.is_settled(ROOT), reason="the template with its variants")

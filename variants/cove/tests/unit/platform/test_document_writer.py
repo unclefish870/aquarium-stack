@@ -151,37 +151,46 @@ def _raising(error: Exception) -> Callable[..., object]:
     return refuse
 
 
-def test_a_damaged_file_another_thread_has_open_goes_once_it_let_go(
+def test_a_file_with_one_damaged_document_goes_once_every_thread_let_go(
     files: DocumentFiles, folder: Path
 ) -> None:
     """Without waiting: the writer of a request holds everyone's turn meanwhile."""
-    files.write_one("system", Changeset([Put("t", 1, {"v": 1})]))
-    documents = Documents.of(group_file(folder, "system"))
+    files.write_one("system", Changeset([Put("t", 1, {"v": 1}), Put("t", 2, {"v": 2})]))
+    path = group_file(folder, "system")
+    Documents.let_go()
+    with contextlib.closing(sqlite3.connect(path, autocommit=True)) as connection:
+        connection.execute("UPDATE Dict SET value = ? WHERE key = ?", (b"{", b"t/2"))
+    documents = Documents.of(path)
     opened, again, done = threading.Event(), threading.Event(), threading.Event()
+    seen: list[str] = []
 
     def other() -> None:
-        documents.get("t", 1)
+        documents.get("t", 1)  # the sound one
         opened.set()
         again.wait(10)
-        with contextlib.suppress(DocumentsError):
-            documents.get("t", 1)  # its old connection closes here, the damaged file stays shut
+        try:
+            documents.get("t", 1)
+        except DocumentsError as error:
+            seen.append(error.message_key)
         done.set()
+        again.clear()
+        again.wait(10)  # the thread lives on: only its use of the file closed the connection
 
     thread = threading.Thread(target=other)
     thread.start()
     assert opened.wait(10)
-    damaged = DocumentsError("documents_damaged", file="system.dbm")
-    with pytest.MonkeyPatch.context() as patched:
-        patched.setattr("app.platform.document_writer.read_tables", _raising(damaged))
-        patched.setattr("app.platform.documents.Store", _raising(sqlite3.DatabaseError("damaged")))
-        with pytest.raises(AdapterError) as refused:
-            files.discard_damaged("system")
-        assert refused.value.message_key == "database_in_use"
-        again.set()
-        assert done.wait(10)
+    with pytest.raises(AdapterError) as refused:
         files.discard_damaged("system")
+    assert refused.value.message_key == "database_in_use"
+    again.set()
+    assert done.wait(10)
+    assert seen == ["documents_damaged"]
+    files.discard_damaged("system")
+    assert not path.exists()
+    again.set()
     thread.join(10)
-    assert not group_file(folder, "system").exists()
+    files.write_one("system", Changeset([Put("t", 1, {"v": 3})]))
+    assert documents.all("t") == [{"v": 3}]
 
 
 def test_an_unwritable_folder_is_reported(tmp_path: Path) -> None:

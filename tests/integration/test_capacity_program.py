@@ -26,6 +26,7 @@ from pathlib import Path
 import pytest
 
 from app.bootstrap import paths_from
+from app.entrypoints.web.steward_state import WEB, places_of, read_counts
 from app.kernel.paths import PATHS_VARIABLE, AppPaths
 from app.platform.serve_state import ServeState, read_state, state_path
 from app.platform.variant import MOST_WORKERS
@@ -212,10 +213,9 @@ def test_the_only_web_worker_is_renewed_under_load_without_losing_a_request(tmp_
 
         def renewed() -> bool:
             nonlocal most
-            state = serving.state()
-            web = {name: pid for name, pid in state.pids.items() if name.startswith("web-")}
+            web = {name for name in serving.state().pids if name.startswith("web-")}
             most = max(most, len(web))
-            return bool(web) and not set(web.values()) & set(first.values())
+            return bool(web) and not web & set(first)  # one that crashed keeps its name
 
         try:
             deadline = time.monotonic() + RENEWAL_SECONDS
@@ -227,5 +227,12 @@ def test_the_only_web_worker_is_renewed_under_load_without_losing_a_request(tmp_
             statuses = load.stop()
         assert set(statuses) == {200}, statuses
         assert most == 1  # never two, not even for a moment
+        watcher = read_watcher_state(state_file(serving.paths.watcher))
+        assert watcher is not None
+        assert watcher.capacity.steps == {"renew": 1}
+        counts = read_counts(places_of(serving.paths, WEB).counts)
+        assert counts is not None
+        # Tries while no worker listened, held at the steward: none that a worker had begun.
+        assert set(counts.lost) <= {"refused"}
         assert load.longest < HELD_SECONDS
         assert admin.request("GET", "/api/v1/session").status == 200  # the sessions stay
