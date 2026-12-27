@@ -148,10 +148,10 @@ def _no_project(release: Release) -> None:
     release.project = None
 
 
-def _changed_since_the_candidate(release: Release) -> None:
+def _program_changed_since_the_candidate(release: Release) -> None:
     release.project = None
-    _git(release.root, "tag", f"v{VERSION}-rc.1")
-    _write(release.root, "code.py", "x = 1\n")
+    _git(release.root, "tag", f"v{VERSION}-rc.1", "origin/main")
+    _write(release.root, "variants/reef/src/app/code.py", "x = 1\n")
     _commit(release.root, VERSION, Release.CHANGED)
 
 
@@ -195,7 +195,7 @@ def _attachments_before(release: Release) -> None:
         (_project_of_another_version, "has Aquarium 1.4.1, not 1.5.0"),
         (_not_updated, "was not updated from the last release, 1.4.0"),
         (_no_project, "the test project that was updated"),
-        (_changed_since_the_candidate, "the test project that was updated"),
+        (_program_changed_since_the_candidate, "the test project that was updated"),
         (_no_last_release, "no release tag"),
         (_no_attachments, "no attachments"),
         (_attachment_gone, "is not there"),

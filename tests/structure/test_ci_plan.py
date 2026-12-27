@@ -79,7 +79,7 @@ def _summary(plan: dict[str, str]) -> tuple[str, str, str, str]:
 
 
 # The parts of the short check of a pull request to the template (MAINTAINING.md).
-_SHORT = ("static", "unit-1/3", "unit-2/3", "unit-3/3")
+_SHORT = ("static", "unit-1/2", "unit-2/2")
 
 
 @pytest.mark.parametrize(
@@ -629,14 +629,14 @@ def test_a_project_s_canceled_run_counts_as_replaced_only_by_a_run_of_its_group(
             "release-1.3.0",
             "complete",
             ["x86_64", "aarch64"],
-            ["checks", "tests", "browser", "image"],
+            ["image serial", "checks unit integration heavy", "pruned"],
         ),
     ],
 )
 def test_a_pull_request_to_the_template_is_short_and_its_release_runs_everything(
     tmp_path: Path, head_ref: str, package: str, arches: list[str], parts: list[str]
 ) -> None:
-    """MAINTAINING.md: at most 15 minutes for a pull request, 60 for the release pull request."""
+    """MAINTAINING.md: at most 10 minutes for a pull request, 60 for the release pull request."""
     plan = _plan(
         tmp_path,
         template=True,
@@ -647,8 +647,13 @@ def test_a_pull_request_to_the_template_is_short_and_its_release_runs_everything
     )
     assert plan["package"] == package
     matrix = json.loads(plan["check_matrix" if parts[0] == "static" else "full_matrix"])
-    assert sorted({job["arch"] for job in matrix}) == sorted(arches)
-    assert sorted({job["part"] for job in matrix}) == sorted(parts)
+    # Every test on both architectures.
+    assert [(job["arch"], job["part"]) for job in matrix] == [
+        (arch, part) for arch in arches for part in parts
+    ]
+    if plan["mutation_all"] == "true":
+        # GitHub runs 20 jobs at once: with more, one would wait, and the run take far longer.
+        assert len(matrix) + len(json.loads(plan["mutation_matrix"])) == 17
 
 
 def test_a_merge_to_the_template_checks_everything_on_both_architectures(tmp_path: Path) -> None:
@@ -661,26 +666,22 @@ def test_a_merge_to_the_template_checks_everything_on_both_architectures(tmp_pat
         "false",
     )
     matrix = json.loads(plan["check_matrix"])
-    both = [
-        "static",
-        "unit-1/2",
-        "unit-2/2",
-        "int-1/3",
-        "int-2/3",
-        "int-3/3",
-        "heavy",
-        "serial",
-        "image-app",
+    jobs = [
+        "image-run",
+        "image-serve",
         "image-gateways",
+        "static audits unit-1/1",
+        "int-1/1",
+        "serial",
+        "heavy-1/1",
+        *(f"pruned-{index}/3" for index in (1, 2, 3)),
     ]
-    # The copies without some parts and the locked packages are the same on both.
-    once = ["pruned-1/3", "pruned-2/3", "pruned-3/3", "audits"]
+    # Every test on both architectures, in the 20 jobs GitHub runs at once.
     assert [(job["arch"], job["part"]) for job in matrix] == [
-        *(("x86_64", part) for part in both),
-        *(("aarch64", part) for part in both),
-        *(("x86_64", part) for part in once),
+        *(("x86_64", part) for part in jobs),
+        *(("aarch64", part) for part in jobs),
     ]
     build_step = _step("check", "Build runtime image from cache")
-    assert build_step["if"] == "startsWith(matrix.part, 'image') || matrix.part == 'whole'"
+    assert build_step["if"] == "contains(matrix.part, 'image') || matrix.part == 'whole'"
     check_job = yaml.safe_load(CI.read_text(encoding="utf-8"))["jobs"]["check"]
     assert "&& 10 || 30" in check_job["timeout-minutes"]

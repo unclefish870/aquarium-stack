@@ -7,13 +7,16 @@ to each core database lies its program database (`program_beside`).
 
 import sqlite3
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import closing, contextmanager
 from pathlib import Path
-from typing import cast
+
+# Any (QUA-02): the plan of Django's migrations.
+from typing import Any, cast
 
 # aquarium:without rack-cache from django.core.cache import caches
 from app.bootstrap import django_core
+from app.kernel.events import Event
 from app.platform import django_setup, reference
 from app.platform.database import Database, reading
 from app.platform.meter import Meter
@@ -53,6 +56,75 @@ def program_beside(core: Path) -> Path:
     if core.name == "core.sqlite":
         return core.with_name("program.sqlite")
     return core.with_name(f"{core.stem}.program.sqlite")
+
+
+# Aquarium's own migrations that run code: they only fill tables, so a copy holds all they do.
+_FILL_TABLES = frozenset(
+    {
+        "platform.0001_initial",
+        "accounts.0002_roles",
+        "connections.0002_connection_need",
+        "schedules.0002_backup_schedule",
+        "schedules.0003_schedule_preset",
+    }
+)
+
+type _Apply = Callable[[str, Sequence[tuple[Any, bool]], Path], list[str]]
+
+
+def _runs_code(operations: Sequence[Any]) -> bool:
+    """Whether one of these steps of a migration is more than a change of the schema."""
+    return any(
+        type(step).__name__ in {"RunPython", "RunSQL"}
+        or not type(step).__module__.startswith("django.")
+        or _runs_code(getattr(step, "database_operations", ()))
+        for step in operations
+    )
+
+
+def migrating_once(apply: _Apply, folder: Path) -> _Apply:
+    """`django_setup._apply` for the tests: a new installation gets the tables of the first one.
+
+    A program started in a test migrates its empty databases, two and a half seconds each time.
+    The first start of a test run does so; its databases stay in `folder` as they are then, and
+    every later start with the same migrations takes a copy. A database that holds a table is
+    migrated as in the program, so an update is still one. So is every database once a project has
+    a migration of its own that runs code: what it reads or does beside the tables counts in each.
+    """
+    kept: dict[tuple[str, ...], Path] = {}
+
+    def applied(alias: str, plan: Sequence[tuple[Any, bool]], database: Path) -> list[str]:
+        from django.db import connections, router  # noqa: PLC0415 - Django is set up
+
+        connection = connections[alias]
+        tables = set(connection.introspection.table_names()) - {"django_migrations"}
+        names = [(m.app_label, f"{m.app_label}.{m.name}") for m, _ in plan]
+        key = (alias, *(name for _, name in names))
+        own_code = any(
+            _runs_code(m.operations)
+            for m, _ in plan
+            if type(m).__module__.startswith("app.")  # a package's only fill its tables
+            and f"{m.app_label}.{m.name}" not in _FILL_TABLES
+        )
+        if tables or own_code or key not in kept:
+            done = apply(alias, plan, database)
+            if not tables and not own_code:
+                template = folder / f"{alias}-{len(kept)}.sqlite"
+                with closing(sqlite3.connect(template)) as target:
+                    connection.connection.backup(target)
+                kept[key] = template
+            return done
+        connection.ensure_connection()
+        with closing(sqlite3.connect(kept[key])) as source:
+            source.backup(connection.connection)
+        own = [name for label, name in names if router.allow_migrate(alias, label)]
+        for name in own:
+            django_setup.logger.info(
+                Event.MIGRATION_APPLIED, extra={"database": database.name, "migration": name}
+            )
+        return own
+
+    return applied
 
 
 def _template() -> Path:

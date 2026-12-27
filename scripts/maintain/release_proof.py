@@ -7,8 +7,9 @@ holds for the branch `release-VERSION`, with everything committed:
 
 - one test project, updated from the last release to this version, with everything committed and
   green with a whole `scripts/gates full` after the last change of the branch that is not only
-  text (`*.md`). A release whose files are those of its candidate, but for the version and texts,
-  needs none: the candidate had it;
+  text (`*.md`). There is one for a version, before its first push: once a candidate of the
+  version is out or the branch is on GitHub, a correction needs another one only when it changes
+  the program's own code (`PROGRAM`);
 - the attachments rehearsed (`scripts/update_toolchain release vVERSION`, without `--confirm`)
   after that change too, all of them there and every checksum right;
 - `standards_release.py check` and `check_push.py ready`, which this tool runs itself, are green.
@@ -44,6 +45,8 @@ ATTACHMENTS = (
     "sbom.tar.zst",
     "toolchain.json",
 )
+# The program's own code; a correction anywhere else needs no second test project.
+PROGRAM = ("src/", "frontend/src/", ":(glob)variants/*/src/**")
 _VERSION = re.compile(r"\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?")
 
 
@@ -99,34 +102,27 @@ def check_project(project: Path, version: str, since: int) -> str:
     return first_version(project)
 
 
-def same_as_candidate(root: Path, version: str) -> bool:
-    """Whether a release differs from its last candidate only by its version and by texts."""
-    tags = git(root, "tag", "--list", f"v{version}-rc.*", "--merged", "origin/main").splitlines()
-    if not tags:
-        return False
-    tag = max(tags, key=lambda name: int(name.rpartition(".")[2]))
-    candidate = tag.removeprefix("v")
-    others = ("--", ".", ":(exclude)*.md", ":(exclude)*SHA256SUMS")
-    for line in git(root, "diff", "--no-renames", "--raw", tag, "HEAD", *others).splitlines():
-        fields, _, path = line.partition("\t")
-        old_mode, new_mode, _, _, status = fields.removeprefix(":").split()
-        if status != "M" or old_mode != new_mode:
+def had_its_project(root: Path, version: str) -> bool:
+    """Whether the one test project of this version still speaks for the branch.
+
+    It comes before the first push: this branch had it, when it is on GitHub, or a candidate of
+    the version. A correction needs a second one only when it changes the program's own code.
+    """
+    pushed = f"refs/remotes/origin/release-{version}"
+    tested = git(root, "for-each-ref", "--format=%(refname)", pushed)
+    if not tested:
+        base = version.partition("-")[0]
+        tags = git(root, "tag", "--list", f"v{base}-rc.*", "--merged", "origin/main").splitlines()
+        if not tags:
             return False
-        try:
-            before = git(root, "show", f"{tag}:{path}")
-        except UnicodeDecodeError:  # a picture or the like
-            return False
-        for written in (candidate, candidate.replace("-rc.", "rc")):  # the second as in pyproject
-            before = before.replace(written, version)
-        if before != git(root, "show", f"HEAD:{path}"):
-            return False
-    return True
+        tested = max(tags, key=lambda name: int(name.rpartition(".")[2]))
+    return not git(root, "diff", "--name-only", tested, "HEAD", "--", *PROGRAM)
 
 
 def check_updated(root: Path, project: Path | None, version: str, since: int) -> None:
     """Refuses a release without the one test project it needs."""
     if project is None:
-        if same_as_candidate(root, version):
+        if had_its_project(root, version):
             return
         raise MissingError("the test project that was updated from the last release")
     if Path(git(project, "rev-parse", "--show-toplevel")) == root:

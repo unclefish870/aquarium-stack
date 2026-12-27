@@ -386,6 +386,18 @@ def _temporary_files(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]
         yield
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _new_databases_are_migrated_once(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """The first program a test run starts migrates its databases, the others copy them."""
+    from app.platform import django_setup  # noqa: PLC0415 - after the coverage has started
+    from databases import migrating_once  # noqa: PLC0415 - it takes ROOT from this file
+
+    with pytest.MonkeyPatch.context() as patch:
+        once = migrating_once(django_setup._apply, tmp_path_factory.mktemp("migrated"))
+        patch.setattr(django_setup, "_apply", once)
+        yield
+
+
 @pytest.fixture(autouse=True)
 def _every_request_ends() -> Iterator[None]:
     """A request ends when its response is closed, as a WSGI server does (DAT-18).

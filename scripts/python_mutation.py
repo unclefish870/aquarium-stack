@@ -82,22 +82,23 @@ def mutated_files(root: Path = ROOT) -> list[Path]:
 
 # Minutes of one process for the mutants of a module, measured for 1.5.0 with `mutmut run
 # '<module>.*'`: 1.5 seconds for each mutant, plus the time of its tests (`durations_by_key` in
-# `mutants/**/*.py.meta`) times 1.3 for a CI runner, which runs four processes. Every other module
-# counts by its size. One mutant that hangs or survives in a module every test uses takes longer
-# than thousands of others, and no split shortens it: it needs a fast test, because mutmut starts
-# with the fastest one (tests/unit/kernel/test_background_rounds.py). So look there first when a
-# part takes much longer than the others in a long run, then measure anew.
+# `mutants/**/*.py.meta`) times 1.3 for a CI runner, which runs four processes. All of them were
+# scaled by 0.4 since two parts, measured again, took that share: the test databases are copies of
+# one now. Every other module counts by its size. One mutant that hangs or survives in a module
+# every test uses takes longer than thousands of others, and no split shortens it: it needs a fast
+# test, because mutmut starts with the fastest one (tests/unit/kernel/test_background_rounds.py). So
+# look there first when a part takes much longer than the others in a long run, then measure anew.
 _MINUTES = {
-    "app/modules/backup/application/use_cases/restore_backup.py": 62,
-    "app/modules/backup/application/use_cases/create_backup.py": 47,
-    "app/modules/system/application/use_cases/transfer_settings.py": 35,
-    "app/kernel/background.py": 33,
-    "app/modules/schedules/application/use_cases/manage_schedules.py": 33,
-    "app/modules/backup/application/use_cases/show_backups.py": 25,
-    "app/modules/system/application/use_cases/show_status.py": 22,
-    "app/modules/system/domain/settings_document.py": 21,
+    "app/modules/backup/application/use_cases/restore_backup.py": 25,
+    "app/modules/backup/application/use_cases/create_backup.py": 19,
+    "app/modules/system/application/use_cases/transfer_settings.py": 14,
+    "app/kernel/background.py": 13,
+    "app/modules/schedules/application/use_cases/manage_schedules.py": 13,
+    "app/modules/backup/application/use_cases/show_backups.py": 10,
+    "app/modules/system/application/use_cases/show_status.py": 9,
+    "app/modules/system/domain/settings_document.py": 8,
 }
-_MINUTES_PER_KIB = 0.6
+_MINUTES_PER_KIB = 0.24
 
 
 def module_globs(module: str) -> list[str]:

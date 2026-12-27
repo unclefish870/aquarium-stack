@@ -389,23 +389,30 @@ def test_a_shard_of_the_template_names_its_report_and_mutates_its_part(
 
 
 @pytest.mark.parametrize(
-    ("part", "args"),
+    ("part", "calls"),
     [
-        ("whole", ("check", "--package", "heavy")),
-        ("int-2/3", ("check", "--package", "heavy", "--part", "int-2/3")),
-        ("image-app", ("check", "--package", "heavy", "--part", "image-app")),
-        ("image-gateways", ("check", "--package", "heavy", "--part", "image-gateways")),
+        ("whole", [("check", "--package", "heavy")]),
+        ("int-2/3", [("check", "--package", "heavy", "--part", "int-2/3")]),
+        ("image-run", [("check", "--package", "heavy", "--part", "image-run")]),
+        # Every part of the job, also after a red one.
+        (
+            "unit-1/2 image-gateways",
+            [
+                ("check", "--package", "heavy", "--part", "unit-1/2"),
+                ("check", "--package", "heavy", "--part", "image-gateways"),
+            ],
+        ),
     ],
 )
-def test_check_runs_its_part_of_the_gates(
-    monkeypatch: pytest.MonkeyPatch, part: str, args: tuple[str, ...]
+def test_check_runs_its_parts_of_the_gates(
+    monkeypatch: pytest.MonkeyPatch, part: str, calls: list[tuple[str, ...]]
 ) -> None:
     gates = _Gates(code=1)
     monkeypatch.setattr(workflow, "_gates", gates)
     monkeypatch.setenv("PART", part)
     monkeypatch.setenv("PACKAGE", "heavy")
     assert workflow.main(["check"]) == 1
-    assert gates.calls == [args]
+    assert gates.calls == calls
 
 
 # ---------------------------------------------------------------------------------------------

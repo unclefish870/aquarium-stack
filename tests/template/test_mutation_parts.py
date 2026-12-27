@@ -16,14 +16,14 @@ from blocks import ROOT
 
 FRONTEND = ROOT / "frontend"
 # What a part costs before its first mutant: the image, the tests without a mutant.
-PYTHON_START, FRONTEND_START = 6, 3
+PYTHON_START, FRONTEND_START = 5, 3
 PROCESSES = 4  # of a runner of GitHub
-# The aim of the long run is 45 minutes, and some parts wait for a free runner first.
-LIMIT = 40
+# The aim of the long run is 45 minutes; the images before it take 2, and a runner may be slow.
+LIMIT = 33
 
 
 def _parts(suite: str) -> list[tuple[int, int]]:
-    """The parts of one suite as the workflow names them, `python-1/12` as (1, 12)."""
+    """The parts of one suite as the workflow names them, `python-1/5` as (1, 5)."""
     names = [part.removeprefix(f"{suite}-") for part in workflow._MUTATION_SHARDS if suite in part]
     return [python_mutation.parse_shard(name) for name in names]
 

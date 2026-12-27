@@ -93,13 +93,13 @@ The template runs the same `ci.yml` as a project (REL-06), and the plan job know
 `.github/workflows/standards-release.yml`, which the setup step removes. What each of its three stages tests and how
 long it may take is in [MAINTAINING.md](../MAINTAINING.md#the-three-stages-of-the-ci), how a project's CI differs in
 [docs/development.md](../docs/development.md#the-gates). Each stage runs in parts side by side; GitHub runs 20 jobs at
-once on a free account, and the others start as soon as one of those ends:
+once on a free account, so no stage has more than 20:
 
 | Stage | Parts |
 | --- | --- |
-| pull request, also that of a candidate `release-X.Y.Z-rc.N`; test package `light` | on both architectures four each: `static`, the fast gates without their tests, with Vitest; `unit-1/3` to `unit-3/3`, the unit, contract and structural tests, every third test by name (`pytest --slice K/N`) |
-| push to `main`, after a merge; test package `complete`, with the stress tests (`deep`) | on both architectures ten each: `static`; `unit-1/2` and `unit-2/2`; `int-1/3` to `int-3/3`, the integration tests; `heavy`, the browser tests and the tests with a program of their own; `serial`; `image-app` and `image-gateways`. On x86-64 alone four more, whose answer does not depend on the architecture: `pruned-1/3` to `pruned-3/3`, the program without its parts, and `audits`, the audits of the packages and licenses and the history |
-| pull request of a release branch `release-X.Y.Z` of the repository itself, and `full` started by hand; test package `complete` | `full` on both architectures and `scripts/gates mutation --all` in 18 parallel shards, checked against the combined 80% |
+| pull request, also that of a candidate `release-X.Y.Z-rc.N`; test package `light` | on both architectures three each: `static`, the fast gates without their tests, with Vitest; `unit-1/2` and `unit-2/2`, the unit, contract and structural tests, every second test by name (`pytest --slice K/N`) |
+| push to `main`, after a merge; test package `complete`, with the stress tests (`deep`) | on both architectures the same ten jobs: `image-run`; `image-serve`; `image-gateways`; `static`, `audits`, the audits of the packages and licenses and the history, and all of `unit`; `int-1/1`, the integration tests; `serial`, the tests that need the machine for themselves; `heavy-1/1`, the browser tests and the tests with a program of their own; `pruned-1/3` to `pruned-3/3`, the program without its parts |
+| pull request of a release branch `release-X.Y.Z` of the repository itself, and `full` started by hand; test package `complete` | `full` in the same three jobs on both architectures (`image serial`, `checks unit integration heavy` and `pruned`), and `scripts/gates mutation --all` on x86-64 in 11 parallel shards, checked against the combined 80% |
 
 Other pushes run nothing; the summary of such a push is named `CI status (not run)`, so it never counts as the required
 `CI status`, and a push has a concurrency group of its own, so it never cancels the run of its pull request; only a
@@ -218,17 +218,18 @@ repeated, nothing from the start.
      pull request of the branch `release-X.Y.Z`, in about an hour; they are not run locally before, and a candidate
      does without them. The branch holds the newest `main` when it is merged, since the tag check of
      `standards-release.yml` accepts only the tree that ran green there;
-   - **one test project, never a second:** a project of the last release, with removed blocks (`--external-access no`),
-     a module of its own and a changed file of Aquarium Core. It is updated once, with the `scripts/update_standards
-     apply` it has and the steps of the changelog; then one removed block is restored. The module and the change are
-     still there, nothing of the update is missing, and `scripts/gates full` is green in it on the host (x86-64 is
-     enough), once, after the last change of the release branch. When a step of the changelog turns out wrong, it is
-     corrected and the update goes on from there. **A release has none** when only its version and texts differ from its
-     last candidate, which had it;
+   - **one test project for a version, before its first push:** a project of the last release, with removed blocks
+     (`--external-access no`), a module of its own and a changed file of Aquarium Core. It is updated once, with the
+     `scripts/update_standards apply` it has and the steps of the changelog; then one removed block is restored. The
+     module and the change are still there, nothing of the update is missing, and `scripts/gates full` is green in it on
+     the host (x86-64 is enough), once, after the last change of the release branch. When a step of the changelog turns
+     out wrong, it is corrected and the update goes on from there. **The one of a candidate counts for its release
+     too,** and what the CI on GitHub finds afterward is corrected without another one. Only a change to the program's
+     own code (`src/`, `frontend/src/`, `variants/*/src/`) needs a second;
    - the attachments: `scripts/update_toolchain release vX.Y.Z` without `--confirm` bundles all six and uploads nothing;
    - **the proof:** `python3 scripts/maintain/release_proof.py X.Y.Z [PROJECT]` with the folder of the test project. It
      checks that the project is committed and was green with a whole `scripts/gates full` after the last change of the
-     branch that is not only text, or that the release needs none, checks the attachments, and runs
+     branch that is not only text, or that the version had its project already, checks the attachments, and runs
      `standards_release.py check` and the short check of every branch itself. Without it the
      [lock](../MAINTAINING.md#locks) lets no release branch out. A new commit on the branch needs a new proof.
 

@@ -11,8 +11,8 @@
 # three stages (MAINTAINING.md): every pull request runs the short `check` (aiming at 5 minutes, at most 10); a push
 # to `main`, after a merge, runs `check` over everything (aiming at 15, at most 30); a pull request from a
 # release branch `release-X.Y.Z` of the repository runs `full` with the template's whole mutation suite in parallel
-# shards (aiming at 45, at most 60), and so does `full` started by hand. Other pushes run nothing there, and their
-# summary job is named `CI status (not run)`, so it never stands in for the required `CI status`.
+# shards (aiming at 45 minutes, at most 60), and so does `full` started by hand. Other pushes run nothing there, and
+# their summary job is named `CI status (not run)`, so it never stands in for the required `CI status`.
 #
 # Every step of more than two lines is a command of `scripts/workflow.py`, which runs the same on a computer. A failed
 # job uploads its logs as the artifact `logs-<job>-<number>-<attempt>`; a run started by hand with `debug` opens, in a
@@ -209,7 +209,7 @@ jobs:
             type=gha,scope=dev-${{ matrix.arch }}-${{ needs.plan.outputs.lock_hash }}
 
       - name: Build runtime image from cache
-        if: startsWith(matrix.part, 'image') || matrix.part == 'whole'
+        if: contains(matrix.part, 'image') || matrix.part == 'whole'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -267,7 +267,7 @@ jobs:
     needs: [plan, prepare]
     if: needs.plan.outputs.run == 'true' && needs.plan.outputs.mode != 'check'
     runs-on: ${{ matrix.runner }}
-    # The template: the release pull request at most 60 minutes (MAINTAINING.md).
+    # The template: the release pull request aims at 45 minutes, at most 60 (MAINTAINING.md).
     timeout-minutes: ${{ inputs.debug && 90 || needs.plan.outputs.template == 'true' && 60 || 90 }}
     permissions:
       contents: read # check out history and fetch toolchain
@@ -311,7 +311,7 @@ jobs:
             type=gha,scope=dev-${{ matrix.arch }}-${{ needs.plan.outputs.lock_hash }}
 
       - name: Build runtime image from cache
-        if: matrix.part == 'image'
+        if: contains(matrix.part, 'image')
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -329,14 +329,14 @@ jobs:
           GREEN_SHA: ${{ needs.plan.outputs.green_sha }}
         run: python3 scripts/workflow.py core-green
 
-      - name: Run verify or full gate slice
+      - name: Run the parts of the verify or full gates
         env:
           AQUARIUM_DEV_NO_BUILD: "1"
           AQUARIUM_APP_NO_BUILD: "1"
           PACKAGE: ${{ needs.plan.outputs.package }}
           LEVEL: ${{ needs.plan.outputs.mode }}
           PART: ${{ matrix.part }}
-        run: scripts/gates "$LEVEL" --package "$PACKAGE" --part "$PART"
+        run: python3 scripts/workflow.py full
 
       - name: Gather the logs of the failed job
         if: ${{ always() && !success() && steps.checkout.outcome == 'success' }}
@@ -361,7 +361,7 @@ jobs:
     needs: [plan, prepare]
     if: needs.plan.outputs.run == 'true' && needs.plan.outputs.mutation_enabled == 'true'
     runs-on: ${{ needs.plan.outputs.mutation_runner }}
-    # The template's shards of the whole suite end within 60 minutes (MAINTAINING.md); a project's changed
+    # The template's shards of the whole suite aim at 45 minutes, at most 60 (MAINTAINING.md); a project's changed
     # files take far less (QUA-11). A run by hand with a terminal (`debug`) keeps 90 for it.
     timeout-minutes: ${{ inputs.debug && 90 || 60 }}
     permissions:

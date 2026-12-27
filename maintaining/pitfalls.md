@@ -80,6 +80,12 @@ it starts; add the lesson of every bug or failure whose cause was found, unless 
 - **One thing at a time in a clone.** While a commit or the gates run, nothing else starts in the same clone, no check
   either: `scripts/vue.py audit` installs `node_modules` again, and a test that reads them at that moment turns red.
   Before the working tree changes, a run in the background is stopped.
+- **The mutation suite tests a copy.** `mutmut` copies only `also_copy` of `pyproject.toml` into `mutants/`, and the
+  first red test there stops every shard. A unit test that reads or looks for a new file of the repository needs that
+  file in `also_copy`; the short check does not show it, the pull request of a release does.
+- **A job that waits comes on top of the longest one.** GitHub runs 20 jobs at once. No run may have more, and
+  a group of tests that is added to `full` goes into the job with room for it (`_RELEASE_JOBS` in `scripts/workflow.py`),
+  never behind the longest and never on one architecture alone.
 - **A slow part of the mutation suite** is mostly a few mutants, not many: one that hangs, or that only slow tests
   notice, in code nearly every test runs through (`app/kernel/`). More parts do not shorten it. mutmut starts with the
   fastest test, so a test without threads, waits or processes that kills it does (`test_background_rounds.py`).

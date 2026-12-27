@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 import blocks
+import workflow
 from core_changed import TARGETED
 
 GATES = blocks.ROOT / "scripts" / "gates"
@@ -251,11 +252,11 @@ def test_only_a_green_verify_or_full_records_the_last_green_state_of_aquarium_co
         (["fast", "--part", "checks"], "--part is only valid with check, verify, full or mutation"),
         (
             ["check", "--part", "tests"],
-            "part tests of check is not unit, integration, pruned, image, image-app, "
-            "image-gateways, static, heavy, serial, audits, unit-K/N, int-K/N or pruned-K/N",
+            "part tests of check is not unit, integration, pruned, image, image-run, image-serve, "
+            "image-gateways, static, serial, audits, unit-K/N, int-K/N, heavy-K/N or pruned-K/N",
         ),
         (["full", "--part", "unknown"], "part unknown is not checks, tests, browser or image"),
-        (["verify", "--part", "unit"], "part unit is not checks, tests, browser or image"),
+        (["verify", "--part", "static"], "part static is not checks, tests, browser or image"),
         (
             ["mutation", "--part", "unknown"],
             "part unknown is not python, python-K/N, frontend or frontend-K/N",
@@ -283,6 +284,8 @@ def test_gates_rejects_invalid_options(args: list[str], expected_error: str) -> 
 
 
 _FULL_PARTS = ("checks", "tests", "browser")
+# In the template, whose release has its jobs from smaller ones (scripts/workflow.py).
+_TEMPLATE_PARTS = ("checks", "unit", "integration", "heavy", "serial", "pruned")
 
 
 def test_full_parts_cover_every_part_of_full_and_never_record_green(tmp_path: Path) -> None:
@@ -294,6 +297,7 @@ def test_full_parts_cover_every_part_of_full_and_never_record_green(tmp_path: Pa
     cases = gates.split("\ncase ${1:-} in\n", 1)[1]
     branches = dict(re.findall(r"^  ([a-z-]+)\)(.*?);;$", cases, re.M | re.S))
     names = ["choose_core_tests", "all_quick_tests", "parallel_groups", "browser_group"]
+    names += ["unit_groups", "integration_group", "programs_group", "pruned_group"]
     names += ["fast_tests", "full_side", "full_code", "full_last", "full_part_inside"]
     stubs = "part() { echo $1; }\ngroup() { echo $1; }\ncoverage_limit() { :; }\nrecord() { :; }\n"
     stubs += "core_tests_needed() { return $WITHOUT_CORE; }\nCORE_RAN=1\nLEVEL_RANK=2\n"
@@ -314,6 +318,9 @@ def test_full_parts_cover_every_part_of_full_and_never_record_green(tmp_path: Pa
         assert "serial" in whole
         expected = sorted([*(p for p in whole if p != "serial"), "serial:tests", "serial:browser"])
         assert sorted(name for found in parts for name in found) == expected
+        if blocks.TEMPLATE and without_core == "0":
+            smaller = [ran(f"full_part_inside {part}", without_core) for part in _TEMPLATE_PARTS]
+            assert sorted(name for found in smaller for name in found) == sorted(whole)
         # With Core's tests left out, those of the fast gate run whole all the same.
         assert whole.count("quick") == (2 if without_core == "1" else 1)
     assert "record " not in branches["full-part"]
@@ -325,12 +332,11 @@ def test_check_parts_cover_all_of_check_and_never_record_green() -> None:
     gates = GATES.read_text(encoding="utf-8")
     cases = gates.split("\ncase ${1:-} in\n", 1)[1]
     check = dict(re.findall(r"^  ([a-z-]+)\)(.*?);;$", cases, re.M | re.S))["check"]
-    image, rest = check.split(
-        "if [[ $PART == image || $PART == image-app || $PART == image-gateways ]]; then", 1
-    )[1].split("\n    fi\n", 1)
+    image, rest = check.split("if [[ $PART == image || $PART == image-* ]]; then", 1)[1].split(
+        "\n    fi\n", 1
+    )
     assert "image_gates" in image
-    assert "image_gates check app" in image
-    assert "image_gates check gateways" in image
+    assert 'image_gates check "${PART#image-}"' in image
     assert "check_code" not in image
     assert image.rstrip().endswith("exit 0")
     code, whole = rest.split("if [[ -n $PART ]]; then", 1)
@@ -350,7 +356,7 @@ def test_check_parts_cover_all_of_check_and_never_record_green() -> None:
 def test_the_image_parts_of_check_run_every_step_of_image_gates_exactly_once(
     tmp_path: Path,
 ) -> None:
-    """REL-06: image-app and image-gateways together run every check of image_gates once."""
+    """REL-06: the parts of the image together run every check of image_gates once."""
     stubs = """
 room() { :; }
 scripts/mirror_images() { :; }
@@ -380,11 +386,9 @@ tests/e2e/database() { echo "step: database"; }
         return [line for line in out.splitlines() if line.startswith("step: ")]
 
     whole = steps("all")
-    app = steps("app")
-    gateways = steps("gateways")
-    assert app and gateways
-    assert sorted(app + gateways) == sorted(whole)
-    assert set(app).isdisjoint(gateways)
+    parts = [steps(scope) for scope in ("run", "serve", "gateways")]
+    assert all(parts)
+    assert sorted(step for part in parts for step in part) == sorted(whole)
     beside, alone = steps("beside"), steps("alone")
     assert sorted(beside + alone) == sorted(whole)
     assert alone == ["step: serve"]  # the load test measures the machine
@@ -394,14 +398,9 @@ def test_every_merge_part_of_the_ci_is_a_part_the_gates_take() -> None:
     """REL-06: every part of `_MERGE_PARTS` in scripts/workflow.py is accepted by scripts/gates."""
     pattern = "".join(re.findall(r"check_parts\+?='([^']+)'", GATES.read_text(encoding="utf-8")))
     assert pattern
-    workflow_text = (blocks.ROOT / "scripts" / "workflow.py").read_text(encoding="utf-8")
-    merge_block = workflow_text.split("_MERGE_PARTS = (", 1)[1].split(")", 1)[0]
-    parts = re.findall(r'"([^"]+)"', merge_block)
-    once = workflow_text.split("_MERGE_PARTS_ONCE = (", 1)[1].split(")", 1)[0]
-    single = re.findall(r'"([^"]+)"', once)
-    copies = [f"pruned-{index}/3" for index in (1, 2, 3)]
-    assert (len(parts), single) == (10, [*copies, "audits"])
-    assert [part for part in parts + single if not re.fullmatch(pattern, part)] == []
+    parts = [part for job in workflow._MERGE_PARTS for part in job.split()]
+    assert (len(workflow._MERGE_PARTS), len(parts), len(set(parts))) == (10, 12, 12)
+    assert [part for part in parts if not re.fullmatch(pattern, part)] == []
 
 
 # `check` without what it runs: each part says its name.
@@ -853,7 +852,7 @@ def test_a_project_without_an_earlier_state_records_it_and_mutates_nothing(tmp_p
 def test_full_failed_runs_only_the_tests_that_failed_in_the_groups_of_full(tmp_path: Path) -> None:
     """QUA-14: after a red `full` and its fix, only what failed runs again, each in its group."""
     script = (
-        'profile() { echo standard; }\ndeep() { echo "$1"; }\nHEAVY_WORKERS=2\n'
+        'profile() { echo standard; }\ndeep() { echo "$1"; }\nHEAVY_WORKERS=2\nON_DISK=/var/tmp\n'
         'TEST_WORKERS=4\nselected_tests() { shift; echo "pytest ${*:2}"; }\n'
         f"{_function('failed_tests')}\nfailed_tests"
     )
@@ -968,9 +967,7 @@ def test_every_mutation_shard_of_the_ci_is_a_part_the_gates_take() -> None:
         r"\[\[ \$PART =~ \^\((python\|python-[^)]*)\)\$ \]\]", GATES.read_text(encoding="utf-8")
     )
     assert pattern is not None
-    workflow = blocks.ROOT / "scripts" / "workflow.py"
-    shards = re.findall(r'"((?:python|frontend)-\d+/\d+)"', workflow.read_text(encoding="utf-8"))
-    assert shards
+    shards = [*workflow._MUTATION_SHARDS, "python-10/12"]
     assert [shard for shard in shards if not re.fullmatch(f"(?:{pattern[1]})", shard)] == []
 
 

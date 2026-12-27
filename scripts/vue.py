@@ -82,6 +82,9 @@ COMMANDS = {
     ],
     "test": [["run", "test"]],
 }
+# How many of the checks run at a time: each reads the whole interface and takes up to 1 GB, so a
+# computer with 8 GB runs them one after the other.
+AT_ONCE = min(3, max(1, os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") // 5_000_000_000))
 # Stryker's configuration, relative to the frontend; `mutate` lists the files it mutates.
 STRYKER_CONFIG = "stryker.config.json"
 # Where Stryker keeps its copies of the frontend: tempDirName of frontend/stryker.config.json.
@@ -118,11 +121,28 @@ def coverage_limits(root: Path) -> bool:
     return chosen != "light"
 
 
-def npm(frontend: Path, *arguments: str) -> None:
-    """Runs npm in the frontend folder; stops with its exit code if it fails."""
-    done = subprocess.run(["npm", *arguments], cwd=frontend, check=False)  # noqa: S603, S607 - npm from the dev container
+def npm(frontend: Path, *arguments: str, whole: bool = False) -> None:
+    """Runs npm in the frontend folder; stops with its exit code if it fails.
+
+    With `whole` its output comes in one piece at the end, for commands that run side by side.
+    """
+    kept: dict[str, Any] = {"stdout": subprocess.PIPE, "stderr": subprocess.STDOUT, "text": True}
+    done = subprocess.run(["npm", *arguments], cwd=frontend, check=False, **(kept if whole else {}))  # noqa: S603, S607 - npm from the dev container
+    if whole:
+        sys.stdout.write(done.stdout)
     if done.returncode != 0:
         sys.exit(done.returncode)
+
+
+def npm_each(frontend: Path, commands: list[list[str]]) -> None:
+    """Runs several npm commands side by side; all of them, also after a red one."""
+    if len(commands) == 1:
+        npm(frontend, *commands[0])
+        return
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        runs = [pool.submit(npm, frontend, *arguments, whole=True) for arguments in commands]
+    for run in runs:
+        run.result()
 
 
 def install(frontend: Path) -> None:
@@ -212,26 +232,35 @@ def parse_shard(spec: str) -> tuple[int, int]:
     return index, total
 
 
-# Minutes the mutants of a file take on a CI runner, from the long run of 1.4.0. For each mutant
-# Stryker loads the test files that reach it, about 1.2 seconds each, until one of them fails: the
-# number of test files decides, not the size. Every other file counts by its size. A part that
-# takes much longer than the others in a long run calls for new numbers: the sum over the mutants
-# in its `mutation-frontend-*` report, each with the test files it loaded.
+# Minutes the mutants of a file take on a CI runner, from the long run of 1.5.0. For each mutant
+# Stryker loads the test files that reach it until one of them fails: the number of test files
+# decides, not the size. Every other file counts by its size. A part that takes much longer than
+# the others in a long run calls for new numbers: the minutes of a part, shared among its files by
+# the sum over the mutants in its `mutation-frontend-*` report, each with the test files it loaded.
 _MINUTES = {
     "src/app/router.ts": 30,
-    "src/api/http.ts": 15,
-    "src/app/signals.ts": 12,
-    "src/charts/tokens.ts": 12,
+    "src/app/signals.ts": 16,
+    "src/api/http.ts": 14,
     "src/texts.ts": 10,
-    "src/app/palette.ts": 7,
-    "src/charts/activity.ts": 6,
-    "src/app/tabs.ts": 5,
-    "src/app/connection.ts": 4,
-    "src/feedback/cues.ts": 4,
-    "src/app/form.ts": 3,
-    "src/app/theme.ts": 3,
+    "src/charts/activity.ts": 8,
+    "src/app/palette.ts": 6,
+    "src/app/connection.ts": 5,
+    "src/charts/tokens.ts": 4.5,
+    "src/app/transitions.ts": 3.5,
+    "src/app/events.ts": 3,
+    "src/feedback/cues.ts": 3,
+    "src/app/polling.ts": 3,
+    "src/app/theme.ts": 2.5,
+    "src/app/rights.ts": 2.5,
+    "src/transfer/upload.ts": 2,
+    "src/components/scrolling.ts": 2,
+    "src/logview/ansi.ts": 2,
+    "src/app/settings.ts": 2,
+    "src/app/jobs.ts": 2,
+    "src/app/feedback.ts": 1.5,
+    "src/app/tabs.ts": 1.5,
 }
-_MINUTES_PER_KIB = 0.4
+_MINUTES_PER_KIB = 0.25
 
 
 def _minutes(frontend: Path, rel: str) -> float:
@@ -475,8 +504,8 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(f"vue: {treemap(options.frontend)}\n")
     else:
         extra = _passed_on(options)
-        for arguments in COMMANDS.get(options.command, []):
-            npm(options.frontend, *arguments, *extra)
+        commands = COMMANDS.get(options.command, [])
+        npm_each(options.frontend, [[*arguments, *extra] for arguments in commands])
         if options.command == "build":
             compress(options.out or (options.frontend / BUILT).resolve())
     return 0

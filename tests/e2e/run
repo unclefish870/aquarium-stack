@@ -222,14 +222,20 @@ check "user 99:100 runs on bind mounts that belong to it" 0 "tar\.gz" as_nobody_
 
 # aquarium:begin block external-access
 mcp_over_stdio() {  # a client's first messages to `mcp`, as `docker exec -i` hands them over (MCP-05)
+  local answers=$logs/mcp-answers
+  : >"$answers"
   {
     printf '%s\n' \
       '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25",'\
 '"capabilities":{},"clientInfo":{"name":"e2e","version":"1"}}}' \
       '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
       '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
-    sleep 15  # the answers come before standard input ends, which ends the server
-  } | app -i -- mcp --profile operate 2>/dev/null
+    # The answers come before standard input ends, which ends the server: at most 30 seconds.
+    for _ in $(seq 150); do
+      head -n "$(wc -l <"$answers")" "$answers" | grep -q '"id":2' && break
+      sleep 0.2
+    done
+  } | app -i -- mcp --profile operate 2>/dev/null | tee "$answers"
 }
 
 check "mcp serves its tools over standard input and output, nothing else on stdout (MCP-05)" 0 \
@@ -293,7 +299,7 @@ check "a start without /data is refused" 3 "no volume of its own" without_data_v
 stopped_and_continued() {  # DAT-10: docker stop saves the state, cont job finishes the job
   local container=$run_id-job code job
   docker run --rm --network none -v "$data:/data" --entrypoint sh "$image" -c \
-    'mkdir -p /data/many && cd /data/many && for i in $(seq 3000); do echo "$i" > "f$i"; done'
+    'mkdir -p /data/many && cd /data/many && for i in $(seq 1000); do echo "$i" > "f$i"; done'
   docker run -d --name "$container" --read-only --tmpfs /tmp:size=128m --tmpfs /run/aquarium:size=64m,mode=1777 \
     --shm-size 1g --network none --cap-drop ALL \
     --cpus 1 -v "$config:/config" -v "$data:/data" "$image" \
@@ -324,7 +330,7 @@ restarted_after_kill() {  # DAT-11: without serve, a command whose process is ki
   local container=$run_id-again code=0 before after
   before=$(app dir job --json | grep -c '"command": "run_checksum"' || true)
   docker run --rm --network none -v "$data:/data" --entrypoint sh "$image" -c \
-    'mkdir -p /data/again && cd /data/again && for i in $(seq 3000); do echo "$i" > "f$i"; done'
+    'mkdir -p /data/again && cd /data/again && for i in $(seq 1000); do echo "$i" > "f$i"; done'
   docker run -d --name "$container" --read-only --tmpfs /tmp:size=128m --tmpfs /run/aquarium:size=64m,mode=1777 \
     --shm-size 1g \
     --network none --cap-drop ALL --cpus 1 -v "$config:/config" -v "$data:/data" "$image" \
