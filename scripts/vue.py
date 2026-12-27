@@ -82,8 +82,9 @@ COMMANDS = {
     ],
     "test": [["run", "test"]],
 }
-# How many of the checks run at a time: each reads the whole interface and takes up to 1 GB.
-AT_ONCE = 3
+# How many of the checks run at a time: each reads the whole interface and takes up to 1 GB, so a
+# computer with 8 GB runs them one after the other.
+AT_ONCE = min(3, max(1, os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") // 5_000_000_000))
 # Stryker's configuration, relative to the frontend; `mutate` lists the files it mutates.
 STRYKER_CONFIG = "stryker.config.json"
 # Where Stryker keeps its copies of the frontend: tempDirName of frontend/stryker.config.json.

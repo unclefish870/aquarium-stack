@@ -51,8 +51,9 @@ an existing project takes a new version with one merge.
   where it stopped. `scripts/gates full` of a project took 16 to 20 minutes and takes about 10. No test was left out
   (QUA-14).
 - **The tests** migrate a new database once and copy it for every program they start, and their files lie in the memory
-  of the dev container: the integration tests take about a third of the time. The checks of the interface
-  run side by side.
+  of the dev container, at most half of it (`AQUARIUM_DEV_TMP` names another limit for tests with large files): the
+  integration tests take about a third of the time. A project with a migration of its own that runs code migrates its
+  databases in every test as before. The checks of the interface run side by side where the memory allows it.
 - **Kept results, events that wait for a webhook and the details of running uploads** are in the databases instead of
   files of their own. Media types, the ways to sign in, the short forms of a schedule, the pairs of colors that are
   checked and the icons and shortcuts of the installed app are tables of the reference database. An update and the

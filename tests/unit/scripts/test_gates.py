@@ -852,7 +852,7 @@ def test_a_project_without_an_earlier_state_records_it_and_mutates_nothing(tmp_p
 def test_full_failed_runs_only_the_tests_that_failed_in_the_groups_of_full(tmp_path: Path) -> None:
     """QUA-14: after a red `full` and its fix, only what failed runs again, each in its group."""
     script = (
-        'profile() { echo standard; }\ndeep() { echo "$1"; }\nHEAVY_WORKERS=2\n'
+        'profile() { echo standard; }\ndeep() { echo "$1"; }\nHEAVY_WORKERS=2\nON_DISK=/var/tmp\n'
         'TEST_WORKERS=4\nselected_tests() { shift; echo "pytest ${*:2}"; }\n'
         f"{_function('failed_tests')}\nfailed_tests"
     )

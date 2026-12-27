@@ -58,7 +58,28 @@ def program_beside(core: Path) -> Path:
     return core.with_name(f"{core.stem}.program.sqlite")
 
 
+# Aquarium's own migrations that run code: they only fill tables, so a copy holds all they do.
+_FILL_TABLES = frozenset(
+    {
+        "platform.0001_initial",
+        "accounts.0002_roles",
+        "connections.0002_connection_need",
+        "schedules.0002_backup_schedule",
+        "schedules.0003_schedule_preset",
+    }
+)
+
 type _Apply = Callable[[str, Sequence[tuple[Any, bool]], Path], list[str]]
+
+
+def _runs_code(operations: Sequence[Any]) -> bool:
+    """Whether one of these steps of a migration is more than a change of the schema."""
+    return any(
+        type(step).__name__ in {"RunPython", "RunSQL"}
+        or not type(step).__module__.startswith("django.")
+        or _runs_code(getattr(step, "database_operations", ()))
+        for step in operations
+    )
 
 
 def migrating_once(apply: _Apply, folder: Path) -> _Apply:
@@ -67,7 +88,8 @@ def migrating_once(apply: _Apply, folder: Path) -> _Apply:
     A program started in a test migrates its empty databases, two and a half seconds each time.
     The first start of a test run does so; its databases stay in `folder` as they are then, and
     every later start with the same migrations takes a copy. A database that holds a table is
-    migrated as in the program, so an update is still one.
+    migrated as in the program, so an update is still one. So is every database once a project has
+    a migration of its own that runs code: what it reads or does beside the tables counts in each.
     """
     kept: dict[tuple[str, ...], Path] = {}
 
@@ -78,9 +100,15 @@ def migrating_once(apply: _Apply, folder: Path) -> _Apply:
         tables = set(connection.introspection.table_names()) - {"django_migrations"}
         names = [(m.app_label, f"{m.app_label}.{m.name}") for m, _ in plan]
         key = (alias, *(name for _, name in names))
-        if tables or key not in kept:
+        own_code = any(
+            _runs_code(m.operations)
+            for m, _ in plan
+            if type(m).__module__.startswith("app.")  # a package's only fill its tables
+            and f"{m.app_label}.{m.name}" not in _FILL_TABLES
+        )
+        if tables or own_code or key not in kept:
             done = apply(alias, plan, database)
-            if not tables:
+            if not tables and not own_code:
                 template = folder / f"{alias}-{len(kept)}.sqlite"
                 with closing(sqlite3.connect(template)) as target:
                     connection.connection.backup(target)
