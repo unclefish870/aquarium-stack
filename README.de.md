@@ -99,7 +99,7 @@ Was ein Container braucht, der über Jahre läuft, und wie Aquarium das löst:
 | Updates, die sich zurücknehmen lassen | eine Sicherung vor jedem Update; eine fehlgeschlagene Migration stellt die Daten wieder her | [docs/installation.md](docs/installation.md#updates) |
 | die Freiheit, sich bei der Datenbank umzuentscheiden | eine Sicherung der externen Datenbank lässt sich in jede der vier unterstützten zurückspielen, mit jedem Wert, jedem Schlüssel und jedem Zähler | [Datenbank wechseln, Daten behalten](#datenbank-wechseln-daten-behalten) |
 | einen Build, den du wiederholen kannst | jede Datei mit ihrer Prüfsumme festgelegt, neue Versionen warten 5 Tage, der Container lädt nie etwas herunter | [docs/build.md](docs/build.md) |
-| Gewissheit, dass es noch funktioniert | Gates bei jedem Commit, jedem Schritt und jedem Meilenstein, bis hin zu Mutationstests, wenn du sie wählst | [Gezeigt, nicht behauptet](#gezeigt-nicht-behauptet) |
+| Gewissheit, dass es noch funktioniert | Gates bei jedem Commit, jedem Schritt, jedem Meilenstein und vor jedem Release, bis hin zu Mutationstests, wenn du sie wählst | [Gezeigt, nicht behauptet](#gezeigt-nicht-behauptet) |
 
 ## Was du bekommst
 
@@ -353,8 +353,8 @@ immer nur Kopien: Jeder Datensatz geht sofort in die Datenbank, und Versionszäh
 aktuell. Jeder Cache hat ein Budget, sodass der Speicherverbrauch innerhalb der Grenze des Containers bleibt.
 
 Willst du hineinsehen? [What is Aquarium Core?](AQUARIUM_CORE.md) (auf Englisch) öffnet es: die Teile, wie sie im
-Container sitzen, wie jedes Teil geprüft wird und was der Lasttest misst. Die Seite geht absichtlich ins Einzelne. Lass
-dich davon nicht abschrecken: Ein fertiges Paket ist innen nicht weniger verwickelt, man öffnet es nur selten.
+Container sitzen, wie sie geprüft werden und was der Lasttest misst. Die Seite geht absichtlich ins Einzelne. Lass dich
+davon nicht abschrecken: Ein fertiges Paket ist innen nicht weniger verwickelt, man öffnet es nur selten.
 
 ## Die Aquarium CLI
 
@@ -499,7 +499,7 @@ was jedes findet und was es kostet, und empfiehlt keines; ohne Antwort nimmt er 
 | `light` | das Minimum: ein Test für jedes Abnahmekriterium und für jede Verbindung nach außen, einige erzeugte Eingaben |
 | `standard` | Grenzen für ungetesteten Code, automatische Prüfungen deiner Seiten in einem echten Browser, ein kurzer Lasttest |
 | `heavy` | Mutationstests der geänderten Dateien, mehr erzeugte Eingaben, ein längerer Lasttest |
-| `complete` | jede Art von Test, die Aquarium auf sich selbst anwendet, mit den meisten erzeugten Eingaben |
+| `complete` | die meisten erzeugten Eingaben und, wenn sich Aquarium Core geändert hat, seine Stresstests |
 
 Das Paket ist eine Zeile in `config/build/gates.toml`. Mehr Tests bedeuten mehr Sicherheit, mehr Zeit und mehr Tokens;
 weniger Tests bedeuten einen schnelleren Build und mehr Risiko. Solange ein Schritt nur deinen eigenen Teil ändert,
@@ -508,8 +508,8 @@ Paket: Diese Tests haben mit dem Release des Templates bestanden. Nur die Browse
 wenn sich deine Seiten ändern. Eine geänderte Version eines Pakets oder eine Änderung an Aquarium Core selbst holt sie
 zurück, und das Gate am Ende des Meilensteins dauert dann etwa doppelt so lange. Mit GitHub fragt der Agent außerdem, ob
 du die GitHub-CI überhaupt willst; ein privates Repository bezahlt sie mit seinen Freiminuten. Auch mit `complete`
-prüfen die Mutationstests nur die geänderten Dateien; die Stunde über alle Dateien fährt nur das Template selbst. Der
-Agent hält fest, was du entschieden hast, und ändert es nie von sich aus.
+prüfen die Mutationstests nur die geänderten Dateien; den einstündigen Lauf über alle Dateien fährt nur das Template
+selbst. Der Agent hält fest, was du entschieden hast, und ändert es nie von sich aus.
 
 ## Die Aquarium Principles
 
@@ -884,7 +884,7 @@ Die Dokumentation ist auf Englisch. Jedes Dokument mit einem Satz, in der Reihen
 
 | Dokument | Was es abdeckt |
 | --- | --- |
-| [AQUARIUM_CORE.md](AQUARIUM_CORE.md) | was Aquarium Core ist: seine Teile, wie sie im Container sitzen und wie jedes Teil geprüft wird |
+| [AQUARIUM_CORE.md](AQUARIUM_CORE.md) | was Aquarium Core ist: seine Teile, wie sie im Container sitzen und wie sie geprüft werden |
 | [docs/why.md](docs/why.md) | warum es Aquarium gibt, die Ideen dahinter und die Einwände gegen den Stack mit ihren Antworten |
 | [docs/terms.md](docs/terms.md) | jeder Name, den Aquarium einer Sache gibt, mit seiner genauen Bedeutung |
 | [docs/decisions/](docs/decisions/README.md) | die Entscheidungen, die Aquarium geprägt haben, jede mit den verworfenen Wegen |

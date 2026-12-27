@@ -32,7 +32,7 @@ Neither can be used yet. [What is next](../../README.md#what-is-next) says what 
 
 There is nothing to choose today: the template is Reef. The [quickstart](../../README.md#quickstart) leads you from the
 button **Use this template** to the first conversation with your agent. In your project this folder is gone, its files
-lie at their place among the others, and your program's About page names the variant.
+lie in their places among the others, and your program's About page names the variant.
 
 If you develop Aquarium itself: what lies in this folder, and how the variants share the rest, is in
 [docs/development.md](../../docs/development.md#variants).

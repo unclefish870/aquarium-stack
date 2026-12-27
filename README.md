@@ -98,7 +98,7 @@ What a container that runs for years needs, and how Aquarium provides it:
 | updates you can roll back | a backup before every update; a failed migration restores the data | [docs/installation.md](docs/installation.md#updates) |
 | room to change your mind about the database | a backup of the external database restores into any of the four supported ones, with every value, key and counter | [Change the database, keep the data](#change-the-database-keep-the-data) |
 | a build you can repeat | every file pinned with its checksum, new versions wait 5 days, the container never downloads anything | [docs/build.md](docs/build.md) |
-| a way to know it still works | gates on every commit, every step and every milestone, down to mutation testing if you choose it | [Shown, not claimed](#shown-not-claimed) |
+| a way to know it still works | gates on every commit, every step, every milestone and before every release, down to mutation testing if you choose it | [Shown, not claimed](#shown-not-claimed) |
 
 ## What you get
 
@@ -486,7 +486,7 @@ any time:
 | `light` | the minimum: a test for every acceptance criterion and for every connection to the outside, a few generated inputs |
 | `standard` | limits for untested code, automatic checks of your pages in a real browser, a short load test |
 | `heavy` | mutation testing of the changed files, more generated inputs, a longer load test |
-| `complete` | every kind of test Aquarium runs on itself, with the most generated inputs |
+| `complete` | the most generated inputs and, when Aquarium Core changed, its stress tests |
 
 The package is one line in `config/build/gates.toml`. More tests mean more safety, more time and more tokens; fewer
 tests mean a faster build and more risk. While a step changes only your own part, its modules, commands, texts, pages
@@ -494,8 +494,8 @@ and new packages, the gates leave out the tests of Aquarium Core, with every pac
 template release. Only the browser checks of every page run again when your pages change. A changed version of a package
 or a change to Aquarium Core itself brings them back, and the gate at the end of the milestone then takes about twice as
 long. With GitHub, the agent also asks whether you want the GitHub CI at all; a private repository pays for it with its
-free minutes. Even with `complete`, mutation testing covers only the files that changed; the hour over every file stays
-with the template itself. The agent records what you decided and never changes it on its own.
+free minutes. Even with `complete`, mutation testing covers only the files that changed; the hour-long run over every
+file stays with the template itself. The agent records what you decided and never changes it on its own.
 
 ## The Aquarium Principles
 
