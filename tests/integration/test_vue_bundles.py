@@ -212,7 +212,7 @@ def test_no_built_file_grows_past_its_limit(built: dict[str, Path], build: str) 
 
 def test_the_limits_check_the_largest_files() -> None:
     assert _limit("editor-AbCd1234.js") == 800_000
-    assert _limit("vendor~app-AbCd1234.js") == 460_000
+    assert _limit("vendor~app-AbCd1234.js") == 400_000  # aquarium:block external-access
     assert _limit("app-AbCd1234.js") == 400_000
     assert _limit("geist-latin-AbCd1234.woff2") == 100_000
 
