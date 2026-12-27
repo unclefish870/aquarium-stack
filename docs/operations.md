@@ -429,7 +429,8 @@ grew beyond 768 MiB, is renewed: a new one first, the old one drained once the n
 <!-- aquarium:begin variant cove -->
 **The web worker in Cove.** Exactly one web worker runs, with up to 16 threads. It keeps the caches, the sessions and the counts
 of the API calls for the whole program. When it ran a day, or its memory grew beyond 512 MiB, it is renewed: the
-regulator waits for a moment without open requests (half an hour at most), `serve` ends it, and a new one starts. The
+regulator waits for a moment without open requests (half an hour at most, and not at all beyond 768 MiB), `serve` ends
+it, and a new one starts. The
 Steward holds the requests that come meanwhile, so the caller only waits a little longer, and an answer that still
 flows continues on the new worker. Each renewal is the event `capacity_step`.
 <!-- aquarium:end variant cove -->

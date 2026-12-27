@@ -43,7 +43,8 @@ processes, so that its rules are tested with readings alone.
   other. Without room in the memory for one more, or where only one may ever run, it is drained
   first and started anew once it is gone. While the steward holds the requests meanwhile, that is
   best done in a quiet moment: the renewal waits until no short request has been open for
-  `QUIET_SECONDS`, at most `QUIET_MOST_SECONDS` long.
+  `QUIET_SECONDS`, at most `QUIET_MOST_SECONDS` long, and no longer once the memory of the worker
+  reached `WORKER_MAX_RSS_MB`.
 - **The memory emergency mode** (`EmergencyMode`, CTR-16) runs inside: its stage 2 caps the
   workers, and every step up waits for room in the memory. It steps down only once the memory
   regulator (platform/memory_regulator.py) has nothing left to take from the caches; what the
@@ -57,7 +58,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from app.platform.capacity import PRESSURE_HIGH, Decision, EmergencyMode, Memory
-from app.platform.variant import MIN_WORKERS, RENEW_BYTES, SHORT_REQUESTS, THREADS
+from app.platform.variant import (
+    MIN_WORKERS,
+    RENEW_BYTES,
+    SHORT_REQUESTS,
+    THREADS,
+    WORKER_MAX_RSS_MB,
+)
 
 # Requests that waited for a free worker this long, without a pause, ask for one more.
 QUEUE_SECONDS = 2.0
@@ -89,7 +96,7 @@ CPU_PRESSURE_HIGH = 60.0
 LIFETIME_SECONDS = 24 * 3600.0
 RENEW_GAP_SECONDS = 300.0
 # The only web worker is renewed once no short request has been open for this long, or at the latest
-# after this long, however busy it is.
+# after this long, however busy it is; at once when its memory reached `WORKER_MAX_RSS_MB`.
 QUIET_SECONDS = 5.0
 QUIET_MOST_SECONDS = 1800.0
 # One more web worker only while the memory stays below this share of the limit with it: the mark
@@ -398,7 +405,8 @@ class Regulator:
         worker = _oldest(due)
         why = _renew_reason(worker)
         alone = self.most == 1
-        if alone and not self._quiet(now):
+        too_large = worker.rss >= WORKER_MAX_RSS_MB * 1024 * 1024
+        if alone and not too_large and not self._quiet(now):
             waits = self.due_since if self.due_since is not None else now
             if now - waits < QUIET_MOST_SECONDS:
                 return replace(self, due_since=waits), self._plain(STEADY)

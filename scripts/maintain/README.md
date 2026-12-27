@@ -7,7 +7,7 @@ every program built from it (SET-04). Each tool says how to call it at its top; 
 
 Where they run: the tools marked "host" need what only the host has (Docker, `gh` signed in, the network) and take the
 host's `python3`, 3.9 or newer (3.11 for `release_scope.py` and `tabler_reference.py`, 3.13 for
-`release_proof.py`, `probe_project.py transfer` and `scripts/standards_release.py`, which use `scripts/prune.py`); the others run in the dev container, `scripts/dev python scripts/maintain/<tool>`.
+`release_proof.py`, `probe_project.py` and `scripts/standards_release.py`, which use `scripts/prune.py`); the others run in the dev container, `scripts/dev python scripts/maintain/<tool>`.
 
 ## The rule set and what is generated from it
 
@@ -52,7 +52,7 @@ After a change to a skill, in this order: the index first, since it is one of th
 | --- | --- | --- |
 | `readme_pictures.py` | the pictures of the README in `.github/readme/`, always the same way | host |
 | `tabler_reference.py` | the offline reference `docs/reference/tabler/` of the Tabler version in the lock, from `tabler_reference.toml`, after every update of `@tabler/core` | host |
-| `probe_project.py` | a throwaway project from the working tree, set up as a user would; the test project of a release | host |
+| `probe_project.py` | a throwaway project from the working tree, set up as a user would, in the variant `--variant` names; the test project of a release | host |
 | `test_multiwriter` | the test suite of sqlite-multiwriter with Aquarium's patch (ADR 0019): plain, with AddressSanitizer and with ThreadSanitizer; after every change of the patch, of the extension or of SQLite | host |
 
 The lists a person edits are data beside their tool: `rule_outline.toml`, `path_hints.toml`, `tabler_reference.toml`.

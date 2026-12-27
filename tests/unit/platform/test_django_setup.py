@@ -18,7 +18,7 @@ from django.db.utils import DatabaseError, OperationalError
 from app.bootstrap import django_core
 from app.kernel import threads
 from app.platform import database_engine, django_setup
-from app.platform.database import DatabaseBusyError, reading
+from app.platform.database import DatabaseBusyError, reading  # aquarium:variant reef
 from app.platform.database import DatabaseError as ProgramDatabaseError
 from app.platform.memory_regulator import KINDS, SQLITE  # aquarium:variant reef
 from app.platform.meter import Meter, unmeasured

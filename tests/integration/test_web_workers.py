@@ -1,12 +1,12 @@
 """The web with several Granian workers (UI-02, ARC-01): any worker answers any request.
 
-`serve` runs on temporary volumes (tests/support/serving.py), with 2 to 4 workers by the cores, each
+`serve` runs on temporary volumes (tests/support/serving.py), with the workers of its variant, each
 a Granian of its own behind the steward. The requests of each test use a new connection each and run
 in parallel, so the steward spreads them over the workers; the context switches of each worker's
 threads (`/proc/<pid>/task/*/status`, on every kernel, unlike `/proc/<pid>/io`) show that at
 least two of them answered. A worker that kept a
 session, a sign-in failure, an event or a job in its own memory would answer the others' requests
-wrongly.
+wrongly. A variant with one web worker answers all of them there, and the tests hold for it too.
 """
 
 import json
@@ -25,6 +25,7 @@ import pytest
 
 from app.kernel.paths import PATHS_VARIABLE
 from app.platform.serve_state import read_state, state_path
+from app.platform.variant import MIN_WORKERS
 from conftest import ROOT, secrets_in
 from databases import live
 from load_test import PASSWORD, Browser
@@ -115,7 +116,7 @@ def _running(config: Path) -> tuple[int, ...] | None:
     # One Granian per web worker, each with its worker process (entrypoints/web/serve.py).
     instances = [pid for name, pid in state.pids.items() if name.startswith("web-")]
     workers = tuple(sorted(w for pid in instances for w in _workers(pid)))
-    return workers if len(workers) == state.workers >= 2 else None
+    return workers if len(workers) == state.workers >= MIN_WORKERS else None
 
 
 def _current(config: Path) -> tuple[int, ...]:
@@ -139,7 +140,7 @@ def _spread[T](serving: Serving, request: Callable[[int], T]) -> list[T]:
         answers = list(pool.map(request, range(REQUESTS)))
     # An idle worker switches a few times in seconds, one that answered requests hundreds of times.
     busy = [pid for pid in workers if _context_switches(pid) - before[pid] > REQUESTS]
-    assert len(busy) >= 2, f"only workers {busy} of {workers} answered"
+    assert len(busy) >= min(2, MIN_WORKERS), f"only workers {busy} of {workers} answered"
     return answers
 
 

@@ -24,7 +24,7 @@ from app.platform.regulator import (
     Step,
     WebWorker,
 )
-from app.platform.variant import RENEW_BYTES
+from app.platform.variant import RENEW_BYTES, WORKER_MAX_RSS_MB
 
 ROOM = Memory(1 << 30, 8 << 30)  # 1 GiB of 8 in use
 SHORT = Memory(7 << 30, 8 << 30)
@@ -107,6 +107,13 @@ def test_the_renewal_never_waits_longer_than_its_limit_even_under_full_load() ->
     assert len(found) == 1
     assert 0 <= found[0] - QUIET_MOST_SECONDS <= 3  # it became due once the worker answered
     assert steps[30].status == MOST  # the load wants more than the one that may run
+
+
+def test_a_worker_that_grew_far_too_large_is_renewed_at_once_under_full_load() -> None:
+    """Granian, which starts the new one beside the old one, has no limit of its own here."""
+    serve = Serve(rss=WORKER_MAX_RSS_MB * 1024 * 1024)
+    _, steps = _run(_alone(), serve, 30, short=4, busy=15, queue_seconds=9)
+    assert [(s.change, s.reason) for s in steps if s.change] == [("renew", "memory")]
 
 
 def test_two_renewals_keep_their_gap() -> None:

@@ -21,19 +21,17 @@ from app.platform.config_files import LARGE, ConfigFiles
 from app.platform.document_format import DocumentsError, Tables
 from app.platform.document_record import Changeset, Write
 from app.platform.documents import (
+    Documents,
     Key,
     Store,
-    close_connections,
     decoded,
     group_file,
     in_place,
+    is_damaged,
     read_tables,
     readable,
 )
 from app.platform.files import encode_json
-
-# How long the removal of a damaged file waits until nobody has it open.
-CLOSE_SECONDS = 5.0
 
 
 class DocumentFiles:
@@ -111,10 +109,13 @@ class DocumentFiles:
 
         Under the locks of a write, and only while it is damaged: another process may have written
         it anew meanwhile, and a restore may be replacing the documents. Nobody may have it open:
-        the last one to close it would remove the log of the new file.
+        the last one to close it would remove the log of the new file. It does not wait for that,
+        since a request that writes holds everyone's turn meanwhile: each thread of this process
+        closes its connection at its next use of a document, and a later call removes the file.
 
         Raises:
-            AdapterError: `database_in_use`, another process still has the damaged file open.
+            DocumentsError: The file cannot be read now, but nothing says it is damaged.
+            AdapterError: `database_in_use`, somebody still has the damaged file open.
         """
         path = group_file(self._folder, group)
         with locks.held(self._locks / f"{path.name}.lock"), _in_place(self._folder):
@@ -122,12 +123,14 @@ class DocumentFiles:
                 read_tables(path)
             except FileNotFoundError:
                 return
-            except DocumentsError:
+            except DocumentsError as error:
+                if not is_damaged(error):
+                    raise
                 self._remove(path)
 
     def _remove(self, path: Path) -> None:
-        close_connections()
-        with database_engine.exclusive([path], wait=CLOSE_SECONDS):
+        Documents.let_go()
+        with database_engine.exclusive([path], wait=0):
             for ending in ("", "-wal", "-shm", "-journal"):
                 self._config.remove(self._config.relative(path.with_name(path.name + ending)))
 

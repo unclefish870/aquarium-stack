@@ -146,7 +146,9 @@ class Store:
                 name = database_engine.uri(path, created=True)
                 with closing(sqlite3.connect(name, uri=True)) as probe:
                     probe.execute("PRAGMA schema_version").fetchone()
-                self._store = _opened(path, "c" if create else "w")
+                # `c` also for a file that is there: a process that was killed between making it and
+                # making its table left it without one, and it holds no documents yet.
+                self._store = _opened(path, "c")
                 self.identity = _identity(path)
             self.cx.execute(f"PRAGMA busy_timeout = {_BUSY_MS}")
             self.cx.execute(f"PRAGMA cache_size = -{_CACHE_KIB}")
@@ -267,7 +269,9 @@ def _opened(path: Path, flag: str) -> Any:
         return dbm.sqlite3.open(path, flag, 0o660)  # type: ignore[arg-type]  # one of its flags
     except dbm.sqlite3.error as error:
         cause = error.__cause__ or error.__context__
-        raise sqlite3.OperationalError(str(cause or error)) from error
+        if isinstance(cause, sqlite3.Error):
+            raise cause from None
+        raise sqlite3.OperationalError(str(error)) from error
 
 
 def _identity(path: Path) -> tuple[int, int]:
@@ -309,6 +313,12 @@ def readable(path: Path) -> Iterator[None]:
         raise DocumentsError("documents_damaged", file=str(path)) from error
 
 
+def is_damaged(error: DocumentsError) -> bool:
+    """Whether the file itself is damaged, not only out of reach now: locked, or a failing disk."""
+    # Python raises these for what keeps SQLite from the file, and `DatabaseError` for a damage.
+    return not isinstance(error.__cause__, sqlite3.OperationalError | OSError)
+
+
 class _Mine(threading.local):
     """This thread's open stores, by their file."""
 
@@ -332,7 +342,7 @@ class Documents:
 
     _open: ClassVar[dict[Path, Documents]] = {}
     _open_lock: ClassVar[threading.Lock] = threading.Lock()
-    # Counted up by `forget_all`: each thread then closes the connections it still has.
+    # Counted up by `let_go`: each thread then closes the connections it still has.
     _round: ClassVar[int] = 0
 
     def __init__(self, path: Path, *, shipped: bool = False) -> None:
@@ -356,6 +366,13 @@ class Documents:
             return found
 
     @classmethod
+    def let_go(cls) -> None:
+        """Closes this thread's connections now, those of another thread at its next use."""
+        with cls._open_lock:
+            cls._round += 1
+        close_connections()
+
+    @classmethod
     def forget_all(cls) -> None:
         """Forgets every file, for a process that starts over, such as a test.
 
@@ -363,8 +380,7 @@ class Documents:
         """
         with cls._open_lock:
             cls._open.clear()
-            cls._round += 1
-        close_connections()
+        cls.let_go()
 
     def get(self, table: str, doc_id: int) -> Document | None:
         """A document by its ID, read from the file."""

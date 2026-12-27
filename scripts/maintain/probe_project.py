@@ -18,8 +18,7 @@ A folder that is already there is replaced only when it is a probe; the reposito
 folders above it never are. It is a throwaway: remove it with its Docker images and volumes when
 it has served; a build that stops halfway names what it left.
 
-Runs on the host, with Docker and Git; Python 3.9 or newer for `build`, for `transfer` the
-Python that scripts/prune.py needs (3.13 or newer).
+Runs on the host, with Docker and Git and the Python that scripts/prune.py needs (3.13 or newer).
 """
 
 from __future__ import annotations
@@ -93,15 +92,20 @@ def copy_tree(source: Path, probe: Path) -> int:
 
 
 def setup_answers(name: str, owner: str, options: argparse.Namespace) -> list[str]:
-    """The fixed answers of the setup step, as a user who wants everything would give them."""
+    """The fixed answers of the setup step, as a user who wants everything would give them.
+
+    What the variant does not offer has no question, so no answer either.
+    """
+    offered = _prune().load_manifest(ROOT)["block"]["external-access"].get("variants", [])
+    outside = ["--external-access", options.external_access] if options.variant in offered else []
     return [
+        *("--variant", options.variant, *outside),
         *("--name", name, "--description", "Throwaway probe of Aquarium's setup and gates."),
         *("--owner", owner, "--license", "MIT", "--scope", "full", "--start-kind", "new"),
         *("--working-language", "en", "--repository", f"https://github.com/{owner}/{name}"),
         *("--architecture", "both", "--ai-tools", "claude", "--two-factor", "no"),
         *("--doc-languages", options.doc_languages, "--ui-languages", options.ui_languages),
         *("--backup-encryption", "yes" if options.encryption else "no"),
-        *("--external-access", options.external_access),
         *("--external-db", "yes" if options.external_db else "no"),
         *("--backup-working-data", "no", "--working-data", "files under /data"),
         *("--ci", "yes", "--publish", "yes", "--package", options.package),
@@ -178,10 +182,10 @@ def _build(name: str, probe: Path, options: argparse.Namespace) -> None:
 
 
 def _prune() -> ModuleType:
-    """scripts/prune.py, which only `transfer` needs, with its Python."""
+    """scripts/prune.py, imported only once a command needs it."""
     if str(ROOT / "scripts") not in sys.path:
         sys.path[:0] = [str(ROOT / "scripts")]
-    import prune  # noqa: PLC0415 - the Python of scripts/prune.py only for this command
+    import prune  # noqa: PLC0415 - `--help` runs with an older Python too
 
     return prune
 
@@ -242,6 +246,9 @@ def main(argv: list[str] | None = None) -> int:
     made.add_argument("name")
     made.add_argument(
         "--owner", default="probe", help="the owner in the license and the Git identity"
+    )
+    made.add_argument(
+        "--variant", default="reef", help="the variant of the family the project becomes"
     )
     made.add_argument("--external-access", choices=("yes", "no"), default="yes")
     made.add_argument(

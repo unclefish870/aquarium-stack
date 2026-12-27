@@ -16,8 +16,9 @@ THREADS = 16
 # it runs Python one thread at a time, and more such requests only fight for it; they wait at the
 # steward instead.
 SHORT_REQUESTS = 4
-# The web worker is renewed when its memory grew beyond this; far below the limit at which Granian
-# replaces it without draining it.
+# The web worker is renewed in a quiet moment when its memory grew beyond the first, and at once,
+# however busy it is, beyond the second. Granian has no limit of its own here, since it would start
+# the new worker beside the old one.
 RENEW_BYTES = 512 * 1024 * 1024
 WORKER_MAX_RSS_MB = 768
 # The pause before a child that crashed for the first time starts again: none, since no second web

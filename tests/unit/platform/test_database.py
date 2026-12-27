@@ -149,6 +149,7 @@ def test_a_conflict_is_told_through_djangos_errors_and_its_own() -> None:
             raise KeyError("raised while handling it")  # noqa: B904 - as Django's sessions do
     except KeyError as handled:
         assert is_busy(handled)
+    assert is_busy(DatabaseBusyError("database_busy", file="core.sqlite", tries=1))
     assert not is_busy(sqlite3.OperationalError("no such table"))
     assert not is_busy(ValueError())
 

@@ -268,10 +268,11 @@ contract and structural tests, no integration tests and no mutation testing. A p
 `check` over everything, with the program without its parts, the stress tests, the image and the audits, aiming at 15
 minutes, at most 30; it blocks no pull request but reports at once what the short check leaves out. The pull request of
 a release runs `full` and the whole mutation suite, aiming at 45 minutes, at most 60; that of a release candidate runs
-the short check only. Every stage runs in as many parts side by side as GitHub runs at once, and every job has a timeout
-of its stage's limit. The minutes in which the dev image is built anew, after a change of the packages or tools, come
-on top and count for no stage. A stage that takes longer than its aim is a defect: its tests are made faster or cut
-into more parts at once, never dropped.
+the short check only. Each variant a change reaches runs in jobs of its own, and a release checks every one
+([the plan](maintaining/release.md#the-ci-of-the-template)). Every stage runs in as many parts side by side as GitHub
+runs at once, and every job has a timeout of its stage's limit. The minutes in which the dev image is built anew, after
+a change of the packages or tools, come on top and count for no stage. A stage that takes longer than its aim is a
+defect: its tests are made faster or cut into more parts at once, never dropped.
 
 These aims and limits are fixed, and so are the levels, the test packages and the times of a project's own gates
 (QUA-14): only the maintainer changes them. A test made faster checks exactly what it checked before.

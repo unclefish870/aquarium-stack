@@ -754,7 +754,8 @@ files = [
     "variants/cove/src/app/platform/sqlite_backend/**",
 ]
 texts = ["error.sqlite_too_old"]
-names = ['(?i:write[_ -]queue|WriteQueue|dbm[._]sqlite3)', '\.dbm\b']
+# Python's own `dbm.sqlite3` is in every image; only Cove imports it
+names = ['(?i:write[_ -]queue|WriteQueue)', '\b(import|from) dbm\b', '\.dbm\b']
 
 [project]
 # Files of the project, not Aquarium Core (BLK-03, QUA-14). The template ships these as the

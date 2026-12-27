@@ -33,18 +33,21 @@ class DatabaseError(AdapterError):
 
 
 class DatabaseBusyError(DatabaseError):
-    """A transaction lost against other writers again and again until `RETRY_SECONDS` passed."""
+    """A transaction lost against other writers until its time to try or to wait passed."""
 
 
 def is_busy(error: BaseException) -> bool:
     """Whether an error, or one it was raised from, is SQLite's `SQLITE_BUSY` of any kind.
 
-    A transaction that failed so changed nothing and may be run again whole.
+    A transaction that failed so changed nothing and may be run again whole; one that gave up
+    waiting for its turn never began, and has no error of SQLite behind it.
     """
     seen: BaseException | None = error
     for _ in range(_CHAIN):
         if seen is None:
             break
+        if isinstance(seen, DatabaseBusyError):
+            return True
         code = getattr(seen, "sqlite_errorcode", None)
         if isinstance(seen, sqlite3.Error) and isinstance(code, int):
             return code & 0xFF == _SQLITE_BUSY

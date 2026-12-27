@@ -13,6 +13,9 @@ from typing import Any, cast
 import pytest
 import yaml
 
+import prune
+import workflow
+
 ROOT = Path(__file__).resolve().parents[2]
 CI = ROOT / ".github/workflows/ci.yml"
 WORKFLOW = ROOT / "scripts/workflow.py"
@@ -23,6 +26,8 @@ pytestmark = [
 ]
 
 REPO = "owner/project"
+# The template in its own folder is the first; a job of the other settles its checkout on it.
+_VARIANTS = (workflow.FOLDER_VARIANT, "lagoon")
 
 
 def _local(run: str) -> str:
@@ -48,10 +53,22 @@ def _plan(tmp_path: Path, *, template: bool, **case: str) -> dict[str, str]:
     )
     if template:
         (work / ".github/workflows/standards-release.yml").write_text("name: x\n", encoding="utf-8")
+        for variant in _VARIANTS:
+            (work / "variants" / variant).mkdir(parents=True)
+    tools = Path(sys.executable).parent  # no `gh`: what the plan asks GitHub, it does not learn
+    if "changed" in case:
+        tools = tmp_path / "bin"
+        tools.mkdir()
+        files = [{"filename": name} for name in case["changed"].split()]
+        gh = f"#!{sys.executable}\nprint({json.dumps(json.dumps({'files': files}))})\n"
+        (tools / "gh").write_text(gh, encoding="utf-8")
+        (tools / "gh").chmod(0o755)
     env = {
-        "PATH": str(
-            Path(sys.executable).parent
-        ),  # no `gh`: a project's lookup of its last green run gives up
+        "PATH": str(tools),
+        "PR_BASE_SHA": "a" * 40 if case["event"] == "pull_request" else "",
+        "PR_HEAD_SHA": "b" * 40 if case["event"] == "pull_request" else "",
+        "PUSH_BEFORE": "a" * 40,
+        "GITHUB_SHA": "b" * 40,
         "EVENT_NAME": case["event"],
         "REF": case["ref"],
         "INPUT_MODE": case.get("mode", "auto"),
@@ -72,6 +89,10 @@ def _plan(tmp_path: Path, *, template: bool, **case: str) -> dict[str, str]:
     ).stdout
     shutil.rmtree(work)
     return dict(line.split("=", 1) for line in out.splitlines())
+
+
+def _jobs(matrix: list[dict[str, str]]) -> list[tuple[str, str, str]]:
+    return [(job["arch"], job.get("variant", ""), job["part"]) for job in matrix]
 
 
 def _summary(plan: dict[str, str]) -> tuple[str, str, str, str]:
@@ -304,8 +325,9 @@ def test_check_runs_its_parts_side_by_side_only_in_the_public_profile(
         private=private,
     )
     arches = ("x86_64",) if private == "true" and not template else ("x86_64", "aarch64")
-    expected = [(arch, part) for arch in arches for part in parts]
-    assert [(job["arch"], job["part"]) for job in json.loads(plan["check_matrix"])] == expected
+    variants = ("", "lagoon") if template else ("",)
+    expected = [(arch, variant, part) for arch in arches for variant in variants for part in parts]
+    assert _jobs(json.loads(plan["check_matrix"])) == expected
 
 
 def test_a_push_in_the_template_never_cancels_the_run_of_its_pull_request() -> None:
@@ -629,7 +651,7 @@ def test_a_project_s_canceled_run_counts_as_replaced_only_by_a_run_of_its_group(
             "release-1.3.0",
             "complete",
             ["x86_64", "aarch64"],
-            ["image", "checks unit integration", "heavy serial", "pruned"],
+            ["image heavy serial", "checks unit integration", "pruned"],
         ),
     ],
 )
@@ -647,9 +669,13 @@ def test_a_pull_request_to_the_template_is_short_and_its_release_runs_everything
     )
     assert plan["package"] == package
     matrix = json.loads(plan["check_matrix" if parts[0] == "static" else "full_matrix"])
-    # Every test on both architectures.
-    assert [(job["arch"], job["part"]) for job in matrix] == [
-        (arch, part) for arch in arches for part in parts
+    # Every test on both architectures and in every variant; only the template has pruned copies.
+    assert _jobs(matrix) == [
+        (arch, variant, part)
+        for arch in arches
+        for variant in ("", "lagoon")
+        for part in parts
+        if part != "pruned" or not variant
     ]
     if plan["mutation_all"] == "true":
         # GitHub runs 20 jobs at once: with more, one would wait, and the run take far longer.
@@ -667,21 +693,62 @@ def test_a_merge_to_the_template_checks_everything_on_both_architectures(tmp_pat
     )
     matrix = json.loads(plan["check_matrix"])
     jobs = [
-        "image-run",
-        "image-serve",
-        "image-gateways",
-        "static audits unit-1/1",
-        "int-1/1",
-        "serial",
-        "heavy-1/1",
-        *(f"pruned-{index}/3" for index in (1, 2, 3)),
+        ("", "image-run image-serve"),
+        ("", "image-gateways static audits unit-1/1"),
+        ("", "int-1/1 heavy-1/1"),
+        ("", "serial"),
+        *(("", f"pruned-{index}/3") for index in (1, 2, 3)),
+        ("lagoon", "image-run image-serve"),
+        ("lagoon", "image-gateways static unit-1/1 serial"),
+        ("lagoon", "int-1/1 heavy-1/1"),
     ]
     # Every test on both architectures, in the 20 jobs GitHub runs at once.
-    assert [(job["arch"], job["part"]) for job in matrix] == [
-        *(("x86_64", part) for part in jobs),
-        *(("aarch64", part) for part in jobs),
-    ]
+    assert _jobs(matrix) == [(arch, *job) for arch in ("x86_64", "aarch64") for job in jobs]
+    assert len(matrix) == 20
     build_step = _step("check", "Build runtime image from cache")
     assert build_step["if"] == "contains(matrix.part, 'image') || matrix.part == 'whole'"
     check_job = yaml.safe_load(CI.read_text(encoding="utf-8"))["jobs"]["check"]
     assert "&& 10 || 30" in check_job["timeout-minutes"]
+
+
+@pytest.mark.parametrize(
+    ("changed", "folder", "other"),
+    [
+        ("{folder}/src/app/a.py variants/confirmed.json", True, False),
+        ("{other}/src/app/a.py variants/confirmed.json", False, True),
+        ("{folder}/a.py {other}/a.py", True, True),
+        ("{other}/src/app/a.py src/app/shared.py", True, True),
+        ("", True, True),  # GitHub names no file: nothing is known, so everything runs
+    ],
+)
+def test_the_ci_checks_the_variants_a_change_reaches(
+    tmp_path: Path, changed: str, folder: bool, other: bool
+) -> None:
+    """The tests of the template read every variant, so they run in each case."""
+    own = {"folder": f"variants/{_VARIANTS[0]}", "other": f"variants/{_VARIANTS[1]}"}
+    changed = changed.format(**own)
+    pull = {"event": "pull_request", "ref": "refs/pull/7/merge", "head_ref": "x", "head_repo": REPO}
+    for number, case in enumerate((pull, {"event": "push", "ref": "refs/heads/main"})):
+        place = tmp_path / str(number)
+        place.mkdir()
+        plan = _plan(place, template=True, changed=changed, **case)
+        jobs = _jobs(json.loads(plan["check_matrix"]))
+        assert ("lagoon" in {variant for _, variant, _ in jobs}) is other
+        parts = {part for _, variant, job in jobs if not variant for part in job.split()}
+        assert {"static", "unit-1/1" if number else "unit-1/2"} <= parts
+        if number:
+            assert ("image-run" in parts) is folder
+
+
+@pytest.mark.skipif(prune.is_settled(ROOT), reason="the template with its variants")
+def test_a_job_of_a_variant_settles_its_checkout_before_it_builds_and_tests() -> None:
+    assert prune.FIRST_VARIANT == workflow.FOLDER_VARIANT
+    for job in ("check", "full"):
+        steps = yaml.safe_load(CI.read_text(encoding="utf-8"))["jobs"][job]["steps"]
+        names = [step["name"] for step in steps]
+        settle = names.index("Settle the checkout on the variant of this job")
+        assert names.index("Load dev image from cache") < settle
+        assert settle < names.index("Build runtime image from cache")
+        assert "in_variant.py" in steps[settle]["run"]
+        assert "--here" in steps[settle]["run"]
+        assert steps[settle]["if"] == "matrix.variant != ''"

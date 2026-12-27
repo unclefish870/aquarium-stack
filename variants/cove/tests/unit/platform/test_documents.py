@@ -13,7 +13,7 @@ import pytest
 from app.platform import database_engine, documents, memory_share
 from app.platform.config_files import ConfigFiles
 from app.platform.document_format import DocumentsError, Tables, encode
-from app.platform.document_record import Changeset, Delete, Put
+from app.platform.document_record import Changeset, Delete, Operation, Put
 from app.platform.document_writer import DocumentFiles
 from app.platform.documents import Documents, group_file
 from app.platform.memory_regulator import DOCUMENTS
@@ -34,7 +34,7 @@ def _files(tmp_path: Path) -> DocumentFiles:
 
 def _write(tmp_path: Path, tables: Tables) -> Path:
     """Sets the documents as the program does."""
-    changes = [
+    changes: list[Operation] = [
         Put(table, int(number), document)
         for table, found in tables.items()
         for number, document in found.items()
@@ -60,6 +60,18 @@ def test_a_file_that_is_no_database_is_reported(tmp_path: Path) -> None:
     with pytest.raises(DocumentsError) as raised:
         Documents.of(path).all("t")
     assert raised.value.message_key == "documents_damaged"
+
+
+def test_a_file_whose_maker_was_killed_before_its_table_holds_no_documents(tmp_path: Path) -> None:
+    """`dbm.sqlite3` sets the journal first, which already writes the file, then makes the table."""
+    path = group_file(tmp_path / "documents", GROUP)
+    path.parent.mkdir()
+    with closing(sqlite3.connect(path, autocommit=True)) as connection:
+        connection.execute("PRAGMA journal_mode = wal")
+    assert path.stat().st_size > 0
+    assert Documents.of(path).all("t") == []
+    _write(tmp_path, {"t": {"1": {"v": 1}}})
+    assert Documents.of(path).all("t") == [{"v": 1}]
 
 
 @pytest.mark.parametrize("value", [b"{", b"[1, 2]", b"\xff", b"2"])

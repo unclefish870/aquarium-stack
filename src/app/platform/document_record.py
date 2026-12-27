@@ -51,7 +51,11 @@ from types import TracebackType
 from typing import Any, Self
 
 from app.kernel.errors import ChangedMeanwhileError
-from app.platform.document_format import DocumentsError, Tables, encode
+from app.platform.document_format import (
+    DocumentsError,  # aquarium:variant reef
+    Tables,
+    encode,
+)
 
 # aquarium:begin variant reef
 # The only kinds of change: set a document whole, or delete it (idempotent, DAT-07). A changeset

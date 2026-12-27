@@ -3,7 +3,7 @@
 import logging
 import sqlite3
 from collections.abc import Callable
-from contextlib import closing
+from contextlib import closing  # aquarium:variant reef
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,7 +19,7 @@ from app.entrypoints.web.wsgi import SITE
 from app.kernel.events import Event
 from app.platform import once, request_ids
 from app.platform.database import DatabaseBusyError
-from app.platform.database_engine import uri
+from app.platform.database_engine import uri  # aquarium:variant reef
 from app.platform.once_run import TwoDatabasesError
 from app.platform.routers import CORE, PROGRAM
 from databases import core_database

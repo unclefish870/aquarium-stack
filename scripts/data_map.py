@@ -29,6 +29,11 @@ DOCUMENTS = (
     ".tinydb",  # aquarium:variant reef
     ".dbm",  # aquarium:variant cove
 )
+# The endings of the files SQLite writes, with its own files beside each.
+SQLITE = (
+    ".sqlite",
+    ".dbm",  # aquarium:variant cove
+)
 # Where each kind lies.
 _WHERE = {
     "database": "/config",
@@ -167,7 +172,7 @@ def known_files(places: Iterable[Place]) -> tuple[str, ...]:
         if place.where != "/config":
             continue
         found.append(place.name)
-        if place.kind == "database" or place.name.endswith(".dbm"):  # SQLite writes both
+        if place.kind == "database" or place.name.endswith(SQLITE):
             found.extend(place.name + suffix for suffix in COMPANIONS)
     return tuple(found)
 

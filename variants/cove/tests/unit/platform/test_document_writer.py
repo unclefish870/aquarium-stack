@@ -1,11 +1,13 @@
 """Every process writes the program's documents itself (DAT-07), one after the other per file."""
 
+import contextlib
 import os
 import signal
+import sqlite3
 import subprocess
 import sys
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -81,20 +83,26 @@ def test_no_document_is_written_or_read_while_a_restore_switches(
     """BAK-04: also not one whose file is in neither state, before or after the switch."""
     closed, held = switch_guards(folder, tmp_path / "locks")
     assert held == ()
+    read: list[object] = []
     threads = [
         threading.Thread(target=files.write_one, args=("new", Changeset([Put("t", 1, {"v": 1})]))),
-        threading.Thread(target=lambda: Documents.of(group_file(folder, "new")).all("t")),
+        threading.Thread(
+            target=lambda: read.extend(Documents.of(group_file(folder, "system")).all("t"))
+        ),
     ]
     files.write_one("system", Changeset([Put("t", 1, {"v": 1})]))
     with database_engine.exclusive(closed, wait=5):
-        threads[0].start()
-        threads[0].join(0.2)
-        assert threads[0].is_alive()
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(0.2)
+            assert thread.is_alive()
         assert not group_file(folder, "new").exists()
-    threads[0].join(10)
-    threads[1].start()
-    threads[1].join(10)
+        assert read == []
+    for thread in threads:
+        thread.join(10)
     assert group_file(folder, "new").exists()
+    assert read == [{"v": 1}]
 
 
 def test_an_open_document_file_holds_the_switch(files: DocumentFiles, folder: Path) -> None:
@@ -122,6 +130,58 @@ def test_a_damaged_file_is_never_overwritten_but_can_be_discarded(
     files.write_one("system", Changeset([Put("t", 1, {"v": 1})]))
     files.discard_damaged("system")  # sound now: it stays
     assert path.exists()
+
+
+def test_a_file_out_of_reach_is_no_damaged_file(files: DocumentFiles, folder: Path) -> None:
+    """Locked by a foreign program: it stays, and nobody is told that it may go."""
+    files.write_one("system", Changeset([Put("t", 1, {"v": 1})]))
+    path = group_file(folder, "system")
+    locked = sqlite3.OperationalError("database is locked")
+    locked.sqlite_errorcode = sqlite3.SQLITE_BUSY
+    with pytest.MonkeyPatch.context() as patched, pytest.raises(DocumentsError):
+        patched.setattr("app.platform.documents.Store", _raising(locked))
+        files.discard_damaged("system")
+    assert read_tables(path) == {"t": {"1": {"v": 1}}}
+
+
+def _raising(error: Exception) -> Callable[..., object]:
+    def refuse(*_args: object, **_kwargs: object) -> object:
+        raise error
+
+    return refuse
+
+
+def test_a_damaged_file_another_thread_has_open_goes_once_it_let_go(
+    files: DocumentFiles, folder: Path
+) -> None:
+    """Without waiting: the writer of a request holds everyone's turn meanwhile."""
+    files.write_one("system", Changeset([Put("t", 1, {"v": 1})]))
+    documents = Documents.of(group_file(folder, "system"))
+    opened, again, done = threading.Event(), threading.Event(), threading.Event()
+
+    def other() -> None:
+        documents.get("t", 1)
+        opened.set()
+        again.wait(10)
+        with contextlib.suppress(DocumentsError):
+            documents.get("t", 1)  # its old connection closes here, the damaged file stays shut
+        done.set()
+
+    thread = threading.Thread(target=other)
+    thread.start()
+    assert opened.wait(10)
+    damaged = DocumentsError("documents_damaged", file="system.dbm")
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr("app.platform.document_writer.read_tables", _raising(damaged))
+        patched.setattr("app.platform.documents.Store", _raising(sqlite3.DatabaseError("damaged")))
+        with pytest.raises(AdapterError) as refused:
+            files.discard_damaged("system")
+        assert refused.value.message_key == "database_in_use"
+        again.set()
+        assert done.wait(10)
+        files.discard_damaged("system")
+    thread.join(10)
+    assert not group_file(folder, "system").exists()
 
 
 def test_an_unwritable_folder_is_reported(tmp_path: Path) -> None:

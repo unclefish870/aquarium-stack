@@ -3,10 +3,12 @@
 import threading
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from app.bootstrap import django_core
+from app.entrypoints.web.wsgi import SITE
 from app.platform import database_engine, django_setup
 from app.platform.database import DatabaseBusyError
 from app.platform.orm import retrying, translated
@@ -89,7 +91,51 @@ def test_a_block_that_fails_gives_its_turn_back(database: Path) -> None:
     with pytest.raises(ZeroDivisionError), transaction.atomic():
         _run("UPDATE counter SET n = 9")
         raise ZeroDivisionError
-    done = threading.Thread(target=lambda: database_engine.queue(database).enter(0))
-    done.start()
-    done.join(10)
+    had: list[bool] = []
+
+    def take() -> None:
+        with database_engine.queue(database).turn(0):  # an error when somebody still has it
+            had.append(True)
+
+    other = threading.Thread(target=take)
+    other.start()
+    other.join(10)
+    assert had == [True]
     assert _run("SELECT n FROM counter") == [(0,)]
+
+
+def test_a_request_that_waited_too_long_for_its_turn_answers_503_and_is_sent_again(
+    database: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The steward sends it again with the same ID; before its turn it changed nothing."""
+    from django.http import HttpResponse  # noqa: PLC0415 - after setup
+    from django.test import RequestFactory  # noqa: PLC0415
+
+    from app.entrypoints.web.once import OnceMiddleware  # noqa: PLC0415
+
+    monkeypatch.setattr("app.platform.write_queue.PATIENCE_SECONDS", 0.05)
+    request = RequestFactory().post("/api/v1/thing", b"{}", content_type="application/json")
+    request.META[SITE] = SimpleNamespace(
+        app=SimpleNamespace(paths=SimpleNamespace(development=True))
+    )
+    ran: list[bool] = []
+
+    def view(_request: object) -> HttpResponse:
+        ran.append(True)
+        return HttpResponse(b"done")
+
+    has, ends = threading.Event(), threading.Event()
+
+    def hold() -> None:
+        with database_engine.queue(database).turn():
+            has.set()
+            ends.wait(10)
+
+    holder = threading.Thread(target=hold)
+    holder.start()
+    assert has.wait(10)
+    lost = OnceMiddleware(view)(request)
+    ends.set()
+    holder.join(10)
+    assert (lost.status_code, lost["Retry-After"], ran) == (503, "0", [])
+    assert OnceMiddleware(view)(request).status_code == 200

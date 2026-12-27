@@ -175,11 +175,20 @@ class Database:
 
     @contextmanager
     def _transaction(self, *, counted: bool) -> Iterator[sqlite3.Connection]:
-        begun = time.monotonic()
-        with self.connect() as connection, database_engine.turn(self.path) as begin:
+        with self.connect() as connection:
+            begun = time.monotonic()  # the wait for the turn counts, opening the file does not
+            with self._begun(connection):
+                yield connection
+            if counted:
+                self._count("sqlite_commit", (time.monotonic() - begun) * 1000)
+
+    @contextmanager
+    def _begun(self, connection: sqlite3.Connection) -> Iterator[None]:
+        """One transaction from its turn to its commit."""
+        with database_engine.turn(self.path) as begin:
             connection.execute(begin)
             try:
-                yield connection
+                yield
             except BaseException:
                 # Some errors, a full disk for example, end the transaction already.
                 if connection.in_transaction:
@@ -191,8 +200,6 @@ class Database:
                 if connection.in_transaction:
                     connection.execute("ROLLBACK")
                 raise
-            if counted:
-                self._count("sqlite_commit", (time.monotonic() - begun) * 1000)
 
     def _retried(self, ms: float) -> None:
         self._count("sqlite_retry", ms)

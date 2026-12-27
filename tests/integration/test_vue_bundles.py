@@ -47,6 +47,9 @@ SIZE_LIMITS = (
     ("charts-*.js", 650_000),  # ECharts, only with a chart
     ("workbench-faker-*.js", 560_000),  # Faker, only in the workbench
     ("site-*.css", 640_000),  # Tabler's and Bootstrap's styles
+    # The packages only the app loads. Without the page of the API reference, some that it shares
+    # with the app come into this file instead of one of their own: 436 kB, no byte more to load.
+    ("vendor~app-*.js", 460_000),
     ("*.js", 400_000),
     ("*.css", 200_000),
     ("*", 100_000),
@@ -208,7 +211,8 @@ def test_no_built_file_grows_past_its_limit(built: dict[str, Path], build: str) 
 
 def test_the_limits_check_the_largest_files() -> None:
     assert _limit("editor-AbCd1234.js") == 800_000
-    assert _limit("vendor~app-AbCd1234.js") == 400_000
+    assert _limit("vendor~app-AbCd1234.js") == 460_000
+    assert _limit("app-AbCd1234.js") == 400_000
     assert _limit("geist-latin-AbCd1234.woff2") == 100_000
 
 

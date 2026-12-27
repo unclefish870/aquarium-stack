@@ -11,7 +11,7 @@ from hypothesis import strategies as st
 from app.platform.capacity import (
     CHANGE_SECONDS,
     HOLD_SECONDS,
-    RELIEF_SECONDS,
+    RELIEF_SECONDS,  # aquarium:variant reef
     Cpu,
     EmergencyMode,
     Memory,

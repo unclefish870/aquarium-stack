@@ -143,9 +143,9 @@ logged_within() {  # container seconds pattern: waits until the container's log 
 
 watcher_ends_a_frozen_worker() {  # CTR-15: a web worker that answers no more is ended, serve starts it at once
   local container=$1
-  signal_web "$container" STOP web-2
-  logged_within "$container" 20 "event=watcher_unhealthy child=web-2" &&
-    logged_within "$container" 10 "event=process_restarted child=web-2 .*why=unhealthy" &&
+  signal_web "$container" STOP "web-$least"
+  logged_within "$container" 20 "event=watcher_unhealthy child=web-$least" &&
+    logged_within "$container" 10 "event=process_restarted child=web-$least .*why=unhealthy" &&
     ready "$container"
 }
 
@@ -595,15 +595,19 @@ second_container() {  # container: a command in a second container on the same v
     -v "$container-data:/data" "$image" status
 }
 
+# The web workers a program of this variant starts with; with one there is never another.
+least=$(docker run --rm --network none --entrypoint python3 "$image" -c \
+  'from app.platform.variant import MIN_WORKERS; print(MIN_WORKERS)')
+if ((least == 1)); then workers=1; else workers="[$least-4]"; fi
 serve web --cpus 2
 web=$run_id-web
 check "serve starts and health asks the web over HTTP" 0 "" ready "$web"
-check "two workers or more, by the cores" 0 '"workers": [2-4],' in_container "$web" status --json
+check "the web workers of the variant, by the cores" 0 "\"workers\": $workers," in_container "$web" status --json
 check "a command line in the container is announced to serve's steward of the command line (DAT-11)" 0 \
   '"requests": [1-9]' cli_announced "$web"
 check "a command in a second container on the same volumes is refused (DAT-11)" 7 "another container" \
   second_container "$web"
-check "another user ID of the group works with what the processes share" 0 '"workers": [2-4],' \
+check "another user ID of the group works with what the processes share" 0 "\"workers\": $workers," \
   docker exec --user 4242:0 "$web" python3 -m app status --json
 check "a user ID outside the group gets no function, not even health" 1 "cannot write|belongs to user" \
   docker exec --user 4242:4242 "$web" python3 -m app health
@@ -851,8 +855,12 @@ check "health still passes in the emergency mode" 0 "^healthy$" in_container "$s
 check "no process of the container was killed for its memory" 0 $'oom=false running=true\n0$' \
   never_killed "$short"
 check "the watcher's state names the steps down and the budget of every cache" 0 \
-  '"budget": \{"blade": [0-9]+, "documents": [0-9]+, .*"sqlite": [0-9]+\}.*"shrink": [1-9]' \
+  '"budget": \{"blade": [0-9]+, "documents": [0-9]+[^}]*\}.*"shrink": [1-9]' \
   docker exec "$short" cat /run/aquarium/watcher/state.json
+# aquarium:begin variant reef
+check "the watcher's state names the budget of SQLite's memory" 0 '"budget": \{[^}]*"sqlite": [0-9]+' \
+  docker exec "$short" cat /run/aquarium/watcher/state.json
+# aquarium:end variant reef
 check "a web worker the kernel's OOM killer ends under load costs no caller an error and is no poison request" 0 \
   'statuses: +[0-9]+ 200 .*"lost": \{[^}]*"memory": [1-9]' worker_out_of_memory "$short"
 

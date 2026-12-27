@@ -45,7 +45,7 @@ OWN_SERVER = {
     "src/app/modules/system/adapters/machine.py": {"http.client"},
     "src/app/entrypoints/cli/calls.py": {"http.client", "socket"},
     "src/app/entrypoints/watcher.py": {"http.client", "socket"},
-    "variants/reef/src/app/platform/document_writer.py": {"socket"},
+    "variants/reef/src/app/platform/document_writer.py": {"socket"},  # aquarium:variant reef
     ONE_WAY: {"socket"},
     "src/app/platform/outgoing_requests.py": {"requests"},
     "src/app/platform/outgoing_httpx.py": {"httpx"},

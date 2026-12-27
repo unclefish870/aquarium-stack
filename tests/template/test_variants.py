@@ -239,6 +239,27 @@ def test_a_program_of_reef_has_nothing_of_the_other(reef: Path, tmp_path: Path) 
     ).read_bytes()
 
 
+@pytest.mark.parametrize(("variant", "other"), [("cove", "reef"), ("reef", "cove")])
+def test_a_program_of_a_real_variant_has_nothing_of_the_other(
+    tmp_path: Path, variant: str, other: str
+) -> None:
+    """As the setup step leaves it: every text the program keeps, not only its code (BLK-03)."""
+    root = copied(tmp_path)
+    prune.choose_variant(root, variant)
+    only = prune.Selection(template_only=True)
+    prune.prune_repository(root, only, dry_run=False, relock=False, regenerate_docs=False)
+    assert _foreign(ROOT, other, root, WRITTEN_LATER) == []
+    assert not (root / ".agents/skills" / f"aquarium-{other}").exists()
+    assert not (root / ".claude/skills" / f"aquarium-{other}").exists()
+    marker = "aquarium" + ":"
+    marked = re.compile(
+        rf"{marker}(?:begin |end )?variant (?:reef|cove|layout)|variants/(?:reef|cove)"
+    )
+    assert [
+        name for name in prune.repo_files(root) if marked.search(prune.read_text(root / name) or "")
+    ] == []
+
+
 def test_no_trace_of_the_template_s_layout_stays(reef: Path) -> None:
     """No marker of a variant, no path below `variants/`, in what a project keeps."""
     left = [
@@ -315,16 +336,19 @@ def test_choosing_again_changes_nothing_and_another_variant_is_refused(reef: Pat
         prune.choose_variant(reef, MADE_UP)
 
 
-def test_a_restored_block_brings_its_part_of_the_variant_s_own_files(tmp_path: Path) -> None:
-    """BLK-05: the template keeps the file below `variants/reef/`, the project at its place."""
+@pytest.mark.parametrize("variant", ["cove", "reef"])
+def test_a_restored_block_brings_its_part_of_the_variant_s_own_files(
+    tmp_path: Path, variant: str
+) -> None:
+    """BLK-05: the template keeps the file below `variants/<name>/`, the project at its place."""
     template = copied(tmp_path / "template")
     own = "src/app/platform/variant.py"
-    kept = template / "variants/reef" / own
+    kept = template / "variants" / variant / own
     marker = "aquarium" + ":block sortable"
     with_block = f"{kept.read_text(encoding='utf-8')}\n\n_SORTED = 1  # {marker}\n"
     kept.write_text(with_block, encoding="utf-8")
     project = prune.copy_files(template, tmp_path / "project")
-    prune.choose_variant(project, "reef")
+    prune.choose_variant(project, variant)
     # The lists in `config/` come back in another order.
     names = [name for name in prune.repo_files(project) if not name.startswith("config/")]
     before = {name: (project / name).read_bytes() for name in names}
@@ -337,6 +361,44 @@ def test_a_restored_block_brings_its_part_of_the_variant_s_own_files(tmp_path: P
     assert (project / own).read_text(encoding="utf-8") == with_block
     assert not (project / "variants").exists()
     assert [name for name in names if (project / name).read_bytes() != before[name]] == []
+
+
+def test_an_update_of_a_program_of_cove_brings_only_what_cove_has(tmp_path: Path) -> None:
+    """REL-12: its own files and the shared ones; a change of Reef alone brings nothing."""
+    old = copied(tmp_path / "old")
+    project = prune.copy_files(old, tmp_path / "project")
+    prune.choose_variant(project, "cove")
+    only = prune.Selection(template_only=True)
+    prune.prune_repository(project, only, relock=False, regenerate_docs=False)
+    git = partial(
+        subprocess.run, cwd=project, check=True, capture_output=True, text=True, timeout=60
+    )
+    identity = ["git", "-c", "user.name=t", "-c", "user.email=t@localhost"]
+    git([*identity, "init", "-q"])
+    git([*identity, "add", "-A", "-f"])
+    git([*identity, "commit", "-qm", "project"])
+    engine, sizes = "src/app/platform/database_engine.py", "src/app/platform/sizes.py"
+    marker = "aquarium" + ":variant"
+    news = {
+        "reef": {
+            f"variants/reef/{engine}": "REEF = 1\n",
+            sizes: f"REEF = 1  # {marker} reef\n",
+        },
+        "both": {f"variants/cove/{engine}": "COVE = 1\n", sizes: "SHARED = 1\n"},
+    }
+    new = prune.copy_files(old, tmp_path / "new")
+    changed = {}
+    for name, files in news.items():
+        for file, line in files.items():
+            text = (new / file).read_text(encoding="utf-8")
+            (new / file).write_text(f"{text}\n\n{line}", encoding="utf-8")
+        update_standards.lay_out_code(project, old, new, tmp_path / name)
+        git([*identity, "fetch", "-q", str(tmp_path / name)])
+        git([*identity, "cherry-pick", "--no-commit", "FETCH_HEAD"])
+        changed[name] = set(git([*identity, "diff", "--name-only", "HEAD"]).stdout.split())
+    assert changed == {"reef": set(), "both": {engine, sizes}}
+    assert "COVE = 1" in (project / engine).read_text(encoding="utf-8")
+    assert "REEF" not in (project / sizes).read_text(encoding="utf-8")
 
 
 def test_a_program_of_cove_becomes_one_of_reef(tmp_path: Path) -> None:

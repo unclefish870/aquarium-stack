@@ -74,26 +74,43 @@ _FULL_PARTS = ("checks", "tests", "browser", "image")
 # same; only the mutation suite runs on one. GitHub runs 20 jobs at once, and one that waits for a
 # free runner comes on top of the longest. So neither has more; a job runs its parts one after the
 # other.
-_RELEASE_JOBS = ("image", "checks unit integration", "heavy serial", "pruned")
-# ... with the whole mutation suite in shards, on x86-64 only.
+_RELEASE_JOBS = ("image heavy serial", "checks unit integration", "pruned")
+# ... with the whole mutation suite in shards, on x86-64 only: the code it mutates is the same in
+# every variant, so it runs once, in the template's own folder.
 _MUTATION_SHARDS = [
-    *(f"python-{k}/6" for k in range(1, 7)),
+    *(f"python-{k}/4" for k in range(1, 5)),
     *(f"frontend-{k}/6" for k in range(1, 7)),
 ]
+# The parts of the short check of a pull request to the template: the fast gates without their
+# tests, and two slices of the unit, contract and structural tests, those of the template too.
+_SHORT_PARTS = ("static", "unit-1/2", "unit-2/2")
 # The parts of `check` after a merge to the template: everything, so also what a branch left out as
 # its change could not reach it (QUA-14).
 _MERGE_PARTS = (
-    "image-run",
-    "image-serve",
-    "image-gateways",
-    "static audits unit-1/1",
-    "int-1/1",
+    "image-run image-serve",
+    "image-gateways static audits unit-1/1",
+    "int-1/1 heavy-1/1",
     "serial",
-    "heavy-1/1",
     "pruned-1/3",
     "pruned-2/3",
     "pruned-3/3",
 )
+# The template in its own folder is the variant FOLDER_VARIANT (docs/development.md). A job of
+# another variant settles its checkout on it first (scripts/maintain/in_variant.py) and then runs
+# what a program has, everything but the tests of the template itself. The audits read the packages
+# and the history, of which another variant has a part at most.
+FOLDER_VARIANT = "reef"  # as FIRST_VARIANT in scripts/prune.py
+_VARIANT_MERGE_PARTS = (
+    "image-run image-serve",
+    "image-gateways static unit-1/1 serial",
+    "int-1/1 heavy-1/1",
+)
+_VARIANT_RELEASE_JOBS = ("image heavy serial", "checks unit integration")
+# What the folder still runs after a merge that changed only other variants: the tests of the
+# template read their files too.
+_TEMPLATE_PARTS = ("static audits unit-1/1",)
+# GitHub names at most so many files of a comparison.
+_COMPARED_FILES = 300
 # The test packages of a project (QUA-14, config/build/gates.toml).
 _PACKAGES = ("light", "standard", "heavy", "complete")
 # The preinstalled tools of GitHub's runners that no job uses: removed when the disk is short.
@@ -198,26 +215,73 @@ def _profile() -> str:
     return "private" if _env("IS_PRIVATE") == "true" else "public"
 
 
-def _check_parts(
-    *, short_check: bool, merge: bool, profile: str, is_template: bool
-) -> tuple[str, ...]:
-    """The parts of `check` side by side (REL-06).
+def _check_parts(profile: str) -> tuple[str, ...]:
+    """The parts of `check` side by side in a project (REL-06).
 
     The public profile runs parts of about the same time; the private profile keeps one job, as
-    every job costs its own minutes for setting up (REL-10). Only the template has the tests of
-    the pruned program (`tests/template/`), which the setup step removes. A pull request to the
-    template runs the short check on both architectures: the fast gates without their tests and
-    two slices of the unit tests; after a merge it runs `_MERGE_PARTS` (MAINTAINING.md).
+    every job costs its own minutes for setting up (REL-10).
     """
-    if short_check:
-        return ("static", "unit-1/2", "unit-2/2")
-    if merge:
-        return _MERGE_PARTS
-    if profile == "private":
-        return ("whole",)
-    if is_template:
-        return ("unit", "integration", "pruned", "image")
-    return ("unit", "integration", "image")
+    return ("whole",) if profile == "private" else ("unit", "integration", "image")
+
+
+def _changed_paths(repo: str) -> list[str] | None:
+    """The files the pull request or the push changed; None when GitHub does not name them all."""
+    base = _env("PR_BASE_SHA") or _env("PUSH_BEFORE")
+    head = _env("PR_HEAD_SHA") or _env("GITHUB_SHA")
+    if not (_known(base) and _known(head)):
+        return None
+    try:
+        files = _gh(f"repos/{repo}/compare/{base}...{head}").get("files", [])
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        return None
+    if not files or len(files) >= _COMPARED_FILES:
+        return None
+    names = [file.get(key) for file in files for key in ("filename", "previous_filename")]
+    return [name for name in names if name]
+
+
+def affected_variants(names: list[str], changed: list[str] | None) -> list[str]:
+    """The variants whose program a change reaches: all of them, unless it is known better.
+
+    A file below `variants/<name>/` belongs to that variant alone. What lies directly in `variants/`
+    is in no program, and the tests of the template, which read it, always run.
+    """
+    if changed is None:
+        return names
+    owners = [re.match(r"variants/(?:([^/]+)/)?", path) for path in changed]
+    shared = None in owners
+    own = {found[1] for found in owners if found}
+    return names if shared else [name for name in names if name in own]
+
+
+def _jobs_by_variant(mode: str, *, merge: bool, changed: list[str] | None) -> dict[str, list[str]]:
+    """The jobs of the template on one architecture, by the variant they settle on.
+
+    The folder's own variant has no name here: its jobs settle nothing.
+    """
+    names = sorted(path.name for path in Path("variants").glob("*/"))
+    others = [name for name in names if name != FOLDER_VARIANT]
+    if mode != "check":
+        return {"": [*_RELEASE_JOBS], **{name: [*_VARIANT_RELEASE_JOBS] for name in others}}
+    affected = affected_variants(names, changed)
+    if not merge:
+        # The tests of the template are among these parts, so the folder always runs them.
+        return {name: [*_SHORT_PARTS] for name in ["", *others] if not name or name in affected}
+    folder = _MERGE_PARTS if FOLDER_VARIANT in affected or not names else _TEMPLATE_PARTS
+    return {
+        "": [*folder],
+        **{name: [*_VARIANT_MERGE_PARTS] for name in others if name in affected},
+    }
+
+
+def _matrix(runners: list[dict[str, str]], jobs: dict[str, list[str]]) -> list[dict[str, str]]:
+    """One job per architecture, variant and part; a job of the folder itself names no variant."""
+    return [
+        {**runner, "part": part, **({"variant": variant} if variant else {})}
+        for runner in runners
+        for variant, parts in jobs.items()
+        for part in parts
+    ]
 
 
 def _lock_hash() -> str:
@@ -277,18 +341,16 @@ def plan() -> int:
         pr_chosen = [r for r in chosen if r["arch"] == "x86_64"] or chosen[:1]
     else:
         pr_chosen = chosen
-    merge = is_template and is_main_push
-    parts = _check_parts(
-        short_check=short_check,
-        merge=merge,
-        profile=profile,
-        is_template=is_template,
-    )
-    check_matrix = [{**entry, "part": part} for entry in pr_chosen for part in parts]
-
+    if is_template:
+        # A run by hand checks every variant, and so does a release.
+        known = mode == "check" and event_name in {"pull_request", "push"}
+        changed = _changed_paths(repo) if known else None
+        jobs = _jobs_by_variant(mode, merge=is_main_push, changed=changed)
+        check_matrix = full_matrix = _matrix(pr_chosen, jobs)
+    else:
+        check_matrix = _matrix(pr_chosen, {"": [*_check_parts(profile)]})
+        full_matrix = _matrix(pr_chosen, {"": [*_FULL_PARTS]})
     one_arch = next((r for r in pr_chosen if r["arch"] == "x86_64"), pr_chosen[0])
-    full_parts = _RELEASE_JOBS if is_template else _FULL_PARTS
-    full_matrix = [{**entry, "part": part} for entry in pr_chosen for part in full_parts]
     # A project mutates only the changed files, and only when its package has it (QUA-11); the
     # whole suite in shards runs only for the template itself, in its release pull request and by
     # hand, never after a merge.

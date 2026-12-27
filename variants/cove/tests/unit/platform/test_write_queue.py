@@ -95,7 +95,7 @@ def _writes(path: Path, counts: Path, name: str, until: float) -> None:
     (counts / name).write_text(str(done))
 
 
-def test_no_process_has_its_turn_twice_while_another_waits(tmp_path: Path) -> None:
+def test_the_processes_share_the_turns_evenly(tmp_path: Path) -> None:
     """Without the gate, the one that just wrote takes the turn again before the others wake."""
     until = time.monotonic() + 1.0
     processes = [

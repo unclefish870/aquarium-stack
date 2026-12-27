@@ -5,6 +5,9 @@ Granians. Many callers at once fill the steward's queue: the watcher's regulator
 worker, `serve` starts it. Once the load is low for a minute, the regulator drains the oldest
 worker: the steward sends it nothing new, `serve` ends it once nothing is open at it. A light load
 runs on meanwhile, and every one of its requests gets an answer of the program.
+
+In a variant with exactly one web worker the regulator only ever renews it: the old one ends before
+the new one starts, and the steward holds the requests of a load that goes on meanwhile.
 """
 
 import json
@@ -16,6 +19,7 @@ import threading
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,6 +28,7 @@ import pytest
 from app.bootstrap import paths_from
 from app.kernel.paths import PATHS_VARIABLE, AppPaths
 from app.platform.serve_state import ServeState, read_state, state_path
+from app.platform.variant import MOST_WORKERS
 from app.platform.watcher_state import read_watcher_state, state_file
 from conftest import ROOT
 from load_test import Browser
@@ -39,10 +44,19 @@ DOWN_SECONDS = 150.0
 pytestmark = [
     pytest.mark.serial,  # under load, with times that count
     pytest.mark.deep,  # a stress test of Aquarium Core: only with the package complete (QUA-14)
-    pytest.mark.skipif(
-        (os.process_cpu_count() or 1) < 4, reason="a third worker needs a third core, and load"
-    ),
 ]
+# Read by every Python of `serve` as it starts, before the program's own modules: the only web
+# worker is over its limit from the start, and its renewal waits for no quiet moment longer than
+# this.
+RENEW_SOON = """
+from app.platform import variant
+variant.RENEW_BYTES = 1
+from app.platform import regulator
+regulator.QUIET_MOST_SECONDS = 2.0
+"""
+RENEWAL_SECONDS = 90.0
+# The longest a request may wait at the steward for the new web worker.
+HELD_SECONDS = 30.0
 
 
 @dataclass(frozen=True)
@@ -62,15 +76,15 @@ class Serving:
         return (self.config / "web" / "setup_code").read_text(encoding="ascii").strip()
 
 
-@pytest.fixture(scope="module")
-def serving(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Serving]:
-    root = tmp_path_factory.mktemp("capacity")
+@contextmanager
+def _serve(root: Path, **extra: str) -> Iterator[Serving]:
+    """`serve` on volumes below `root`, with more variables in its environment."""
     folders = {name: root / name for name in ("config", "backups", "secrets", "data")}
     for folder in folders.values():
         folder.mkdir()
     port = free_port()
     paths = {"program": str(ROOT), **{name: str(path) for name, path in folders.items()}}
-    environ = {**os.environ, PATHS_VARIABLE: json.dumps(paths)}
+    environ = {**os.environ, PATHS_VARIABLE: json.dumps(paths), **extra}
     command = [sys.executable, str(ROOT / "tests" / "support" / "serving.py"), str(port)]
     command.append(str(free_port()))  # aquarium:block external-access
     process = subprocess.Popen(command, env=environ)  # noqa: S603 - the test's own script
@@ -106,13 +120,16 @@ class Load:
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self.statuses: dict[int, int] = {}
+        self.longest = 0.0
         self._pool = ThreadPoolExecutor(callers)
         self._calls = [self._pool.submit(self._call) for _ in range(callers)]
 
     def _call(self) -> None:
         while not self._stop.is_set():
+            started = time.monotonic()
             status = self._browser.request("GET", "/api/v1/status").status
             with self._lock:
+                self.longest = max(self.longest, time.monotonic() - started)
                 self.statuses[status] = self.statuses.get(status, 0) + 1
             self._stop.wait(self._pause)
 
@@ -131,6 +148,16 @@ def _until(seconds: float, done: object) -> None:
         time.sleep(0.5)
 
 
+@pytest.fixture
+def serving(tmp_path: Path) -> Iterator[Serving]:
+    with _serve(tmp_path) as running:
+        yield running
+
+
+@pytest.mark.skipif(MOST_WORKERS == 1, reason="this variant has exactly one web worker")
+@pytest.mark.skipif(
+    (os.process_cpu_count() or 1) < 4, reason="a third worker needs a third core, and load"
+)
 def test_load_adds_a_web_worker_and_a_low_load_drains_one_without_losing_a_request(
     serving: Serving,
 ) -> None:
@@ -165,3 +192,40 @@ def test_load_adds_a_web_worker_and_a_low_load_drains_one_without_losing_a_reque
     assert watcher is not None
     assert watcher.capacity.steps.get("down", 0) >= 1
     assert after.workers >= 2  # never below two
+
+
+@pytest.mark.skipif(MOST_WORKERS != 1, reason="this variant has several web workers")
+def test_the_only_web_worker_is_renewed_under_load_without_losing_a_request(tmp_path: Path) -> None:
+    patches = tmp_path / "patches"
+    patches.mkdir()
+    (patches / "sitecustomize.py").write_text(RENEW_SOON, encoding="utf-8")
+    root = tmp_path / "volumes"
+    root.mkdir()
+    path = f"{patches}:{ROOT / 'src'}:{os.environ.get('PYTHONPATH', '')}"
+    with _serve(root, PYTHONPATH=path) as serving:
+        admin = Browser(serving.base)
+        admin.set_up(serving.code())
+        first = {name: pid for name, pid in serving.state().pids.items() if name.startswith("web-")}
+        assert len(first) == 1
+        load = Load(admin, 8)
+        most = 0
+
+        def renewed() -> bool:
+            nonlocal most
+            state = serving.state()
+            web = {name: pid for name, pid in state.pids.items() if name.startswith("web-")}
+            most = max(most, len(web))
+            return bool(web) and not set(web.values()) & set(first.values())
+
+        try:
+            deadline = time.monotonic() + RENEWAL_SECONDS
+            while not renewed():
+                assert time.monotonic() < deadline, "the web worker was not renewed"
+                time.sleep(0.02)
+            time.sleep(3)  # the load goes on with the new one
+        finally:
+            statuses = load.stop()
+        assert set(statuses) == {200}, statuses
+        assert most == 1  # never two, not even for a moment
+        assert load.longest < HELD_SECONDS
+        assert admin.request("GET", "/api/v1/session").status == 200  # the sessions stay

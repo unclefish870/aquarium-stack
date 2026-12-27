@@ -60,7 +60,11 @@ GROWING = frozenset({"core.django_session", "core.activity"})
 ZOMBIE = -1  # the threads of a process that ended and was not waited for
 # A database or a shard of a cache: each thread opens its own connection the first time it needs
 # one, at most two to a database (DAT-14), so their count grows to a bound and stays there.
-DATABASE = re.compile(r"\.(sqlite|db)(-wal|-shm|-journal)?$")
+# So it is with the files of the documents and the lock each connection holds.
+DATABASE = re.compile(
+    r"\.(sqlite|db)(-wal|-shm|-journal)?$"
+    r"|\.dbm(-wal|-shm|-journal)?$|/db-[0-9a-f]+-users$"  # aquarium:variant cove
+)
 # aquarium:begin variant reef
 # A segment of multiwriter's log; how many there are follows the load. A folded one is deleted, and
 # every process lets go of it within about a second (docs/build.md, "Self-provided packages"): one

@@ -451,6 +451,8 @@ def test_each_web_worker_is_a_granian_of_its_own_on_its_socket_with_dynamic_thre
     assert pairs["--blocking-threads"] == pairs["--backpressure"] == str(THREADS)
     assert "--factory" in command
     assert "--respawn-failed-workers" in command
+    # Granian starts the new worker beside the old one: never where only one may run.
+    assert ("--workers-max-rss" in pairs) == (MOST_WORKERS != 1)
     # Two seconds once Granian asked it to end: its steward sends whatever it ran again.
     assert pairs["--workers-kill-timeout"] == "2"
     assert pairs["--log-config"] == str(granian_log.CONFIG)

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from blocks import ROOT
+from blocks import ROOT, copied
 from maintain import variant_parts
 
 # reads the texts of the repository, or starts a program that may (QUA-14)
@@ -101,6 +101,32 @@ def test_a_change_in_every_variant_needs_no_reason(family: Path) -> None:
     assert variant_parts.main(["check"], family) == 1  # somebody has still looked at both
     assert variant_parts.main(["confirm", "store"], family) == 0
     assert variant_parts.main(["check"], family) == 0
+
+
+@pytest.mark.parametrize(("changed", "other"), [("cove", "reef"), ("reef", "cove")])
+@pytest.mark.parametrize("part", ["database access", "Dockerfile"])
+def test_a_change_of_one_real_variant_waits_for_the_other(
+    tmp_path: Path, part: str, changed: str, other: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The lock holds for the files as they are: those of a variant, and marked lines."""
+    root = copied(tmp_path)
+
+    def change(variant: str) -> None:
+        if part == "Dockerfile":
+            path, line = root / part, f"# new  {_MARK}variant {variant}\n"
+        else:
+            path = root / "variants" / variant / "src/app/platform/database_engine.py"
+            line = f"NEW = {variant!r}\n"
+        path.write_text(path.read_text(encoding="utf-8") + line, encoding="utf-8")
+
+    change(changed)
+    assert variant_parts.main(["check"], root) == 1
+    assert f"{part}: changed in {changed}, unchanged in {other}." in capsys.readouterr().err
+    with pytest.raises(ValueError, match=f"{other} did not change; say why with --why"):
+        variant_parts.confirm(root, part, "")
+    change(other)
+    variant_parts.confirm(root, part, "")
+    assert variant_parts.main(["check"], root) == 0
 
 
 def test_a_file_every_variant_has_alike_belongs_to_what_is_shared(

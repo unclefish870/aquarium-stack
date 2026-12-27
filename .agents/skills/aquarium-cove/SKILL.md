@@ -37,8 +37,9 @@ Three things matter most:
   statements. Nothing in a transaction waits for the network, a file or a lock of its own.
 - **Many rows in batches,** each a short transaction of its own (about two seconds of work at most, DAT-11), so that
   the web gets its turn between them.
-- **A request that would take more than a moment is `queued`** (DAT-10). Four long requests would hold every place for
-  short ones; a job runs in a process of its own.
+- **A request that would take more than a moment is `queued`** (DAT-10). One that changes data is a transaction from its
+  start to its answer: nobody else writes meanwhile. And four long requests would hold every place for short ones; a job
+  runs in a process of its own.
 - **State still belongs in the database** (ARC-01). That only one web worker runs is no reason for a dictionary in a
   module: the worker is renewed every day, and jobs and the command line are other processes.
 - **Never open the file of a database or of documents yourself,** also not to copy, hash or look at it: closing it drops

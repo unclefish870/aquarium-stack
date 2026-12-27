@@ -480,7 +480,9 @@ writes stands in one queue with all the others.
 - **A turn ends with its process:** it is a lock of the kernel on a file in `/dev/shm/aquarium`, so nobody waits for a
   writer that is gone, also after `kill -9`.
 - **Keep the turn short.** While one transaction writes, every other writer of the container waits. Read, compute, open
-  files and ask services before it; many rows go in batches, each a transaction of its own.
+  files and ask services before it; many rows go in batches, each a transaction of its own. A request that changes data
+  is one transaction from its start to its answer (CTR-15) and has the turn that long: what waits for a service, a tool
+  or a long computation is a job (DAT-10), never part of the request.
 - **No older SQLite:** below 3.51.3 the program refuses to start (`sqlite_too_old`), since a log begun anew could make
   one connection overwrite pages of another.
 - **No other code opens the file of a database,** not even to read its first bytes: closing it would drop the locks

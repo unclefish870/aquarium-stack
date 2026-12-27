@@ -11,8 +11,8 @@
   },
   ".agents/skills/aquarium-data/references/rules-persistence.md": {
     "reef": "e2350ba8371e76a969da407bf4f96a45270d5ea9a811b443eeab1e061245218e",
-    "cove": "8d7e7a88a8c80ef8b3a7f6d24f8ac1a46398929210fb3acc1bfa9669f9195176",
-    "why": "changed in every variant"
+    "cove": "4d9746910db22ab89152246317355a82abd9eb69d6e3f25a79ace4121c98022e",
+    "why": "the write queue, which only Cove has"
   },
   ".agents/skills/aquarium-main/SKILL.md": {
     "cove": "2aae86efe52887470c3a22d59a54ea97be7944ae3c59672b84ee05cbe6fda4c2",
@@ -70,9 +70,9 @@
     "why": "changed in every variant"
   },
   "database access": {
-    "cove": "d294fa69df771a12a83d7ef39400e18ff86da4f23ce26b4100ecb87c3a869cc5",
+    "cove": "0b97b44dfc44b3144a8a4b7488b7092cfaebc35a1d99d1d78e41931bf73ba5c3",
     "reef": "22e04fb57a723b34e6212ed2f6dea6160ddefbfdbcdc7043e31b937acce9f355",
-    "why": "changed in every variant"
+    "why": "tests of the write queue, which only Cove has"
   },
   "docs/architecture.md": {
     "reef": "a8f06c0653042ca9202df8e4a2920813a28b6dee02e3fe8f7ba69b33d1b94001",
@@ -96,17 +96,17 @@
   },
   "docs/faq.md": {
     "reef": "d780f52418bf721016cf25a663083251c1f0212f4f234629804d112f704c7fb9",
-    "cove": "4341b9823158f102190fcf3a5dbc24b15c292dbbe5e424879cb3de306c4d02c9",
-    "why": "changed in every variant"
+    "cove": "68142aff5e6f1ba8ff669b1721c8e4efba5d849da408250241b9d2db13a24f38",
+    "why": "the write queue, which only Cove has"
   },
   "docs/operations.md": {
     "reef": "c8687d90c23836c3520f03a0997a834f1d31864b1812b22c2c7853d000aa0dac",
-    "cove": "fceeb3864cc2ef3d89a76a63b7e1ab99949f2cf634efdd65a95ec0f394acf7cf",
-    "why": "changed in every variant"
+    "cove": "1a3a1ae945f1b085db4d36c1af99d4fd16a7e03acc63463fcb10726624cb3c39",
+    "why": "the renewal of the only web worker"
   },
   "docs/security.md": {
-    "reef": "cad3288509608e13c3a195bfdddcba25dec5004a862cd72daeb0c2e6e1949d5c",
-    "cove": "5a40f0c8d06af5518d145f60908f7e5608b50cfd77c6b01b950bc4e3eddee6fb",
+    "reef": "46766ecd03952cdbaca706c4d0ef91f990da4cdf3e38c20cbce3f25e204c6fa5",
+    "cove": "c167b836ae513f0ff8b932c23552cfb2ed1e58a5d79fcc24d499b2414fc7562c",
     "why": "changed in every variant"
   },
   "docs/troubleshooting.md": {
@@ -115,14 +115,14 @@
     "why": "changed in every variant"
   },
   "documents": {
-    "cove": "cfa47fe6a206c36efd6507e9c16202c3dfaf0575b869930959e3e1da0b49d163",
+    "cove": "534f15d86e4f519ce651d847012934164139e14049f79efe62319e1308a36354",
     "reef": "3cf266004b12598781f3db820f3fae3127eed540c2600e72bb0f580e02292800",
-    "why": "changed in every variant"
+    "why": "how Cove's SQLite files are opened, told from damaged ones and removed; Reef's store is one JSON text"
   },
   "processes and capacity": {
-    "cove": "78ba80a876fee6d76069fd5cbe0a9239215c4915310732a9806e86dde692bb59",
+    "cove": "71a3dede96aadc8281054be17e5547553fe91a04a712046a8b2d3209287e11fa",
     "reef": "6f1a7668f76289a3e5565f9513b84ada215321fd97fcc4ea23f9d3f54a72861d",
-    "why": "changed in every variant"
+    "why": "the limit of the only web worker, which Reef does not have"
   },
   "scripts/chat_package.py": {
     "cove": "aaf441029bd2efdc782334b17341dc5c8ec840d8df5732f3e7e8b912b658e153",
@@ -131,7 +131,12 @@
   },
   "scripts/data_map.py": {
     "reef": "69b656fa373e389fd165ff2013c2dbf2b9e61d5a0a76918a7bb5dc134e816b79",
-    "cove": "70e52d0b9e5c00fb54814eca60365b8807038edf5f1220abe28fe36f193a02ec",
+    "cove": "87d15bddf2f524ccc819e2492a9667037947efc23cc2dbb7a99fbac6e47818b9",
+    "why": "Cove names its document files as files of SQLite, Reef has none"
+  },
+  "tests/integration/test_steady_program.py": {
+    "reef": "49d447c31e44d5a8ae873978cb886bedae0cd2f12b69ac44d412c0fae8da1763",
+    "cove": "3c275bfb23ee1e36fbd957e2378fa5bbb9638a28546e65c98fec2436dba8934a",
     "why": "changed in every variant"
   },
   "tests/structure/test_transactions.py": {
@@ -145,8 +150,8 @@
     "why": "changed in every variant"
   },
   "the variant's skill": {
-    "cove": "1315842d24e6337d2b8194c77ad8768e7e7dafbb64de26edc3503269f27a9e8e",
+    "cove": "4d1d125cc8b8607acc2e74307898c00ea3e8da49abe95f96344e23dc6f44b924",
     "reef": "dccdf7c9614cb15943436c8c0b298a46206e4237cd35c7295862a45174a94461",
-    "why": "changed in every variant"
+    "why": "the turn of a request that writes, which only Cove has"
   }
 }

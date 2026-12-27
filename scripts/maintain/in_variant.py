@@ -30,6 +30,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -80,7 +81,9 @@ def host_environment(variant: str) -> dict[str, str]:
 
 
 def prepare_on_host(root: Path, template: Path, variant: str) -> None:
-    """Gives the copy the template's toolchain and dev image, and a commit the gates compare with.
+    """Gives the copy the template's toolchain and dev image, and settles it as the CI does.
+
+    The dev container settles it, since only it has the formatters `scripts/prune.py` calls.
 
     `scripts/update_toolchain fetch` only ever adds to the toolchain, so the copy may share it. Only
     the packages the lock files name by their path are there twice, as the dev container needs them.
@@ -191,10 +194,12 @@ def main(argv: Sequence[str] | None = None, template: Path = ROOT) -> int:
         commands = commands_of(given[border:])
     except ValueError as error:
         parser.error(str(error))
-    with prune.as_variant(template, variant) as root:
-        if on_host():
+    if on_host():
+        with tempfile.TemporaryDirectory(prefix="aquarium-variant-") as temp:
+            root = prune.copy_files(template, Path(temp) / "template")
             prepare_on_host(root, template, variant)
             return run(root, commands, host_environment(variant))
+    with prune.as_variant(template, variant) as root:
         prepare(root, template)
         if options.locked:
             follow(root)

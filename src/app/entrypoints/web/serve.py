@@ -543,6 +543,18 @@ def web_child(paths: AppPaths, number: int) -> Child:
     )
 
 
+def _max_rss() -> list[str]:
+    """Granian's own limit for the memory of a web worker, the last net behind the regulator's.
+
+    Granian starts the new worker beside the old one, on the same socket. Where only one may ever
+    run it gets no limit, and the regulator renews the worker at that size at once
+    (platform/regulator.py).
+    """
+    if variant.MOST_WORKERS == 1:
+        return []
+    return ["--workers-max-rss", str(variant.WORKER_MAX_RSS_MB)]
+
+
 def granian_command(socket: Path) -> list[str]:
     """Granian with Django: one worker on its socket, dynamic threads, no version in any header.
 
@@ -564,7 +576,7 @@ def granian_command(socket: Path) -> list[str]:
         "--blocking-threads-idle-timeout", str(capacity.THREADS_IDLE_SECONDS),
         "--backpressure", str(variant.THREADS),
         "--respawn-failed-workers",
-        "--workers-max-rss", str(variant.WORKER_MAX_RSS_MB),
+        *_max_rss(),
         "--workers-kill-timeout", str(WORKER_KILL_SECONDS),
         "--no-ws",
         "--no-access-log",

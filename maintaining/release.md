@@ -89,7 +89,8 @@ form; nobody writes or changes one by hand. `check`, `notes` and `publish` refus
 
 ## The CI of the template
 
-The template runs the same `ci.yml` as a project (REL-06), and the plan job knows the template by
+The template runs the same `ci.yml` as a project (REL-06), for each variant in jobs of its own, whose checkout is
+settled on it first ([docs/development.md](../docs/development.md#variants)). The plan job knows the template by
 `.github/workflows/standards-release.yml`, which the setup step removes. What each of its three stages tests and how
 long it may take is in [MAINTAINING.md](../MAINTAINING.md#the-three-stages-of-the-ci), how a project's CI differs in
 [docs/development.md](../docs/development.md#the-gates). Each stage runs in parts side by side; GitHub runs 20 jobs at
@@ -97,9 +98,9 @@ once on a free account, so no stage has more than 20:
 
 | Stage | Parts |
 | --- | --- |
-| pull request, also that of a candidate `release-X.Y.Z-rc.N`; test package `light` | on both architectures three each: `static`, the fast gates without their tests, with Vitest; `unit-1/2` and `unit-2/2`, the unit, contract and structural tests, every second test by name (`pytest --slice K/N`) |
-| push to `main`, after a merge; test package `complete`, with the stress tests (`deep`) | on both architectures the same ten jobs: `image-run`; `image-serve`; `image-gateways`; `static`, `audits`, the audits of the packages and licenses and the history, and all of `unit`; `int-1/1`, the integration tests; `serial`, the tests that need the machine for themselves; `heavy-1/1`, the browser tests and the tests with a program of their own; `pruned-1/3` to `pruned-3/3`, the program without its parts |
-| pull request of a release branch `release-X.Y.Z` of the repository itself, and `full` started by hand; test package `complete` | `full` in the same four jobs on both architectures (`image`, `checks unit integration`, `heavy serial` and `pruned`), and `scripts/gates mutation --all` on x86-64 in 12 parallel shards, checked against the combined 80% |
+| pull request, also that of a candidate `release-X.Y.Z-rc.N`; test package `light` | on both architectures and in every variant the change reaches, three each: `static`, the fast gates without their tests, with Vitest; `unit-1/2` and `unit-2/2`, the unit, contract and structural tests, every second test by name (`pytest --slice K/N`) |
+| push to `main`, after a merge; test package `complete`, with the stress tests (`deep`) | on both architectures the same ten jobs. Seven in the folder itself, which is Reef: `image-run image-serve`; `image-gateways static audits unit-1/1`, with the audits of the packages and licenses and the history, and all of `unit`; `int-1/1 heavy-1/1`, the integration tests, the browser tests and the tests with a program of their own; `serial`, the tests that need the machine for themselves; `pruned-1/3` to `pruned-3/3`, the program without its parts. Three in Cove, with the same parts but the audits and `pruned`. After a change to Cove's own files alone, Reef runs only `static audits unit-1/1`, which holds the tests of the template; after one to Reef's alone, Cove runs nothing |
+| pull request of a release branch `release-X.Y.Z` of the repository itself, and `full` started by hand; test package `complete` | `full` in both variants on both architectures (`image heavy serial` and `checks unit integration`, in Reef `pruned` too), and `scripts/gates mutation --all` on x86-64 in 10 parallel shards, checked against the combined 80%; the code it mutates is the same in every variant, so it runs once |
 
 Other pushes run nothing; the summary of such a push is named `CI status (not run)`, so it never counts as the required
 `CI status`, and a push has a concurrency group of its own, so it never cancels the run of its pull request; only a
