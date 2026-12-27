@@ -13,6 +13,7 @@ from app.kernel.errors import ChangedMeanwhileError
 from app.platform import document_writer as scribe_module
 from app.platform import locks
 from app.platform.config_files import ConfigFiles
+from app.platform.document_format import DocumentsError, encode
 from app.platform.document_record import Changeset, Delete, Put, from_wire, transaction
 from app.platform.document_writer import (
     APPLIED_SECONDS,
@@ -32,7 +33,7 @@ from app.platform.document_writer import (
     writer_of,
     writers_lock,
 )
-from app.platform.documents import Documents, DocumentsError, encode, group_file
+from app.platform.documents import Documents, group_file
 
 
 @pytest.fixture

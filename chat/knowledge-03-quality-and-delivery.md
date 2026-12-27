@@ -14,6 +14,8 @@
 - `aquarium-documentation`: documentation as part of every step (`SKILL.md`, `rules-documentation.md`, `guide-decisions.md`, `guide-documents.md`, `guide-writing.md`)
 - `aquarium-release`: how versions are released and how newer Aquarium versions come in (`SKILL.md`, `rules-release.md`, `guide-changelog.md`, `guide-compatibility.md`, `guide-publishing.md`, `guide-standards.md`, `guide-versions.md`)
 - `aquarium-external-access`: letting other programs and AI agents reach the program from outside; only with the block `external-access`, gone with it (`SKILL.md`, `rules-mcp.md`, `guide-accesses.md`, `guide-commands.md`, `guide-mcp.md`) <!-- aquarium:block external-access -->
+- `aquarium-cove`: what makes the program Aquarium Cove, what that asks of new code, and when it has outgrown it (`SKILL.md`) <!-- aquarium:variant cove -->
+- `aquarium-reef`: what makes the program Aquarium Reef, and what that asks of new code (`SKILL.md`) <!-- aquarium:variant reef -->
 
 ---
 
@@ -516,7 +518,7 @@ new path. Markdown, the registers that nearly every step changes and the files g
 do not count: `docs/*.md`, `AGENTS.md`, `src/app/catalog/commands.py`, `config/frontend/i18n/*.json`,
 `config/build/gates.toml`, `config/build/doc_headings.toml`, `docs/openapi.json`, `frontend/src/api/generated.ts`,
 `THIRD_PARTY_NOTICES.md`; the fast gate and the license audit check them against the code and the locks.
-The component directory `reference/seed/reference.tinydb` is one of them. <!-- aquarium:variant reef -->
+The component directory `reference/seed/reference.json` is one of them.
 Some files count only by their part that is Aquarium Core's (`scripts/core_changed.py`):
 `uv.lock` and `frontend/package-lock.json` when anything of a package locked before changes (its version, source, files
 or dependencies) or it goes, never for a new package of the project or the project's own version;
@@ -5250,7 +5252,8 @@ the map of all skills are there. How a command, a job or a call to another servi
 
 | Process | What module code meets there |
 | --- | --- |
-| web worker (`web-1`, `web-2` …), Granian WSGI with Django, 32 threads, its own Unix socket | every request of the Vue app and the API; ten seconds before the answer begins |
+| web worker (`web-1`, `web-2` …), Granian WSGI with Django, 32 threads, its own Unix socket | every request of the Vue app and the API; ten seconds before the answer begins | <!-- aquarium:variant reef -->
+| the one web worker (`web-1`), Granian WSGI with Django, 16 threads, its own Unix socket | every request of the Vue app and the API; ten seconds before the answer begins | <!-- aquarium:variant cove -->
 | worker process | the clock loop and the job runner; jobs run in it or in job processes (DAT-10) |
 | job process | a queued command or task with items; its command's `time_limit`, no ten seconds |
 | command line (`docker compose exec app <program> …`) | a call announced to the command line's Steward; ten seconds, `long` commands 600 |
@@ -5269,7 +5272,7 @@ user reads it, in `docs/operations.md`.
 | Limit | Holds for | What to do |
 | --- | --- | --- |
 | **ten seconds** before the answer begins | every request of the web and the API, every plain command line call | longer work is `queued`; `long` gives only the command line 600 seconds, the web still ten |
-| **32 threads per worker, several workers and processes** | all module code | no module-level state that changes; state lives in the database or in Halo (`aquarium-data`); `ProgramThread` for a thread, never a bare one (`kernel/threads.py`) |
+| **many threads per web worker, several processes** | all module code | no module-level state that changes; state lives in the database or in Halo (`aquarium-data`); `ProgramThread` for a thread, never a bare one (`kernel/threads.py`) |
 | **8 MiB per request body** | uploads, imports | the program's chunked upload (UI-19); a larger body gets 413 |
 | **an answer may flow for days** | downloads, feeds | it must be resumable: `Range` + `If-Match` on a strong `ETag`, or `Last-Event-ID` (`tests/structure/test_streams.py`) |
 | **memory the Regulator budgets** | caches, lists, files read whole | every collection has a bound; data that grows with the input is streamed (DAT-08); caches only through Halo (DAT-18) |
@@ -5364,10 +5367,12 @@ The checklists for hot paths, memory, leaks, concurrency and outside calls, the 
 
 ## 8. Capacity, memory limits and the emergency mode
 
-The program measures cores, quota, memory and pressure every second and fits itself (CTR-16): web workers between two
-and one per core, jobs on the cores the web leaves, caches within budgets aimed at 75–80% of the limit, and only then
-the emergency mode (stage 1: jobs one at a time; 2: one web worker fewer per step; 3: no new jobs). What the user
-can set, and the agent may suggest:
+The program measures cores, quota, memory and pressure every second and fits itself (CTR-16): jobs on the cores the web
+leaves, caches within budgets aimed at 75–80% of the limit, and only then the emergency mode (stage 1: jobs one at a
+time; 2: one web worker fewer per step, where more than the least run; 3: no new jobs).
+Web workers run between two and one per core, by the load. <!-- aquarium:variant reef -->
+Exactly one web worker runs, whatever the load. <!-- aquarium:variant cove -->
+What the user can set, and the agent may suggest:
 
 | Wish | Answer |
 | --- | --- |
@@ -5454,7 +5459,8 @@ DAT-10, UI-02, UI-16, UI-19, UI-20 (in `aquarium-backend`); QUA-08 (in `aquarium
 | Sentry or another error service, sending logs out | logs stay local; the error ID connects the user's message to the record (LOG-05, LOG-11) |
 | `prometheus_client`, a counter per user or per path | custom counters with a few fixed label values (LOG-13) |
 | Granian's `--workers`, `--workers-lifetime`, `--access-log`, `--metrics`, TLS options | `serve` starts Granian with fixed options; the Regulator, the Watcher, `web_request` and `/metrics` do that work |
-| `gunicorn -w $((2*CPU+1))`, `WEB_CONCURRENCY` | the Regulator, between two and one worker per core |
+| `gunicorn -w $((2*CPU+1))`, `WEB_CONCURRENCY` | the Regulator, between two and one worker per core | <!-- aquarium:variant reef -->
+| `gunicorn -w $((2*CPU+1))`, `WEB_CONCURRENCY` | one web worker, fixed: it counts and caches for the whole program | <!-- aquarium:variant cove -->
 | a view that waits 30 seconds for a service, `time.sleep` in a request | a job; inside a request only a call the service answers within seconds, through `outgoing` |
 | `threading.Thread(...)`, a `ThreadPoolExecutor` of a module's own | a job with items; a platform thread is a `ProgramThread` |
 | a module-level dict as cache, `functools.lru_cache` over data | Halo (`aquarium-data`), whose budget the memory regulator controls |
@@ -5924,6 +5930,7 @@ first. The pressure of CPU, memory and I/O comes from the container's cgroup, el
 cgroup v1 (older NAS systems) it reads the v1 files (`memory.limit_in_bytes`, `cpu.cfs_quota_us`); only without them
 does it work with the machine's memory and cores.
 
+<!-- aquarium:begin variant reef -->
 **The web workers** run between two and one per usable core, each with 32 threads (UI-02); the program starts with
 two:
 
@@ -5943,6 +5950,21 @@ two:
   one drained once the new one answers, five minutes apart; the Watcher's 25 hours are the net behind it (CTR-15).
 - **The web first:** the jobs get the cores the web does not use now, and none beside those that run while the web
   wants more workers and the CPU is full.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+**The web worker** is exactly one, with 16 threads (UI-02). It keeps the caches, the sessions and the counts of the API
+calls for the whole program, so two never run at the same time:
+
+- **Renewal in a quiet moment:** a worker that ran a day, or whose memory grew beyond 512 MiB, ends first, and a new one
+  starts once it is gone. The regulator waits for that until no short request has been open for five seconds, half an
+  hour at most. The Steward holds the requests that come meanwhile, and the answers that flow continue on the new worker
+  (CTR-15); the Watcher's 25 hours are the net behind it.
+- **After a crash** the worker starts again at once, without the first pause of the other children, since no second one
+  answers meanwhile.
+- **More at once** than the four short requests the worker takes wait at the Steward, first come, first served. Work
+  that takes long is a job (DAT-10), so that it never holds one of the places.
+- **The jobs** get the cores the web does not use now.
+<!-- aquarium:end variant cove -->
 
 **Optional caps.** Two variables of the deployment, empty by default, lower a limit and change nothing else:
 `WEB_MAX_WORKERS` (`web.max_workers`) the most web workers, never below two, and `JOBS_MAX_PARALLEL`
@@ -5965,11 +5987,12 @@ limit, or 10% of the time tasks waited for memory, for a minute:
 | --- | --- |
 | normal | workers and jobs as above |
 | 1 | new jobs start only one at a time; running jobs go on |
-| 2 | one web worker fewer than run now, and one fewer with each further step, never fewer than two; the drained worker finishes its requests |
+| 2 | one web worker fewer than run now, and one fewer with each further step, never fewer than two; the drained worker finishes its requests | <!-- aquarium:variant reef -->
+| 2 | nothing: there is only one web worker | <!-- aquarium:variant cove -->
 | 3 | no new jobs start; a clear warning |
 
 It changes one stage at a time and at most once every ten minutes, and returns only after ten minutes of relief (below
-70%); while only two web workers run, stage 2 has none to take, and stage 1 steps down to 3 at once. It never stops
+70%); while only the fewest web workers run, stage 2 has none to take, and stage 1 steps down to 3 at once. It never stops
 running jobs itself; if memory still runs out, the kernel ends a process and `serve` or Granian starts it again
 (CTR-15), whose requests the Steward sends again. Every change is an event, a log entry, visible on the status page and
 in `/metrics`, and a notification when the event is among `notifications.events` (UI-16).
@@ -5977,13 +6000,27 @@ in `/metrics`, and a notification when the event is among `notifications.events`
 Thresholds and waiting times are constants in the code, backed by the load test and the measurements (QUA-14), never
 settings beyond the two caps.
 
-**Why.** Small NAS devices run many containers with little memory; large servers have cores to spare. A fixed number of
-workers is wrong for both, and for the same host at another hour. Measuring every second fits the program to what the
-machine gives now: caches give back memory first, workers come and go by the load, and only when nothing is left to
+**Why.** Small NAS devices run many containers with little memory; large servers have cores to spare. Measuring every
+second fits the program to what the machine gives now: caches give back memory first, and only when nothing is left to
 give does the program step down in a controlled way instead of being ended by the kernel at an arbitrary moment.
+<!-- aquarium:begin variant reef -->
+A fixed number of workers is wrong for both kinds of machine, and for the same one at another hour, so workers come and
+go by the load.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+A few users never fill one web worker, and a second one would cost its memory all day. What one process keeps for the
+whole program needs no store the processes share.
+<!-- aquarium:end variant cove -->
 
+<!-- aquarium:begin variant reef -->
 **Rejected alternatives.** "A fixed number of workers, or one measured at start": wrong for every host but one, and for
-the same host under another load. "Settings for the thresholds": values that are hard to choose and easy to get wrong;
+the same host under another load.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+**Rejected alternatives.** "A second web worker under load": the sessions and the counts would need a shared store, and
+the memory it saves is what this variant is for; a program that outgrows one worker moves to the larger variant.
+<!-- aquarium:end variant cove -->
+"Settings for the thresholds": values that are hard to choose and easy to get wrong;
 the measurements back the constants. "Only a warning": the program would still be ended by the kernel. "Hand open
 connections over with `net.ipv4.tcp_migrate_req`": the Steward holds the requests instead, and the setting stops the
 container from starting on kernels older than 5.14. "A cap that also raises the limit": a value above the machine only
@@ -6488,8 +6525,10 @@ its worker ends in the middle, the Steward continues it on another worker, which
 
 ## 5. Threads and processes
 
-A web worker has up to 32 threads, the Regulator runs between two and one worker per core, jobs run in their own
-processes, and the command line is a process of its own. Every one of them may run the same code at the same moment.
+A web worker has many threads, jobs run in their own processes, and the command line is a process of its own. Every one
+of them may run the same code at the same moment.
+Up to 32 threads run in a web worker, and the Regulator runs between two and one worker per core. <!-- aquarium:variant reef -->
+The one web worker runs up to 16 threads. <!-- aquarium:variant cove -->
 
 - **No module-level state that changes.** A dict, a list, a counter or a "last value" at module level is per process
   and per moment: another worker never sees it, a renewed worker loses it, two threads change it at once. State lives
@@ -6499,7 +6538,7 @@ processes, and the command line is a process of its own. Every one of them may r
   with the condition in its `WHERE` (`UPDATE … SET n = n + 1`), or a version (`versioned`, If-Match).
 - **A lock in memory protects one process only.** A `threading.Lock` is right for a structure of the process itself,
   never for data other processes write.
-- **Lazy setup at the first call** happens in 32 threads at once: build it at the start in the module's wiring (`src/app/wiring.py`), or guard it.
+- **Lazy setup at the first call** happens in many threads at once: build it at the start in the module's wiring (`src/app/wiring.py`), or guard it.
 - **Threads** in `src/` are `ProgramThread` (`kernel/threads.py`), so that their database connections are closed; a
   module starts none for its work, it uses a job with items, whose pool the program sizes.
 - **A process pool** of a job logs through a queue to its parent (`platform/parallel.py`, LOG-07); a module never
@@ -6535,7 +6574,7 @@ workers only to wait. A module gets this by calling out only through the gateway
 ## 8. Start and stop
 
 - **Start:** a short child migrates the databases and makes the one-time setup code; then the Watcher, the Stewards,
-  two web workers and the worker process start. While `serve` starts, `health` is unhealthy; Docker's start
+  the first web workers and the worker process start. While `serve` starts, `health` is unhealthy; Docker's start
   period covers it.
 - **Stop:** `docker stop` gives 60 seconds (`stop_grace_period`). The Stewards stop taking requests first, the workers
   finish theirs, running jobs get `jobs.shutdown_grace` (45 seconds) to end their item and save their state, then they
@@ -7042,7 +7081,8 @@ of the interface with a visible part a section in the workbench (UI-12).
 | Base image and runtime | `debian:13-slim` by digest, Python from python-build-standalone (CTR-02, CTR-03) | missing system parts as Debian packages from a fixed snapshot (CTR-05) | base |
 | Packages | uv for Python (`uv.lock`), npm for the frontend (`package-lock.json`), each with checksums and 5 days of waiting time (CTR-05, REL-02) | add, update and remove only with them, in the dev container; never pip | base |
 | Processes | one container; `serve` is PID 1 and supervises the web server and the worker process (UI-02) | the processes talk only through the database | base |
-| HTTP server | Granian (WSGI) (UI-02) | one Granian per web worker, from 2 up to one per usable core by the load, up to 32 threads each (CTR-16) | base |
+| HTTP server | Granian (WSGI) (UI-02) | one Granian per web worker, from 2 up to one per usable core by the load, up to 32 threads each (CTR-16) | base | <!-- aquarium:variant reef -->
+| HTTP server | Granian (WSGI) (UI-02) | one Granian for the one web worker, up to 16 threads (CTR-16) | base | <!-- aquarium:variant cove -->
 | Web framework | Django (UI-04) | its ORM only for accounts, sessions and sign-in protection | base |
 | Static files | WhiteNoise, with Brotli and gzip copies written at build (`scripts/vue.py build`, the image's `build` stage) | hashed names `immutable`, `index.html` `no-store` (UI-10); never compressed per request | base |
 | Commands | the command catalog (CLI-02) | single source for CLI, API, MCP, schedules and the command palette | base |
@@ -8060,6 +8100,13 @@ SQLite matches, or take the pair from a standards update that tested it. Changin
 version with a label such as `+patched.1` is built with the patch of its name in `config/build/patches/`: for a newer
 one, check first whether it still needs the patch (the exit condition in `docs/build.md`, STK-08).
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+**The SQLite inside Python.** The program's databases run on the SQLite of the bundled Python, whatever its version from
+3.51.3 on; an older one refuses to start (`sqlite_too_old`, `platform/database_engine.py`). A new Python build may bring
+a new SQLite: read its release notes for changes of WAL and of `dbm.sqlite3`, whose connection the documents use, and
+run `scripts/gates full`. The stage `native` compiles scratchvfs against the header of Debian's `libsqlite3-dev`, which
+stays older than that SQLite; SQLite keeps its interface for extensions compatible.
+<!-- aquarium:end variant cove -->
 
 **Node.js, actionlint, gitleaks, syft, zizmor, oasdiff, the browser.** The version in `[tools]` (the browser follows the Playwright pin in
 `uv.lock`), then `scripts/update_toolchain update`. A Node.js major also raises what the npm packages may require;
@@ -11746,3 +11793,145 @@ The program tells a connected agent how to use it: the server's instructions say
 command's English text (`aquarium-backend`, CLI-11). When the agent improves those texts, every connected agent
 benefits at its next `tools/list`, without a change of the client.
 <!-- aquarium:end block external-access -->
+<!-- aquarium:begin variant cove -->
+
+---
+
+# Skill: aquarium-cove
+> **When to use:** What makes a program Aquarium Cove, the light variant for a few users: one web worker with 16 threads, SQLite with one writer at a time behind a write queue, documents in SQLite's key-value store, one cache level, an external database only as a SQLite file, no access from outside; what that asks of new code, which passages of the other skills do not apply, and when the program has outgrown it. Use when: the program is Aquarium Cove (variant in config/build/targets.toml) and a plan, a write transaction, a document, a cache, a job or a number of processes is decided; another skill names a part this variant lacks; the user asks for many users, more workers, MCP, API tokens or a database server. Not for: the rules every variant shares (the skill of the area), the choice of a variant for a new program (aquarium-planning).
+> **Files:** `SKILL.md`
+
+> **File:** `.agents/skills/aquarium-cove/SKILL.md`
+
+# aquarium-cove
+
+This program is Aquarium Cove: the same interface, modules, rules, security and tests as every variant of the family,
+on a lighter core for a few users and little memory. The other skills hold unchanged, except for what stands here.
+`aquarium-main` comes first: precedence, the binding rules summary and the map of all skills are there.
+
+Three things matter most:
+
+1. **Everybody writes in one queue.** A write transaction that takes long holds up the whole program. Keep it short.
+2. **One web worker answers everything.** What takes long is a job, never a request.
+3. **What Cove lacks is not rebuilt.** A wish for it is a sign that the program needs the larger variant.
+
+## 1. What is different
+
+| Area | In Cove | Rule, code |
+| --- | --- | --- |
+| Web workers | exactly one, up to 16 threads, four short requests at once; the others wait at the Steward | UI-02, CTR-16, `platform/variant.py` |
+| Renewal of the web worker | in a quiet moment: the old one ends first, then the new one starts; the Steward holds the requests | CTR-16, `platform/regulator.py` |
+| Internal databases | SQLite of the bundled Python in WAL mode; every write transaction waits for its turn, then `BEGIN IMMEDIATE` | DAT-11, `platform/write_queue.py` |
+| Documents | `dbm.sqlite3`, one file `<group>.dbm` per group; every process writes itself, one after the other | DAT-07, `platform/documents.py` |
+| Caches | Aquarium Halo with one level, Halo 1 in each process; the sessions and the counts of the API calls live there, in the one web worker | DAT-18 |
+| External database (block `external-db`) | a SQLite file on a local disk, nothing else | DAT-13 |
+| Access from outside | none: no tokens, no OAuth clients, no MCP; the API answers the session of the Vue app only | UI-18 |
+
+## 2. What it asks of new code
+
+- **Prepare, then write.** Read files, call services, run tools and compute before the transaction; inside it only the
+  statements. Nothing in a transaction waits for the network, a file or a lock of its own.
+- **Many rows in batches,** each a short transaction of its own (about two seconds of work at most, DAT-11), so that
+  the web gets its turn between them.
+- **A request that would take more than a moment is `queued`** (DAT-10). Four long requests would hold every place for
+  short ones; a job runs in a process of its own.
+- **State still belongs in the database** (ARC-01). That only one web worker runs is no reason for a dictionary in a
+  module: the worker is renewed every day, and jobs and the command line are other processes.
+- **Never open the file of a database or of documents yourself,** also not to copy, hash or look at it: closing it drops
+  the locks SQLite holds for the process. Use `platform/documents.py`, the ORM, and a backup for a copy.
+- **No second worker, no second writer process, no other engine.** The numbers in `platform/variant.py` are measured
+  constants, never settings.
+
+## 3. What other skills say that does not apply
+
+Skills explain parts that only some variants have. In Cove, skip what they say about these:
+
+| Named there | Why it is not here |
+| --- | --- |
+| `WEB_MAX_WORKERS`, `web.max_workers`, adding and draining web workers by the load | there is exactly one |
+| Halo 2, the rack cache, `/run/aquarium/cache` | with one web worker there is nobody to share a cache with |
+| PostgreSQL, MariaDB, MySQL, `DB_HOST`, `db_password` | the external database is a SQLite file |
+| the block `external-access`, MCP, port 8081, access tokens, Swagger UI | the block is not offered |
+| stage 2 of the memory emergency mode | there is no second web worker to take |
+
+## 4. When the program outgrows it
+
+Signs: many people write at the same moment and wait; `database_busy` in the events; the memory or the one core of the
+web worker is full while the machine has room; the user needs access from outside or a database server. Then:
+
+1. Measure first (QUA-08): a slow query or a long transaction is fixed, not moved.
+2. If the need stays, say it plainly and recommend the move to Aquarium Reef. It is a decision of the user.
+3. The interface, the modules, the accounts and the data stay: a backup made here restores there. The way is in
+   `docs/installation.md`, "Moving to a larger variant" (`scripts/update_standards variant reef`). Back to Cove there is
+   no way.
+4. The move is a milestone of its own on its own branch, never mixed with new functions. Each file Git marks as changed
+   on both sides is shown to the user with both sides; the project's change stays where it still applies. It is done
+   when `scripts/gates full` is green and a real backup of the program was restored into it.
+
+Never rebuild a missing part by hand: a home-made token, a second worker or a driver for a server has none of the tests
+the larger variant brings.
+
+## 5. Before "done"
+
+- [ ] No write transaction waits for a file, a tool or a service.
+- [ ] What may take long is a job with items.
+- [ ] Nothing opens a database or a file of documents past the platform.
+- [ ] No part from §3 was planned, promised or rebuilt.
+<!-- aquarium:end variant cove -->
+<!-- aquarium:begin variant reef -->
+
+---
+
+# Skill: aquarium-reef
+> **When to use:** What makes a program Aquarium Reef, the variant for mid-sized programs in one container: two web workers and more by the load, many writers at once through sqlite-multiwriter, documents in TinyDB written by the Scribe, two cache levels, external databases on PostgreSQL, MariaDB, MySQL or in a SQLite file, access from outside as a building block; what that asks of new code. Use when: the program is Aquarium Reef (variant in config/build/targets.toml, or no such line) and a plan, a write transaction, a document, a cache, or a number of processes is decided; a commit lost against another one; the user asks for several containers or a GPU. Not for: the rules every variant shares (the skill of the area), the choice of a variant for a new program (aquarium-planning).
+> **Files:** `SKILL.md`
+
+> **File:** `.agents/skills/aquarium-reef/SKILL.md`
+
+# aquarium-reef
+
+This program is Aquarium Reef: one container with many processes for a mid-sized program. The other skills hold
+unchanged; this one gathers what only Reef does. `aquarium-main` comes first: precedence, the binding rules summary and
+the map of all skills are there.
+
+Three things matter most:
+
+1. **A transaction may run twice.** Everybody writes at the same time, and a commit that lost runs again as a whole.
+2. **Any worker may answer the next request.** Nothing one of them keeps in memory holds for the others.
+3. **The number of processes is the Regulator's.** No code and no setting depends on it.
+
+## 1. What is different
+
+| Area | In Reef | Rule, code |
+| --- | --- | --- |
+| Web workers | from two to one per usable core by the load, each with up to 32 threads; `WEB_MAX_WORKERS` lowers the most | UI-02, CTR-16, `platform/variant.py` |
+| Internal databases | SQLite with sqlite-multiwriter: every process writes at the same time on a snapshot of its own; no fallback to plain SQLite | DAT-11, DAT-14, `platform/database_engine.py` |
+| Documents | TinyDB, one file `<group>.tinydb` per group, read in every process, written only by the Aquarium Scribe | DAT-07, `platform/documents.py`, `platform/document_writer.py` |
+| Caches | Aquarium Halo with two levels: Halo 1 in each process, Halo 2 for the whole container | DAT-18 |
+| External database (block `external-db`) | PostgreSQL, MariaDB, MySQL or a SQLite file | DAT-13 |
+| Access from outside | the block `external-access`: tokens, OAuth clients, MCP, the API page | UI-18, MCP-05, `aquarium-external-access` |
+
+## 2. What it asks of new code
+
+- **Write inside `retrying()`** and let nothing but the database happen there: a mail, a file or a message goes after
+  the loop or into `transaction.on_commit()`, or it happens once per try (DAT-11).
+- **No hot row.** Two transactions on the same page conflict. A counter every request raises is kept in memory and
+  written in batches (DAT-18).
+- **A document is changed through the document writer,** with the version it was read at when somebody may have changed
+  it meanwhile; never through TinyDB itself (DAT-07).
+- **What must hold for every worker** is in the database or in Halo 2, which takes JSON and raw numbers only.
+- **The pair of extension and SQLite is fixed** in `config/build/targets.toml`; another SQLite stops the start. It
+  changes only with a standards update that tested it (`aquarium-stack`).
+
+## 3. When it is not enough
+
+A GPU, a second machine or several containers of the program itself are beyond Reef. Say so plainly before anything is
+built, and look with the user for a service beside the program that does that part (UI-20). Never start a second
+container on the same `/config`.
+
+## 4. Before "done"
+
+- [ ] Nothing in a transaction would do harm when it runs twice.
+- [ ] No new table has a row that every request writes.
+- [ ] No module-level state decides an answer.
+<!-- aquarium:end variant reef -->

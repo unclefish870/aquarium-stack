@@ -149,7 +149,7 @@ message explains what to change, without an ID.
 | `tools_recorded` | info | the start found other tools or another system than the last one and replaced the tool directory: `tools` (how many) | |
 | `tool_unusable` | warning | the start that replaced the tool directory found an external program it cannot use; jobs that need it do not start: `tool`, `path`, `state` (`missing`, `failed`: it did not answer as expected, `unfit`: its version does not fit) | |
 | `tools_not_recorded` | warning | the tool directory could not be written, for example because its file in `/config/documents/` is damaged; `status` shows the last record: `error` | |
-| `documents_not_written` | warning | the writer of the documents could not write a file, for example because it is damaged or `/config` is full; the processes whose changes it held get the error; an error of the writer itself is logged as error with its stack: `group`, `error`, `changes` | |
+| `documents_not_written` | warning | the writer of the documents could not write a file, for example because it is damaged or `/config` is full; the processes whose changes it held get the error; an error of the writer itself is logged as error with its stack: `group`, `error`, `changes` | | <!-- aquarium:variant reef -->
 | `scribe_started` | info | the Scribe, the one writer of the program's documents, takes changes on its socket: `socket` | | <!-- aquarium:variant reef -->
 | `backup_created` | info | a backup was created: `backup`, `reason`, `files`, `size`, `removed`, `waiting` (it waits on `/config` for `/data`) | |
 | `backup_failed` | error | a backup failed: `backup`, `reason`, `error` | |
@@ -167,7 +167,7 @@ message explains what to change, without an ID.
 | `list_exported` | info | `export <object>` wrote a list as a CSV file to download: `list`, `rows`, `file`, `user` (empty in the terminal) | |
 | `notification_failed` | warning | a notification could not be sent: `title` | |
 | `password_changed` | info | the password of the user `user` was set, wherever it was set; `signed_out` other sessions of the user ended | |
-| `web_started` | info | `serve` answers on `port` (and with access from outside MCP on `mcp_port`); `cores` and `quota` as measured, `workers` started (2), `most_workers` the cores allow (one per core), `threads` per worker at most, `steward_requests` the web's Steward holds at once by the memory (a tenth of it, 8 MiB each, 32 to 256; with access from outside `mcp_steward_requests` for MCP's, a fortieth, 8 to 64; the memory regulator keeps what they may hold free), and, where the processes share a cache, the size of its tmpfs and what it may hold of that (half) | |
+| `web_started` | info | `serve` answers on `port` (and with access from outside MCP on `mcp_port`); `cores` and `quota` as measured, `workers` started, `most_workers` the cores and the variant allow, `threads` per worker at most, `steward_requests` the web's Steward holds at once by the memory (a tenth of it, 8 MiB each, 32 to 256; with access from outside `mcp_steward_requests` for MCP's, a fortieth, 8 to 64; the memory regulator keeps what they may hold free), and, where the processes share a cache, the size of its tmpfs and what it may hold of that (half) | |
 | `web_stopped` | info | `serve` ended after `docker stop` or Ctrl+C | |
 | `process_restarted` | warning | a child of `serve` (`child`: `web-<n>`, `worker`, `mcp`, `steward`, `steward-mcp` or `steward-cli`) ended with `exit_code` and starts again after `pause` seconds | |
 | `steward_gave_up` | error | a Steward found no worker that answered a request within a minute (`why` `deadline`), or the kernel's OOM killer ended its worker three times (`why` `memory`: memory runs short in the container, no fault of the request), and answered it 503 with `Retry-After`; the app says the program is recovering: `request_id`, `method`, `path`, `tries`, `why` | |
@@ -415,7 +415,8 @@ cache of files does not) against its limit, and the pressure of CPU, memory and 
 is what the container uses and what the host has available, so that the other services of the host come first. On
 hosts with cgroup v1, older NAS systems, it reads the files of v1.
 
-**Web workers.** The program starts with two web workers and runs between two and one per usable core, each with up to
+<!-- aquarium:begin variant reef -->
+**Web workers in Reef.** The program starts with two web workers and runs between two and one per usable core, each with up to
 32 threads. The capacity regulator adds one, one at a time, when requests waited for a free worker longer than two
 seconds, when more than 80% of the places are busy, or when the web workers kept 0.9 cores each busy for 30 seconds;
 only while the CPU has room and the memory stays below 70% with one more worker. After a step it waits until the new
@@ -424,6 +425,14 @@ load fits into one fewer for 15 seconds: the Steward sends the oldest worker not
 requests are done, and an answer that still flows continues on another worker. A worker that ran a day, or whose memory
 grew beyond 768 MiB, is renewed: a new one first, the old one drained once the new one answers. Each step is the event
 `capacity_step`; `capacity_limited` tells when the load wants more workers than the regulator may start.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+**The web worker in Cove.** Exactly one web worker runs, with up to 16 threads. It keeps the caches, the sessions and the counts
+of the API calls for the whole program. When it ran a day, or its memory grew beyond 512 MiB, it is renewed: the
+regulator waits for a moment without open requests (half an hour at most), `serve` ends it, and a new one starts. The
+Steward holds the requests that come meanwhile, so the caller only waits a little longer, and an answer that still
+flows continues on the new worker. Each renewal is the event `capacity_step`.
+<!-- aquarium:end variant cove -->
 
 **Jobs.** The jobs get the cores the web does not use now, at most 8 at a time (Jobs, above). The web comes first: no
 job starts beside the running ones while the web wants more workers and the CPU is full.
@@ -452,7 +461,8 @@ ceilings and reserve nothing:
 | --- | --- | --- |
 | `/run/aquarium` (tmpfs) | `size=33%`, a third of the host's memory, at least 64 MiB | the sockets, the marks of running requests, the state files of `serve` and the Watcher |
 | `/run/aquarium/cache` | at most half of `/run/aquarium` | the cache the processes share | <!-- aquarium:part rack-cache -->
-| `/dev/shm` (`shm_size`) | `1g` | the files the processes of a database share; every process checks at its start that those of three databases fit whole |
+| `/dev/shm` (`shm_size`) in Reef | `1g` | the files the processes of a database share; every process checks at its start that those of three databases fit whole | <!-- aquarium:variant reef -->
+| `/dev/shm` (`shm_size`) in Cove | `1g` | the lock files of the databases and the documents, empty files that need almost nothing | <!-- aquarium:variant cove -->
 | `/tmp` (tmpfs) | `128m` | the temporary files of the tools, and in `aquarium-work/` the temporary databases of large intermediate data and the local copies of remote files for a tool, which leave three quarters of it free (DAT-08, SEC-02) |
 
 ## Emergency modes
@@ -467,7 +477,8 @@ at most every ten minutes; after ten minutes below 70% without that pressure it 
 | --- | --- |
 | `0` | normal |
 | `1` | new jobs start one at a time |
-| `2` | one web worker less than run now, and one less at each further step, never below 2; the capacity regulator drains it |
+| `2` | in Reef, one web worker less than run now, and one less at each further step, never below 2; the capacity regulator drains it | <!-- aquarium:variant reef -->
+| `2` | in Cove, nothing: there is only one web worker | <!-- aquarium:variant cove -->
 | `3` | no new job starts; running ones go on |
 
 It never stops a running job itself. If the memory still runs out, the kernel ends a process of the container, `serve`

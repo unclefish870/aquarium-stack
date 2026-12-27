@@ -11,7 +11,7 @@ through them, and which tool serves which purpose. The rules behind it are in th
 [data.md](data.md).
 
 <!-- aquarium:begin template -->
-In Aquarium's own repository, a few of the files named here lie below `variants/reef/`: they are what the variant Reef
+In Aquarium's own repository, a few of the files named here lie below `variants/<name>/`: they are what a variant
 has for itself ([development.md](development.md#variants)). In a project they are at the place given here.
 <!-- aquarium:end template -->
 
@@ -133,8 +133,10 @@ data has exactly one tool, and nothing reaches its data past that tool:
 
 | World | Side | Tool | Place |
 | --- | --- | --- | --- |
-| `core.sqlite`, `program.sqlite` | Sanctum | Django's ORM on SQLite with multiwriter, many writers at once | the Django adapters of the modules and the platform | <!-- aquarium:variant reef -->
-| the program's documents in `/config/documents/` | Sanctum | TinyDB, read in every process, written only by the Scribe | `variants/reef/src/app/platform/documents.py`, `variants/reef/src/app/platform/document_writer.py` | <!-- aquarium:variant reef -->
+| `core.sqlite`, `program.sqlite` in Reef | Sanctum | Django's ORM on SQLite with multiwriter, many writers at once | the Django adapters of the modules and the platform | <!-- aquarium:variant reef -->
+| the program's documents in `/config/documents/`, in Reef | Sanctum | TinyDB, read in every process, written only by the Scribe | `variants/reef/src/app/platform/documents.py`, `variants/reef/src/app/platform/document_writer.py` | <!-- aquarium:variant reef -->
+| `core.sqlite`, `program.sqlite` in Cove | Sanctum | Django's ORM on SQLite, whoever writes in one queue | the Django adapters of the modules and the platform, `variants/cove/src/app/platform/write_queue.py` | <!-- aquarium:variant cove -->
+| the program's documents in `/config/documents/`, in Cove | Sanctum | SQLite's key-value store, read and written in every process, one writer at a time | `variants/cove/src/app/platform/documents.py`, `variants/cove/src/app/platform/document_writer.py` | <!-- aquarium:variant cove -->
 | every other file on `/config` | Sanctum | `ConfigFiles`: atomic writes with `fsync` | `src/app/platform/config_files.py` |
 | the cache of each process | Sanctum | Aquarium Halo (below): Halo 1, the blade cache | `src/app/platform/cache_blade.py` |
 | the cache the processes share | Sanctum | Aquarium Halo (below): Halo 2, the rack cache | `src/app/platform/cache_backend.py` | <!-- aquarium:part rack-cache -->
@@ -156,8 +158,10 @@ relational gateway's in `tests/contract/`). Structural tests check every boundar
 ## Processes
 
 One container runs the whole program, as one container per `/config` (CTR-10, CTR-15).
-Every process of it writes the databases at the same time through sqlite-multiwriter (DAT-11); <!-- aquarium:variant reef -->
+In Reef, every process of it writes the databases at the same time through sqlite-multiwriter (DAT-11); <!-- aquarium:variant reef -->
 none waits for another to finish its transaction. <!-- aquarium:variant reef -->
+In Cove, every process of it writes the databases itself, one transaction after the other: whoever writes stands in <!-- aquarium:variant cove -->
+one queue (DAT-11), and whoever reads never waits. <!-- aquarium:variant cove -->
 
 ```mermaid
 flowchart TB
@@ -166,7 +170,12 @@ flowchart TB
     serve["serve (PID 1): instance lock, starts and restarts the children"]
     watcher["Watcher: watches every process, runs the Regulator"]
     steward["the web's Steward: port 8080"]
-    web["web-1, web-2 …: Granian with Django, 32 threads each"]
+    %% aquarium:begin variant reef
+    web["Reef: web-1, web-2 …: Granian with Django, 32 threads each"]
+    %% aquarium:end variant reef
+    %% aquarium:begin variant cove
+    web["Cove: web-1: Granian with Django, 16 threads"]
+    %% aquarium:end variant cove
     worker["worker process: job runner, clock of the schedules, upkeep"]
     job["job processes"]
     %% aquarium:begin variant reef
@@ -198,10 +207,11 @@ flowchart TB
 
 | Process | Does | Code |
 | --- | --- | --- |
-| `serve` | PID 1: holds the instance lock on `/config/.instance.lock`, starts the Watcher, lets a short-lived child migrate the databases and make the setup code, then starts the others; restarts a child that crashed with a growing pause and ends after five restarts within ten minutes, so that Docker's restart policy takes over; starts and drains web workers as the Regulator decides; switches the files of a restore. It never loads Django | `src/app/entrypoints/web/serve.py`, `variants/reef/src/app/entrypoints/web/supervisor.py` |
+| `serve` | PID 1: holds the instance lock on `/config/.instance.lock`, starts the Watcher, lets a short-lived child migrate the databases and make the setup code, then starts the others; restarts a child that crashed with a growing pause and ends after five restarts within ten minutes, so that Docker's restart policy takes over; starts and drains web workers as the Regulator decides; switches the files of a restore. It never loads Django | `src/app/entrypoints/web/serve.py`, `src/app/entrypoints/web/supervisor.py` |
 | the **Watcher** | watches every process that opens a database: by `pidfd`, by a look every tenth of a second, by a heartbeat every two seconds and by the marks of the requests; ends a process that froze or a request that runs longer than ten seconds, with its stacks in the log. It runs the Regulator every second and opens no database itself | `src/app/entrypoints/watcher.py`, `src/app/platform/watched.py` |
 | the web's **Steward** | the one listener on the published port 8080: takes each request whole (at most 8 MiB), gives it a request ID, sends it to the web worker with the fewest short requests open and holds it while none has a place, first come, first served; sends it again to another worker when one ends in the middle, and continues an answer that flows. It never opens a database | `src/app/entrypoints/web/steward.py` |
-| `web-1`, `web-2` … | one Granian with Django per web worker, on a Unix socket of its own, each with up to 32 threads; the Regulator runs between two and one per usable core | `src/app/processes.py` (`web`) |
+| `web-1`, `web-2` … in Reef | one Granian with Django per web worker, on a Unix socket of its own, each with up to 32 threads; the Regulator runs between two and one per usable core | `src/app/processes.py` (`web`) | <!-- aquarium:variant reef -->
+| `web-1` in Cove | the one Granian with Django, on a Unix socket of its own, with up to 16 threads; it keeps the caches and the counts of the API calls for the whole program, and the Regulator renews it in a quiet moment | `src/app/processes.py` (`web`) | <!-- aquarium:variant cove -->
 | the worker process | the job runner, the clock of the schedules, the upkeep of the databases at intervals, and the events of the processes that write no database | `src/app/processes.py` |
 | job processes | one per running job, started by the job runner with a lower priority, so that the web stays quick | `src/app/processes.py` (`job`) |
 | the **Scribe** | the one writer of the documents: every process sends its changes over a Unix socket, and the Scribe writes each file once for all that wait | `variants/reef/src/app/platform/document_writer.py` | <!-- aquarium:variant reef -->
@@ -213,11 +223,12 @@ transaction with its answer, which is stored under its request ID (`src/app/plat
 sends again finds its answer and gets it as it was, without running twice. When no worker answers for 60 seconds the
 caller gets 503 with `Retry-After`; a request that ended a worker twice is a poison request and gets 500.
 
-**The Regulator** fits the program to the machine every second (CTR-16): the capacity regulator
-(`variants/reef/src/app/platform/regulator.py`) adds a web worker when requests wait or the places fill, removes one when the load
-fits into one fewer, and gives the jobs the cores the web does not use; the memory regulator
-(`src/app/platform/memory_regulator.py`) gives every cache its budget, so that the memory used stays between 75 and
-80% of the limit. Only when every cache holds its least does the emergency mode follow, in three stages.
+**The Regulator** fits the program to the machine every second (CTR-16). The capacity regulator
+(`src/app/platform/regulator.py`) gives the jobs the cores the web does not use.
+In Reef, it adds a web worker when requests wait or the places fill, and removes one when the load fits into one fewer. <!-- aquarium:variant reef -->
+In Cove, it renews the one web worker in a quiet moment, while the Steward holds the requests. <!-- aquarium:variant cove -->
+The memory regulator (`src/app/platform/memory_regulator.py`) gives every cache its budget, so that the memory used
+stays between 75 and 80% of the limit. Only when every cache holds its least does the emergency mode follow, in three stages.
 The optional cap `JOBS_MAX_PARALLEL` only lowers the most jobs at a time.
 A second one, `WEB_MAX_WORKERS`, does the same for the web workers. <!-- aquarium:part worker-limit -->
 

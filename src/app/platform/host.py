@@ -2,12 +2,12 @@
 
 - **A kernel of at least 5.3** (`KERNEL`): the watcher learns of every ended process through a
   `pidfd` (`os.pidfd_open`), which older kernels lack.
-- **Room in `/dev/shm`** (`SHM_NEEDED`): multiwriter maps its shared files there, sparse files of a
-  fixed size (platform/database_engine.py). They take memory only as they fill, but a first touch of
-  a page that finds the file system full is a SIGBUS that ends the process, not an error. So every
-  process checks at its start that `/dev/shm` holds the files of three databases whole: the core's,
-  the program's and one a restore checks. Docker gives a container 64 MiB unless told otherwise;
-  `compose.yaml` gives it 1 GiB (`shm_size`), a ceiling that reserves nothing.
+- **Room in `/dev/shm`** (`SHM_NEEDED`, platform/variant.py): the shared files beside the databases
+  lie there (platform/database_engine.py). A sparse file takes memory only as it fills, but a first
+  touch of a page that finds the file system full is a SIGBUS that ends the process, not an error.
+  So every process checks at its start that `/dev/shm` holds them whole. Docker gives a container
+  64 MiB unless told otherwise; `compose.yaml` gives it 1 GiB (`shm_size`), a ceiling that
+  reserves nothing.
 """
 
 import os
@@ -16,15 +16,10 @@ from pathlib import Path
 
 from app.kernel.errors import ConfigError
 from app.platform.database_engine import SIDECARS
+from app.platform.variant import SHM_NEEDED
 
 KERNEL = (5, 3)
 SHM = Path("/dev/shm")  # noqa: S108 - the shared memory of the container
-# multiwriter 0.7.0 makes one index per database (`-mwidx`) of this size, for databases up to
-# 32 GiB (2^24 pages and 4 Mi versions), and a header with its locks (`-mwlock`).
-INDEX_BYTES = 218_656_768
-LOCK_BYTES = 303_104
-DATABASES = 3
-SHM_NEEDED = DATABASES * (INDEX_BYTES + LOCK_BYTES)
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,7 +29,7 @@ class SharedMemory:
     Attributes:
         size: The size of the file system.
         free: What is free in it.
-        ours: What multiwriter's files of this container take of it.
+        ours: What the shared files of this container's databases take of it.
     """
 
     size: int
@@ -65,7 +60,7 @@ def check_kernel(release: str | None = None) -> None:
 
 
 def shared_memory(mount: Path = SHM, folder: Path = SIDECARS) -> SharedMemory:
-    """Measures `/dev/shm` and what multiwriter's files take of it.
+    """Measures `/dev/shm` and what the databases' shared files take of it.
 
     Raises:
         OSError: The file system cannot be measured.
@@ -85,7 +80,7 @@ def shared_memory(mount: Path = SHM, folder: Path = SIDECARS) -> SharedMemory:
 
 
 def check_shared_memory(mount: Path = SHM, folder: Path = SIDECARS) -> None:
-    """Refuses a `/dev/shm` that cannot hold the files of `DATABASES` databases whole.
+    """Refuses a `/dev/shm` that cannot hold the shared files of the databases whole.
 
     What this container's files take already counts as room: they are part of what they need.
 

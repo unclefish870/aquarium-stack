@@ -17,8 +17,17 @@ OWN_WRITERS = {
     "src/app/platform/gateways/file_gateway/area.py": "the file gateway: /data, the external paths",
     "src/app/platform/locks.py": "lock files: a lock needs the open file itself, and it is empty",
     "src/app/platform/log.py": "the log files (LOG-08)",
-    "variants/reef/src/app/platform/database.py": "SQLite: the database files and their folder",
+    "src/app/platform/database.py": "SQLite: the database files and their folder",
+    # aquarium:begin variant reef
     "variants/reef/src/app/platform/sqlite_backend/base.py": "SQLite: the folder of the database",
+    "variants/reef/src/app/platform/database_engine.py": "the lock of a restore's switch (BAK-04)",
+    # aquarium:end variant reef
+    # aquarium:begin variant cove
+    "variants/cove/src/app/platform/sqlite_backend/base.py": "SQLite: the folder of the database",
+    "variants/cove/src/app/platform/database_engine.py": "the locks of the databases in memory",
+    "variants/cove/src/app/platform/write_queue.py": "the locks of the queue in memory (DAT-11)",
+    "variants/cove/src/app/platform/documents.py": "SQLite: a new file of documents (DAT-07)",
+    # aquarium:end variant cove
     "src/app/platform/django_setup.py": "SQLite: the folder of the migration lock",
     "src/app/platform/shipped.py": "the folder of the lock of the shipped catalog",
     "src/app/platform/serve_state.py": "the state file of `serve` in /tmp",
@@ -35,6 +44,7 @@ OWN_WRITERS = {
     "src/app/watching.py": "the watcher's folder in /run (CTR-15)",
     # aquarium:begin variant reef
     "variants/reef/src/app/platform/document_writer.py": "the scribe's files in /run (DAT-07)",
+    "variants/reef/src/app/platform/documents.py": "the names in an unpacked backup (BAK-04)",
     # aquarium:end variant reef
     "src/app/platform/event_table.py": "the spool of the steward's events in /run (LOG-09)",
     "src/app/platform/group_folder.py": "the folders the processes share in memory (CTR-13)",
@@ -48,7 +58,6 @@ OWN_WRITERS = {
     "src/app/platform/system.py": "the probe whether a folder can be written",
     "src/app/platform/reference/__init__.py": "the reference database, built in the image (DAT-09)",
     "src/app/modules/backup/adapters/local_data.py": "the snapshot of a backup, in /config/outbox",
-    "variants/reef/src/app/platform/database_engine.py": "the lock of a restore's switch (BAK-04)",
     "src/app/platform/restore_handover.py": "the handover of a restore in /run (BAK-04)",
     "src/app/platform/scratch.py": "the temporary databases of large intermediate data (DAT-08)",
     "src/app/platform/gateways/file_gateway/remote.py": "the file gateway: a remote area's server",

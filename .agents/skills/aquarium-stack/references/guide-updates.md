@@ -148,6 +148,13 @@ SQLite matches, or take the pair from a standards update that tested it. Changin
 version with a label such as `+patched.1` is built with the patch of its name in `config/build/patches/`: for a newer
 one, check first whether it still needs the patch (the exit condition in `docs/build.md`, STK-08).
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+**The SQLite inside Python.** The program's databases run on the SQLite of the bundled Python, whatever its version from
+3.51.3 on; an older one refuses to start (`sqlite_too_old`, `platform/database_engine.py`). A new Python build may bring
+a new SQLite: read its release notes for changes of WAL and of `dbm.sqlite3`, whose connection the documents use, and
+run `scripts/gates full`. The stage `native` compiles scratchvfs against the header of Debian's `libsqlite3-dev`, which
+stays older than that SQLite; SQLite keeps its interface for extensions compatible.
+<!-- aquarium:end variant cove -->
 
 **Node.js, actionlint, gitleaks, syft, zizmor, oasdiff, the browser.** The version in `[tools]` (the browser follows the Playwright pin in
 `uv.lock`), then `scripts/update_toolchain update`. A Node.js major also raises what the npm packages may require;

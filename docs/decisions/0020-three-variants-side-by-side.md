@@ -53,4 +53,7 @@ lines.
 - A new variant starts with its section in `blocks.toml` and its files in every part of the register
   ([development.md](../development.md#variants)).
 - Documents and rules are shared too: they speak of every variant or mark the lines of one.
-- What only a second variant can show waits for it: the plan of the CI per variant.
+- The template's folder as it lies there runs as Reef. Every other variant is checked in a copy outside the repository
+  that is settled on it, by the same code as the setup (`scripts/maintain/in_variant.py`).
+- Cove, the second variant, needed about a dozen files of its own. What it does in another way sits behind functions
+  both offer, so no shared module asks which variant it is in.

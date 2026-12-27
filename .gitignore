@@ -18,6 +18,10 @@ CLAUDE.local.md
 /reference/reference.sqlite*
 # the file being built, and the journal SQLite keeps beside it meanwhile
 /reference/.reference.sqlite.*.tmp*
+# aquarium:begin variant cove
+/reference/reference.dbm*
+/reference/.reference.dbm.*
+# aquarium:end variant cove
 
 # Built by scripts/vue.py (UI-10), never committed
 /src/app/entrypoints/web/static/build/

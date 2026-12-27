@@ -57,7 +57,7 @@ from app.modules.backup.adapters.tar_archives import TarArchiveStore
 from app.modules.backup.application.ports.backup_ports import PendingRestore
 from app.platform import locks, restore_handover
 from app.platform.config_files import ConfigFiles
-from app.platform.database import uri
+from app.platform.database_engine import uri
 from app.platform.gateways.file_gateway import LocalArea
 from app.platform.outbox import Outbox
 from app.platform.restore_handover import CALLER, Handover
@@ -134,7 +134,12 @@ class Volumes:
         return external
 
     def restore(
-        self, *, strict: bool = False, checks: tuple[Any, ...] = (), check_seconds: float = 60.0
+        self,
+        *,
+        strict: bool = False,
+        checks: tuple[Any, ...] = (),
+        check_seconds: float = 60.0,
+        readable: Callable[[str], bool] = lambda _path: True,
     ) -> RestoreBackup:
         return RestoreBackup(
             self.archives,
@@ -147,6 +152,7 @@ class Volumes:
             key=self.key,
             strict=strict,
             migrate=lambda: self.migrated.append(True),
+            readable=readable,
             external=self.external,
             switching=RestoreSwitching(
                 self.config,
@@ -585,6 +591,18 @@ def test_a_backup_from_a_newer_version_is_refused(volumes: Volumes) -> None:
     name = volumes.create().name
     with pytest.raises(UnsupportedVersionError):
         volumes.restore()(name, dry_run=True)
+
+
+def test_a_backup_of_another_variant_is_refused_already_in_the_preview(volumes: Volumes) -> None:
+    """BAK-04: a program moves up only; without its documents a restore would lose them."""
+    name = volumes.create().name
+    restore = volumes.restore(readable=lambda path: path != "core.sqlite")
+    with pytest.raises(DomainError) as raised:
+        restore(name, dry_run=True, verify=False)
+    assert (raised.value.message_key, raised.value.params) == (
+        "backup_other_variant",
+        {"file": "core.sqlite"},
+    )
 
 
 def test_a_failing_switch_puts_the_data_back(

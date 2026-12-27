@@ -1,1 +1,152 @@
-{}
+{
+  ".agents/skills/aquarium-backend/references/rules-server.md": {
+    "reef": "40f903db6e8b3c61f44df15bf85b0abd9765406bfb3b1b2c27aa70e743652aa8",
+    "cove": "25764610809b8cb3cb64725605a40d0e274ae9e0cc009de16dbcb3c4488e34df",
+    "why": "changed in every variant"
+  },
+  ".agents/skills/aquarium-data/references/rules-data-formats.md": {
+    "reef": "37599bb16192f66b1a08608fb6bad945e7bcc9227dc1b54e8da096a887b5b505",
+    "cove": "9a470a8e0bf090a3aa9e97538f5f0d4c575f3e2d210b7f11f22c520176add932",
+    "why": "changed in every variant"
+  },
+  ".agents/skills/aquarium-data/references/rules-persistence.md": {
+    "reef": "e2350ba8371e76a969da407bf4f96a45270d5ea9a811b443eeab1e061245218e",
+    "cove": "8d7e7a88a8c80ef8b3a7f6d24f8ac1a46398929210fb3acc1bfa9669f9195176",
+    "why": "changed in every variant"
+  },
+  ".agents/skills/aquarium-main/SKILL.md": {
+    "cove": "2aae86efe52887470c3a22d59a54ea97be7944ae3c59672b84ee05cbe6fda4c2",
+    "reef": "d30d55f14c2b5fc1c8617bb96fd2019a4b80b55e45df3c8307d2087922992ebd",
+    "why": "changed in every variant"
+  },
+  ".agents/skills/aquarium-operations/SKILL.md": {
+    "reef": "fa1e5240a7ab4d1ad7aacbb9aea39ae1b52d3d9d72a167ce7f39d32c3f84a18e",
+    "cove": "5b33ed75b71eb9845e148a79603e3df7486b2bda728bba98740c85566dfcf292",
+    "why": "changed in every variant"
+  },
+  ".agents/skills/aquarium-operations/references/guide-runtime.md": {
+    "reef": "2326d5bb7c8f2eae8759a0bb842c248f8528f8e50c947c985a8113ad6a549fe3",
+    "cove": "5f2595205eeb614f3f3bfd111fa5de5d7d91cce464cb244687fb50b49f29d529",
+    "why": "changed in every variant"
+  },
+  ".agents/skills/aquarium-operations/references/rules-processes.md": {
+    "reef": "9673fcf4dda5884520cf258c0e10615b5ab4e4c613f3eb3d652dc5f39e53d276",
+    "cove": "6ca8c8645caa431a05d364c4416c334fc6978bb6f8dd93212ee073c8872ddada",
+    "why": "changed in every variant"
+  },
+  ".agents/skills/aquarium-stack/references/guide-updates.md": {
+    "reef": "e8e5f8f7c574169e810cb8f58f05704c995f1bc1947e71e796310853513a6342",
+    "cove": "d07c08e94a5f958cc3360fd3692ef6e4bf5938e0d260ae764b42e2c213247a96",
+    "why": "changed in every variant"
+  },
+  ".agents/skills/aquarium-stack/references/rules-stack.md": {
+    "reef": "0cd726dc7d1f4f7199c14dae6197b4ac9a4c587e7e091fc550a2858daef92848",
+    "cove": "2b51ad62f08f4d4dd6add6f2379fc910f8361dd19aabd4cec3d13a203713f7dd",
+    "why": "changed in every variant"
+  },
+  ".editorconfig": {
+    "reef": "b2bc19d3201ced7021dd7b9359be0ab96c8ec8de39db86ca1cd42122e51fcb1c",
+    "cove": "591f561657713a2ad9b39ae6516787b562c886e2d49ae6737306706457b26dd2",
+    "why": "changed in every variant"
+  },
+  "Dockerfile": {
+    "reef": "0a91d4a7eb5b1da143fb1cf0cf45558346a74696f782d9c4d63d5b89f38247a8",
+    "cove": "22b8cce9a96ec8f9bca01bcd84597f4e3a22dec908b1f2a32becd80778a16e02",
+    "why": "changed in every variant"
+  },
+  "config/build/data_map.toml": {
+    "reef": "a0a501fa5556a0d349312531a921f9a8c7e28cfb6a445dfc3212041c3383918f",
+    "cove": "f5de5575ed04c15793e132749b8d714cfb8794da372a78f67786816a89095cc4",
+    "why": "changed in every variant"
+  },
+  "config/build/facts_in_code.toml": {
+    "reef": "f01267034b139e36e8b1e916f69e6a0b0f4e39e31ce1f22f84217c47fa0bf5f4",
+    "cove": "055a0e1ba51b97d59122e789ae0c96ed10bf07ee035034067d41fe7b2c2de059",
+    "why": "changed in every variant"
+  },
+  "config/build/targets.toml": {
+    "reef": "a1b62b38163bf1200996acc22832fceece553bcfb66d18ae9630379373ee9110",
+    "cove": "4c5d514b1a60d220875bfa803ffb1d98c74a81b49fed0575ca7681adf71d2a5c",
+    "why": "changed in every variant"
+  },
+  "database access": {
+    "cove": "d294fa69df771a12a83d7ef39400e18ff86da4f23ce26b4100ecb87c3a869cc5",
+    "reef": "22e04fb57a723b34e6212ed2f6dea6160ddefbfdbcdc7043e31b937acce9f355",
+    "why": "changed in every variant"
+  },
+  "docs/architecture.md": {
+    "reef": "a8f06c0653042ca9202df8e4a2920813a28b6dee02e3fe8f7ba69b33d1b94001",
+    "cove": "80265cdb2cdfc39898d3223a7e76c4702e329b7ba52fc545f350b66ac117b29c",
+    "why": "changed in every variant"
+  },
+  "docs/build.md": {
+    "reef": "81d73d4681c75bcf326d1ddb492199ca6db330551737c2fb945781a30045a580",
+    "cove": "c870dc89d0d9517edf917b47866d53b38206ed82ac65eda647b54c807a0f622f",
+    "why": "changed in every variant"
+  },
+  "docs/configuration.md": {
+    "reef": "a50974750fdf584a7736d70a72c47d09b226b4c753044cfd5675d3ecedd15676",
+    "cove": "881bcede477d7c748a9f15ea9e9fd642f62442d9348f0e98b9ff56c0e94d16d7",
+    "why": "changed in every variant"
+  },
+  "docs/data.md": {
+    "reef": "b3f559522ca832e926529bb4b8032900cc586d3b344e25558a198ad6a0f1d150",
+    "cove": "414874d4a8b9a10e7b9e89254e21b1804ccec2f1e44914511a9df12dbd81747b",
+    "why": "changed in every variant"
+  },
+  "docs/faq.md": {
+    "reef": "d780f52418bf721016cf25a663083251c1f0212f4f234629804d112f704c7fb9",
+    "cove": "4341b9823158f102190fcf3a5dbc24b15c292dbbe5e424879cb3de306c4d02c9",
+    "why": "changed in every variant"
+  },
+  "docs/operations.md": {
+    "reef": "c8687d90c23836c3520f03a0997a834f1d31864b1812b22c2c7853d000aa0dac",
+    "cove": "fceeb3864cc2ef3d89a76a63b7e1ab99949f2cf634efdd65a95ec0f394acf7cf",
+    "why": "changed in every variant"
+  },
+  "docs/security.md": {
+    "reef": "cad3288509608e13c3a195bfdddcba25dec5004a862cd72daeb0c2e6e1949d5c",
+    "cove": "5a40f0c8d06af5518d145f60908f7e5608b50cfd77c6b01b950bc4e3eddee6fb",
+    "why": "changed in every variant"
+  },
+  "docs/troubleshooting.md": {
+    "reef": "1a05d243f52bf7b599cf36dc11f2a12f7664a490190d5f060ac1a6268da847c6",
+    "cove": "18d5f8bdd86b8c3df99542d30a641a5b147cf97a65fd8948c6d14dc5b97a91f0",
+    "why": "changed in every variant"
+  },
+  "documents": {
+    "cove": "cfa47fe6a206c36efd6507e9c16202c3dfaf0575b869930959e3e1da0b49d163",
+    "reef": "3cf266004b12598781f3db820f3fae3127eed540c2600e72bb0f580e02292800",
+    "why": "changed in every variant"
+  },
+  "processes and capacity": {
+    "cove": "78ba80a876fee6d76069fd5cbe0a9239215c4915310732a9806e86dde692bb59",
+    "reef": "6f1a7668f76289a3e5565f9513b84ada215321fd97fcc4ea23f9d3f54a72861d",
+    "why": "changed in every variant"
+  },
+  "scripts/chat_package.py": {
+    "cove": "aaf441029bd2efdc782334b17341dc5c8ec840d8df5732f3e7e8b912b658e153",
+    "reef": "e58484dd099a7f0ffe840a67d693b89801307cfcf0165e1329b1cc59d6746d2e",
+    "why": "changed in every variant"
+  },
+  "scripts/data_map.py": {
+    "reef": "69b656fa373e389fd165ff2013c2dbf2b9e61d5a0a76918a7bb5dc134e816b79",
+    "cove": "70e52d0b9e5c00fb54814eca60365b8807038edf5f1220abe28fe36f193a02ec",
+    "why": "changed in every variant"
+  },
+  "tests/structure/test_transactions.py": {
+    "cove": "8efcdcfb41dbadc2e18ac97e9b0507eec90a92ddaa6574b7a2f2b221861ecb51",
+    "reef": "ddaf7dbf14656781b7eaf24a8a493e11a69e19f6eb8608f2379dca600c5dce05",
+    "why": "changed in every variant"
+  },
+  "tests/structure/test_writers.py": {
+    "reef": "e2294f9528559af125f2895cc2e7d66454dea738067a3092d107abe8cfa7b6df",
+    "cove": "34b6a9282a33e97566b53af11bfb941de125bd1a5f429609e05eec0edb1471dd",
+    "why": "changed in every variant"
+  },
+  "the variant's skill": {
+    "cove": "1315842d24e6337d2b8194c77ad8768e7e7dafbb64de26edc3503269f27a9e8e",
+    "reef": "dccdf7c9614cb15943436c8c0b298a46206e4237cd35c7295862a45174a94461",
+    "why": "changed in every variant"
+  }
+}

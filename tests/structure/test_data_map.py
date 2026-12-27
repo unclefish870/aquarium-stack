@@ -25,9 +25,15 @@ from app.platform.gateways.relational_gateway.migration import model_modules
 # aquarium:end block external-db
 from blocks import ROOT
 from conftest import shipped_config
+from prune import FIRST_VARIANT, load_manifest, recorded_variant, variant_names
 
-PLACES = data_map.load(ROOT)
+# In the template the program is the first variant; the places of the others stand beside its own.
+_OTHERS = {*variant_names(load_manifest(ROOT))} - {recorded_variant(ROOT) or FIRST_VARIANT}
+_OF_OTHERS = {f"variant {name}" for name in _OTHERS}
+PLACES = [place for place in data_map.load(ROOT) if not _OF_OTHERS & set(place.regions)]
 DEFAULTS = shipped_config().defaults
+# The ending of a group of documents.
+ENDING = data_map.DOCUMENTS[0]
 
 
 def _left_out() -> set[str]:
@@ -127,17 +133,17 @@ def test_a_wrong_backup_entry_is_found() -> None:
         (
             _place(kind="config-folder", where="/config", module="example", name="example/"),
             "/config/example/: a module keeps its files on /config only in program/example/"
-            f" or as documents/example{data_map.DOCUMENTS}",
+            f" or as documents/example{ENDING}",
         ),
         (
             _place(
                 kind="config-file",
                 where="/config",
                 module="example",
-                name=f"documents/x{data_map.DOCUMENTS}",
+                name=f"documents/x{ENDING}",
             ),
-            f"/config/documents/x{data_map.DOCUMENTS}: a module keeps its files on /config only in"
-            f" program/example/ or as documents/example{data_map.DOCUMENTS}",
+            f"/config/documents/x{ENDING}: a module keeps its files on /config only in"
+            f" program/example/ or as documents/example{ENDING}",
         ),
         (
             _place(kind="external-path", where="external_paths.scans", name="photos"),
@@ -158,7 +164,7 @@ def test_a_module_folder_and_a_listed_twice_entry() -> None:
         kind="config-file",
         where="/config",
         module="example",
-        name=f"documents/example{data_map.DOCUMENTS}",
+        name=f"documents/example{ENDING}",
     )
     assert data_map.check([group]) == []
     assert data_map.check([_place(), _place()]) == ["/data/files/ is listed twice"]

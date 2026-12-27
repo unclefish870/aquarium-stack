@@ -192,11 +192,17 @@ source go nowhere else. The build stops when an extension needs any library but 
 not load.
 <!-- aquarium:begin variant reef -->
 
-sqlite-multiwriter comes from its source archive with the patch in `config/build/patches/`, with its license, its NOTICE
-and a note of the change beside it, and scratchvfs is compiled against the SQLite header of that archive. The build also
-stops when the lines of the patch do not match, and when sqlite-multiwriter and the SQLite of the bundled Python are not
-the pair `[sqlite_multiwriter]` names.
+In Reef, sqlite-multiwriter comes from its source archive with the patch in `config/build/patches/`, with its license,
+its NOTICE and a note of the change beside it, and scratchvfs is compiled against the SQLite header of that archive. The
+build also stops when the lines of the patch do not match, and when sqlite-multiwriter and the SQLite of the bundled
+Python are not the pair `[sqlite_multiwriter]` names.
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+
+In Cove, scratchvfs is compiled against the SQLite header of Debian's package `libsqlite3-dev`, from the same snapshot
+as every other Debian package; the header goes no further than this stage. The SQLite the program runs on is the one
+inside the bundled Python, and every start checks its version.
+<!-- aquarium:end variant cove -->
 
 The Dockerfile reads `toolchain/` as the named build context `toolchain`; only the dev stage takes something from it
 (the browser), and its `.dockerignore` keeps the source packages out. A missing or damaged file stops the build,
@@ -445,6 +451,7 @@ building blocks, languages and unused AI tool pointers stay removed, and project
 | --- | --- |
 | `scripts/update_standards check [--include-prerelease] [--force] [--json]` | default command: read-only check against GitHub releases; skips cleanly when offline or when `update_check = false`, names a private template (it needs `GH_TOKEN`, or `gh` signed in on the host reads the newest release), and offers the version that follows the project's own (REL-13); `--include-prerelease` is only for the test projects of Aquarium itself, a project never takes a release candidate (REL-12) |
 | `scripts/update_standards apply [--version <ver>] [--from <path>] [--include-prerelease] [--dry-run]` | verifies every skill's `SHA256SUMS`, replaces template-owned files (never through a link), updates `[standards]` and prints changelog/migration notes (REL-12); takes the next version and refuses one that skips a release; `--from` may lie outside the project |
+| `scripts/update_standards variant <name> --target <folder> [--from <path>]` | writes this version of Aquarium into an empty folder, once as the project's variant and once as a larger one, as two commits Git merges into the project ([installation.md](installation.md#moving-to-a-larger-variant)) | <!-- aquarium:variant cove -->
 | `scripts/update_standards decline <version> ...` | records these versions in `[standards].declined` so they are not offered again until a newer one is out (REL-13) |
 
 Standards releases follow SemVer: **major** = code migration needed in existing projects (planned as a milestone of its

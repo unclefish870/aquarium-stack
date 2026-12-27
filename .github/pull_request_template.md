@@ -13,8 +13,8 @@ tests that matter. Never a check that only reads texts. -->
 
 ## Variants
 
-<!-- Only once `variants/` holds more than one: a line per variant with the reason, "- Reef: changed, …" or
-"- Cove: not affected, …". Otherwise remove this section. -->
+<!-- What the change means for each variant, one line each with the reason: "- Reef: changed, …" or
+"- Cove: not affected, …". -->
 
 ## Checklist
 

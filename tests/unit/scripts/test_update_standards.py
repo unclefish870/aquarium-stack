@@ -554,6 +554,7 @@ def _variants_template(root: Path, version: str, code: str, *, variants: bool) -
                 f'\n[variant.{name}]\nfiles = ["{folder}src/store.py",'
                 f' ".agents/skills/aquarium-{name}/**"]\nnames = ["{name} store"]\n'
             )
+            manifest += 'moves_from = ["lagoon"]\n' if name == "reef" else ""
             _write_skill(root, {"SKILL.md": f"The {name}.\n"}, name=f"aquarium-{name}")
         else:
             manifest = manifest.replace('"src/core.py"', '"src/core.py", "src/store.py"')
@@ -659,3 +660,39 @@ def test_the_code_of_an_update_merges_with_the_project_s_own_changes(tmp_path: P
     assert (project / "docs/cli.md").read_text(encoding="utf-8") == "written for mine 0.4.0\n"
     with pytest.raises(ValueError, match="is not empty"):
         std.lay_out_code(project, old, new, laid_out)
+
+
+def test_a_project_moves_to_a_larger_variant_and_keeps_its_own_changes(tmp_path: Path) -> None:
+    """Both commits are this version, as each variant has it; Git merges only the difference."""
+    template = _variants_template(tmp_path / "template", "1.0.0", "now", variants=True)
+    project = tmp_path / "project"
+    prune.copy_files(template, project)
+    prune.choose_variant(project, "lagoon")
+    prune.prune_repository(
+        project, prune.Selection(blocks=frozenset({"alpha"}), pointers=frozenset({"gemini"}))
+    )
+    core = (project / "src/core.py").read_text(encoding="utf-8")
+    _write(project, "src/core.py", core.replace("first = 1", "first = 100"))
+    _write(project, "src/own.py", "the project's own\n")
+    _git(project, "init", "-q")
+    _git(project, "add", "-A")
+    _git(project, "commit", "-qm", "project")
+    laid_out = tmp_path / "laid-out"
+    std.lay_out_move(project, laid_out, variant="reef", source=template)
+    _git(project, "fetch", "-q", str(laid_out))
+    _git(project, "cherry-pick", "--no-commit", "FETCH_HEAD")
+    assert prune.project_variant(project) == "reef"
+    assert (project / "src/store.py").read_text(encoding="utf-8") == "reef store now\n"
+    assert (project / "src/core.py").read_text(encoding="utf-8").startswith("first = 100\n")
+    assert (project / "src/own.py").is_file()
+    assert not (project / "src/alpha").exists()
+    skills = {path.name for path in std.skill_dirs(project)}
+    assert "aquarium-reef" in skills
+    assert "aquarium-lagoon" not in skills
+    assert std.verify_all_skill_checksums(project) == []
+    # Never back, and never from another version than the project's.
+    with pytest.raises(ValueError, match="no way leads from the variant reef to lagoon"):
+        std.lay_out_move(project, tmp_path / "back", variant="lagoon", source=template)
+    newer = _variants_template(tmp_path / "newer", "1.1.0", "new", variants=True)
+    with pytest.raises(ValueError, match="update first"):
+        std.lay_out_move(project, tmp_path / "other", variant="reef", source=newer)

@@ -12,8 +12,8 @@ in the same pull request. Why the things exist is in [why.md](why.md).
 | --- | --- |
 | **Aquarium** | the family and the template it comes from: Aquarium Core, the rule set for agents, and the tools to build, check, update and release a program on it |
 | **variant** | one member of the family: Aquarium Cove, Aquarium Reef or Aquarium Atoll, each for another size of program, all of equal rank. A program is made from exactly one, chosen in the setup. Beside each other in a sentence, Cove, Reef and Atoll are enough. Not to be confused with an Aquarium Edition, which is a package |
-| **Aquarium Reef** | the middle variant and the one the template offers today: one container with many processes |
-| **Aquarium Cove** | the light variant, in development: for small programs, with fewer functions and the same security and quality |
+| **Aquarium Reef** | the middle variant, for mid-sized programs: one container with many processes |
+| **Aquarium Cove** | the light variant, for small programs and a few users: one web worker, fewer functions, the same security and quality |
 | **Aquarium Atoll** | the large variant, planned: several containers, with room for more load and for a GPU |
 | **program** | what a user builds with Aquarium, in a repository made with "Use this template"; it carries its own name everywhere |
 | **Aquarium Edition** | a package with Aquarium's own code around it that closes a gap for this kind of program, tested together; the package is as its authors publish it, unless [build.md](build.md#self-provided-packages) lists a change |

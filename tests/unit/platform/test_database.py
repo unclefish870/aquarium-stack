@@ -1,4 +1,4 @@
-"""SQLite without Django: multiwriter, transactions run again, dumps, CSV (DAT-06, DAT-11)."""
+"""SQLite without Django: transactions run again, dumps, CSV (DAT-06, DAT-11)."""
 
 import os
 import sqlite3
@@ -23,10 +23,8 @@ from app.platform.database import (
     attempts,
     dump_tables,
     is_busy,
-    reading,
     run_again,
     shared_file,
-    uri,
 )
 from app.platform.files import read_csv, write_csv
 from databases import written
@@ -70,44 +68,6 @@ def test_a_transaction_that_lost_is_run_again_whole(database: Database) -> None:
                 raise _busy()
     assert tries == 2
     assert [row[1] for row in list(database.rows("note"))[1:]] == ["try 2"]
-
-
-def _raise_elsewhere(path: Path) -> None:
-    """Another writer through multiwriter raises the counter of note 1 and commits."""
-    with closing(sqlite3.connect(uri(path, created=True), uri=True, autocommit=True)) as other:
-        other.execute("UPDATE note SET text = CAST(text AS INTEGER) + 1 WHERE id = 1")
-
-
-def test_a_real_conflict_with_another_connection_is_run_again_and_counts_once(
-    database: Database,
-) -> None:
-    """DAT-11: multiwriter itself refuses the commit (`SQLITE_BUSY_SNAPSHOT`), no stand-in.
-
-    The first try reads a counter; another connection, through multiwriter as well, raises it and
-    commits before the try writes the same row. The try's commit loses, the second try reads the
-    new value: both raises count, each once.
-    """
-    with written(database) as connection:
-        connection.execute("INSERT INTO note (id, text) VALUES (1, '0')")
-    tries = 0
-    conflicts: list[BaseException] = []
-    for attempt in database.transactions():
-        with attempt as connection:
-            tries += 1
-            (value,) = connection.execute("SELECT text FROM note WHERE id = 1").fetchone()
-            if tries == 1:
-                _raise_elsewhere(database.path)
-            connection.execute("UPDATE note SET text = ? WHERE id = 1", (str(int(value) + 1),))
-        if attempt.conflict is not None:
-            conflicts.append(attempt.conflict)
-    assert tries == 2
-    (conflict,) = conflicts
-    assert isinstance(conflict, DatabaseError)  # the program's error, SQLite's as its cause
-    cause = conflict.__cause__
-    assert isinstance(cause, sqlite3.Error)
-    assert cause.sqlite_errorcode == 517  # SQLITE_BUSY_SNAPSHOT, from multiwriter itself
-    with database.connect() as connection:
-        assert connection.execute("SELECT text FROM note WHERE id = 1").fetchone() == ("2",)
 
 
 def test_a_transaction_gives_up_after_the_limit(tmp_path: Path) -> None:
@@ -208,7 +168,7 @@ def test_a_statement_alone_is_run_again_until_it_commits(tmp_path: Path) -> None
 
 
 def test_writers_in_threads_write_at_the_same_time_and_lose_nothing(database: Database) -> None:
-    """DAT-11: through multiwriter every commit counts, also those that had to run again."""
+    """DAT-11: every commit counts, also those that had to run again."""
     errors: list[BaseException] = []
 
     def add(text: str) -> None:
@@ -230,29 +190,6 @@ def test_writers_in_threads_write_at_the_same_time_and_lose_nothing(database: Da
         thread.join()
     assert errors == []
     assert database.count("note") == 240
-
-
-def test_a_database_is_written_through_multiwriter(database: Database) -> None:
-    """DAT-11: while a connection is open, multiwriter keeps its log next to the file."""
-    with database.connect() as connection:
-        connection.execute("SELECT count(*) FROM note").fetchone()
-        assert list(database.path.parent.glob("core.sqlite-mw*"))
-        with closing(reading(database.path)) as reader:
-            assert reader.execute("SELECT count(*) FROM note").fetchone() == (0,)
-    assert not list(database.path.parent.glob("core.sqlite-mw*"))
-
-
-def test_a_new_database_is_never_made_beside_multiwriters_files_of_an_earlier_one(
-    tmp_path: Path,
-) -> None:
-    """DAT-11: those files hold commits of a database that is gone; they would spoil a new one."""
-    path = tmp_path / "core.sqlite"
-    (tmp_path / "core.sqlite-mw").write_bytes(b"left over")
-    with pytest.raises(DatabaseError) as refused, Database(path, tmp_path).connect():
-        pass
-    assert refused.value.message_key == "database_stray_files"
-    assert refused.value.params["files"] == "core.sqlite-mw"
-    assert not path.exists()
 
 
 def test_optimize_brings_the_statistics_up_to_date(database: Database) -> None:
@@ -288,7 +225,7 @@ def test_rows_come_sorted_by_primary_key(tmp_path: Path) -> None:
 
 
 def test_the_reference_database_is_attached_read_only(tmp_path: Path) -> None:
-    """DAT-03: plain SQLite, `immutable`, not through multiwriter: nothing to coordinate."""
+    """DAT-03: plain SQLite, `immutable`, not through the engine: nothing to coordinate."""
     reference = tmp_path / "reference.sqlite"
     with closing(sqlite3.connect(reference)) as building, building:
         building.execute("CREATE TABLE kind (name TEXT)")
@@ -366,8 +303,8 @@ def test_every_user_id_of_group_0_may_write_the_database(tmp_path: Path) -> None
                 found.name: stat.S_IMODE(found.stat().st_mode)
                 for found in tmp_path.glob("p.sqlite*")
             }
-        assert set(modes.values()) == {0o660}  # multiwriter's files take the database's mode
-        assert any(name.startswith("p.sqlite-mw") for name in modes)
+        assert set(modes.values()) == {0o660}  # the files next to it take the database's mode
+        assert len(modes) > 1
         older = tmp_path / "older.sqlite"
         sqlite3.connect(older).close()
         older.chmod(0o640)

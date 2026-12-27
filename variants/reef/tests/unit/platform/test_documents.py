@@ -1,6 +1,6 @@
 """The program's documents as every process reads them (DAT-03, DAT-07).
 
-The format (TinyDB's JSON), the one open instance per file that reads again when the file
+The one open instance per file that reads again when the file
 changed, the index, and each fault of tinydb-smartcache 2.0.0 with TinyDB 4.9 that `DocumentTable`
 mends.
 """
@@ -11,8 +11,6 @@ from importlib.metadata import version
 from pathlib import Path
 
 import pytest
-from hypothesis import given
-from hypothesis import strategies as st
 from tinydb import Query, TinyDB
 from tinydb.storages import MemoryStorage
 from tinydb.table import Table
@@ -20,31 +18,17 @@ from tinydb_smartcache import SmartCacheTable
 
 from app.platform import documents as documents_module
 from app.platform import memory_share
+from app.platform.document_format import DocumentsError, decode, encode
 from app.platform.documents import (
     Documents,
-    DocumentsError,
     DocumentTable,
-    Index,
-    decode,
-    encode,
+    backup_name,
+    copy_into_backup,
     group_file,
-    index_key,
     read_file,
+    take_from_backup,
 )
 from app.platform.memory_regulator import DOCUMENTS
-
-# The format holds integers of 64 bits; JSON's others are refused before they are written.
-json_values = st.recursive(
-    st.none()
-    | st.booleans()
-    | st.integers(min_value=-(2**63), max_value=2**64 - 1)
-    | st.floats(allow_nan=False, allow_infinity=False)
-    | st.text(),
-    lambda children: (
-        st.lists(children, max_size=3) | st.dictionaries(st.text(max_size=5), children, max_size=3)
-    ),
-    max_leaves=10,
-)
 
 
 @pytest.fixture(autouse=True)
@@ -59,30 +43,6 @@ def _write(path: Path, tables: dict[str, object]) -> None:
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_bytes(encode(tables))
     temporary.replace(path)
-
-
-# -- the format ------------------------------------------------------------------------------
-
-
-def test_the_format_is_tinydbs_json_indented_by_two_with_sorted_keys() -> None:
-    content = encode({"tools": {"1": {"name": "exiftool", "make": "Ä"}}})
-    assert content == (
-        b'{\n  "tools": {\n    "1": {\n      "make": "\xc3\x84",\n      "name": "exiftool"\n'
-        b"    }\n  }\n}\n"
-    )
-
-
-@given(st.dictionaries(st.text(min_size=1, max_size=5), json_values, max_size=4))
-def test_any_json_document_round_trips(document: dict[str, object]) -> None:
-    tables = {"t": {"1": document}}
-    assert decode(encode(tables), Path("d.tinydb")) == tables
-
-
-@pytest.mark.parametrize("value", [2**64, {1: "a key that is no text"}])
-def test_a_value_json_cannot_hold_is_refused(value: object) -> None:
-    with pytest.raises(DocumentsError) as raised:
-        encode({"t": {"1": {"v": value}}})
-    assert raised.value.message_key == "documents_not_json"
 
 
 @pytest.mark.parametrize(
@@ -281,15 +241,6 @@ def test_the_part_used_longest_ago_goes_first(tmp_path: Path) -> None:
     assert documents.drop_oldest() == 0
 
 
-def test_the_index_keeps_truth_values_apart_from_numbers() -> None:
-    assert index_key(True) == (1, True)
-    assert index_key(1) == (2, 1)
-    assert index_key(1.5) == (2, 1.5)
-    assert index_key([1]) is None
-    index = Index([], "x")
-    assert index.equal({"not": "indexed"}) == []
-
-
 # -- the faults of tinydb-smartcache 2.0.0 with TinyDB 4.9, and their mends --------------------
 
 
@@ -377,3 +328,21 @@ def test_the_installed_smartcache_is_the_one_the_mends_are_for() -> None:
     """A newer smartcache may mend these faults itself; then `DocumentTable` is checked again."""
 
     assert (version("tinydb"), version("tinydb-smartcache")) == ("4.9.0", "2.0.0")
+
+
+# -- in a backup -----------------------------------------------------------------------------
+
+
+def test_the_documents_of_a_backup_from_cove_get_their_name_here(tmp_path: Path) -> None:
+    """BAK-04: Aquarium Cove writes the same format as `<group>.json`; its backup is valid here."""
+    folder = tmp_path / "documents"
+    folder.mkdir()
+    tables = {"t": {"1": {"n": 1}}}
+    (folder / "dashboard.json").write_bytes(encode(tables))
+    (folder / "system.tinydb").write_bytes(encode({}))
+    take_from_backup(tmp_path)
+    assert sorted(file.name for file in folder.iterdir()) == ["dashboard.tinydb", "system.tinydb"]
+    assert decode((folder / "dashboard.tinydb").read_bytes(), folder) == tables
+    take_from_backup(tmp_path / "without")  # a backup without documents
+    assert backup_name("documents/system.tinydb") == "documents/system.tinydb"
+    assert not copy_into_backup(folder / "system.tinydb", tmp_path / "copy")

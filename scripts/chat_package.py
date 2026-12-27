@@ -32,7 +32,10 @@ README_PATH = CHAT_DIR / "README.md"
 TARGETS_PATH = Path("config/build/targets.toml")
 CORE_MAX_CHARS = 8000
 
-_SKILL_ROW = re.compile(r"^\| `(aquarium-[\w-]+)` \| ([^|]+) \| [^|]+ \|$", re.MULTILINE)
+_SKILL_ROW = re.compile(
+    r"^\| `(aquarium-[\w-]+)` \| ([^|]+) \| [^|]+ \|(?: <!-- aquarium:variant ([\w-]+) -->)?$",
+    re.MULTILINE,
+)
 _BLOCK_TAG = re.compile(r"only with the block `([\w-]+)`")
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 _DESCRIPTION = re.compile(r'^description:\s*"(.*)"\s*$', re.MULTILINE)
@@ -48,6 +51,14 @@ class SkillEntry:
     name: str
     purpose: str
     block: str | None
+    variant: str | None = None
+
+    @property
+    def owner(self) -> str | None:
+        """What its marker names: the block or the variant the skill goes with."""
+        if self.block:
+            return f"block {self.block}"
+        return f"variant {self.variant}" if self.variant else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,6 +127,8 @@ BUNDLES: tuple[KnowledgeBundle, ...] = (
             "aquarium-documentation",
             "aquarium-release",
             "aquarium-external-access",
+            "aquarium-cove",  # aquarium:variant cove
+            "aquarium-reef",  # aquarium:variant reef
         ),
     ),
     KnowledgeBundle(
@@ -137,21 +150,31 @@ def _standards_version(root: Path) -> str:
 
 
 def skill_map(root: Path = ROOT) -> list[SkillEntry]:
-    """Reads skill order, short purpose and optional block ownership from `aquarium-main`."""
+    """Reads the skills in their order, with their purpose and the block or variant they are for."""
     text = (root / MAIN_SKILL / "SKILL.md").read_text(encoding="utf-8")
     entries: list[SkillEntry] = []
-    for name, raw_purpose in _SKILL_ROW.findall(text):
+    for name, raw_purpose, variant in _SKILL_ROW.findall(text):
         purpose = raw_purpose.strip()
         match = _BLOCK_TAG.search(purpose)
         entries.append(
-            SkillEntry(name=name, purpose=purpose, block=match.group(1) if match else None)
+            SkillEntry(name, purpose, match.group(1) if match else None, variant or None)
         )
     return entries
 
 
-def _validate_bundle_coverage(entries: list[SkillEntry]) -> None:
+def _validate_bundle_coverage(root: Path, entries: list[SkillEntry]) -> None:
+    """Refuses bundles that miss a skill of the map, or name one it does not have.
+
+    The skill of another variant is gone from the map and the folder of a project alike, while the
+    setup step still runs the script of the template, which names it.
+    """
     expected = [entry.name for entry in entries]
-    grouped = [skill for bundle in BUNDLES for skill in bundle.skills]
+    grouped = [
+        skill
+        for bundle in BUNDLES
+        for skill in bundle.skills
+        if skill in expected or (root / SKILLS_DIR / skill).is_dir()
+    ]
     if grouped != expected:
         raise ValueError(
             f"knowledge bundles do not match aquarium-main skill order: {grouped!r} != {expected!r}"
@@ -199,11 +222,11 @@ def _render_skill_section(root: Path, entry: SkillEntry) -> str:
         body = skill_body if path == skill_md else path.read_text(encoding="utf-8")
         parts.append(f"\n> **File:** `{rel}`\n\n{body.rstrip()}\n")
     rendered = "".join(parts)
-    if entry.block is not None:
+    if entry.owner is not None:
         return (
-            f"<!-- aquarium:begin block {entry.block} -->\n\n"
+            f"<!-- aquarium:begin {entry.owner} -->\n\n"
             f"{rendered}"
-            f"<!-- aquarium:end block {entry.block} -->\n"
+            f"<!-- aquarium:end {entry.owner} -->\n"
         )
     return "\n" + rendered
 
@@ -220,7 +243,7 @@ def _render_skill_bundle(
     for entry in present:
         files = _skill_files(root, entry.name)
         names = ", ".join(f"`{path.name}`" for path in files)
-        marker = f" <!-- aquarium:block {entry.block} -->" if entry.block else ""
+        marker = f" <!-- aquarium:{entry.owner} -->" if entry.owner else ""
         toc_lines.append(f"- `{entry.name}`: {entry.purpose} ({names}){marker}")
     header = (
         f"# {bundle.title}\n\n"
@@ -263,7 +286,7 @@ def _render_index_and_templates(root: Path, bundle: KnowledgeBundle, version: st
 def render_knowledge(root: Path = ROOT) -> dict[str, str]:
     """Renders all generated knowledge files in `chat/` keyed by filename."""
     entries = skill_map(root)
-    _validate_bundle_coverage(entries)
+    _validate_bundle_coverage(root, entries)
     entries_by_name = {entry.name: entry for entry in entries}
     version = _standards_version(root)
     rendered: dict[str, str] = {}

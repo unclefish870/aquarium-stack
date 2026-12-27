@@ -11,7 +11,7 @@ the roles are exactly those that were answered, and both databases pass SQLite's
 
 import json
 import logging
-import multiprocessing
+import multiprocessing  # aquarium:variant reef
 import os
 import signal
 import subprocess
@@ -23,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import dataclass
 from itertools import count
-from multiprocessing.process import BaseProcess
+from multiprocessing.process import BaseProcess  # aquarium:variant reef
 from pathlib import Path
 
 import pytest
@@ -32,7 +32,8 @@ from writing_documents import send  # aquarium:variant reef
 from app.bootstrap import paths_from
 from app.entrypoints.web.steward_state import scribe_socket  # aquarium:variant reef
 from app.kernel.paths import PATHS_VARIABLE, AppPaths
-from app.platform.documents import decode, group_file  # aquarium:variant reef
+from app.platform.document_format import decode  # aquarium:variant reef
+from app.platform.documents import group_file  # aquarium:variant reef
 from app.platform.serve_state import (
     SCRIBE,  # aquarium:variant reef
     ServeState,

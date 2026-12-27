@@ -25,7 +25,10 @@ COMPANIONS = (
 # The segments of the engine's log, after the database's name.
 _SEGMENT = re.compile(r"-mw\.\d+")  # aquarium:variant reef
 # The ending of a group of documents.
-DOCUMENTS = ".tinydb"  # aquarium:variant reef
+DOCUMENTS = (
+    ".tinydb",  # aquarium:variant reef
+    ".dbm",  # aquarium:variant cove
+)
 # Where each kind lies.
 _WHERE = {
     "database": "/config",
@@ -105,9 +108,11 @@ def check(places: Iterable[Place]) -> list[str]:
     """What is wrong with the entries, each named; empty when the map is sound."""
     problems, seen = [], set()
     for place in places:
-        if (place.where, place.name) in seen:
+        # Two variants may each have the same place in their own way; no program has both.
+        variant = next((r for r in place.regions if r.startswith("variant ")), "")
+        if (place.where, place.name, variant) in seen:
             problems.append(f"{place.where}/{place.name} is listed twice")
-        seen.add((place.where, place.name))
+        seen.add((place.where, place.name, variant))
         problems.extend(_problems(place))
     return problems
 
@@ -125,11 +130,11 @@ def _problems(place: Place) -> list[str]:
     found += [f"{label} lacks {name}" for name in _TEXTS if not getattr(place, name).strip()]
     folder = f"program/{place.module}/"
     own = place.kind == "config-folder" and place.name.startswith(folder)
-    documents = place.kind == "config-file" and place.name == f"documents/{place.module}{DOCUMENTS}"
+    groups = [f"documents/{place.module}{ending}" for ending in DOCUMENTS]
+    documents = place.kind == "config-file" and place.name in groups
     if place.where == "/config" and place.module != KERNEL and not (own or documents):
         found.append(
-            f"{label}: a module keeps its files on /config only in {folder}"
-            f" or as documents/{place.module}{DOCUMENTS}"
+            f"{label}: a module keeps its files on /config only in {folder} or as {groups[0]}"
         )
     if place.where != "/config" and place.backup and place.kind != "external-db":
         found.append(
@@ -162,7 +167,7 @@ def known_files(places: Iterable[Place]) -> tuple[str, ...]:
         if place.where != "/config":
             continue
         found.append(place.name)
-        if place.kind == "database":
+        if place.kind == "database" or place.name.endswith(".dbm"):  # SQLite writes both
             found.extend(place.name + suffix for suffix in COMPANIONS)
     return tuple(found)
 

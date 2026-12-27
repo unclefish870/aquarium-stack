@@ -16,7 +16,11 @@ from blocks import in_app, sources
 WRITER = "DocumentFiles"
 WRITER_USERS = {"platform/document_writer.py", "scribing.py", "bootstrap.py"}
 # Those that may apply a changeset to the tables of a file.
-FORMAT_USERS = {"platform/document_writer.py", "platform/document_record.py"}
+FORMAT_USERS = {
+    "platform/document_writer.py",
+    "platform/document_record.py",
+    "platform/documents.py",
+}
 
 
 def _modules() -> dict[str, ast.Module]:
@@ -44,7 +48,7 @@ def test_only_the_scribe_and_the_wiring_use_the_code_that_writes() -> None:
 
 
 def test_only_the_scribe_applies_changes_to_a_file() -> None:
-    reading = {"app.platform.documents.encode", "app.platform.documents.read_file"}
+    reading = {"app.platform.document_format.encode", "app.platform.documents.read_file"}
     found = [
         name
         for name, tree in _modules().items()

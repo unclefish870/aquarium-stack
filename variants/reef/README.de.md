@@ -2,8 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-Die mittlere Variante der [Aquarium-Familie](../../README.de.md#welche-passt-zu-dir) und die, die du heute benutzen
-kannst. Sie ist für mittelgroße Programme gemacht: eine vollständige Web-App mit eigener Logik, mit Arbeit im
+Die mittlere Variante der [Aquarium-Familie](../../README.de.md#welche-passt-zu-dir). Sie ist für mittelgroße Programme gemacht: eine vollständige Web-App mit eigener Logik, mit Arbeit im
 Hintergrund und auf Wunsch einem Datenbankserver daneben.
 
 Was jede Variante von Aquarium mitbringt, von Aquarium Core bis zu den Regeln für deinen Agenten, steht im
@@ -23,16 +22,14 @@ Was jede Variante von Aquarium mitbringt, von Aquarium Core bis zu den Regeln f�
 
 ## Wann eine andere Variante besser passt
 
-- **Aquarium Cove**, wenn dein Programm klein ist. Es ist in Entwicklung.
+- **[Aquarium Cove](../cove/README.de.md)**, wenn dein Programm klein ist und wenige Benutzer hat. Es kann später nach
+  Reef umziehen.
 - **Aquarium Atoll**, wenn die Arbeit eine GPU oder mehrere eigene Container braucht. Es ist geplant.
-
-Noch kann man keine von beiden benutzen. [Wie es weitergeht](../../README.de.md#wie-es-weitergeht) beschreibt, was sie
-können werden.
 
 ## Damit anfangen
 
-Heute gibt es nichts auszuwählen: Das Template ist Reef. Der [Schnellstart](../../README.de.md#schnellstart) führt dich
-vom Button **Use this template** bis zum ersten Gespräch mit deinem Agenten. In deinem Projekt gibt es diesen Ordner
+Der [Schnellstart](../../README.de.md#schnellstart) führt dich vom Button **Use this template** bis zum ersten Gespräch
+mit deinem Agenten. Er fragt dich, welche Variante dein Programm wird, und empfiehlt eine. In deinem Projekt gibt es diesen Ordner
 nicht mehr, seine Dateien liegen an ihrem Platz im Projekt, und die Seite „Über“ deines Programms nennt die Variante.
 
 Wenn du Aquarium selbst entwickelst: Was in diesem Ordner liegt und wie sich die Varianten den Rest teilen, steht in

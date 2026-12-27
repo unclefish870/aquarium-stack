@@ -27,6 +27,11 @@ Issue forms, so that a report arrives with what is needed.
 - `scripts/gates full` on x86-64 and ARM64
 - the unit and structural tests of the tools
 
+## Variants
+
+- Cove: changed, the same forms
+- Reef: changed, the same forms
+
 ## Notes
 
 More sections may follow.
@@ -39,13 +44,14 @@ def test_a_pull_request_by_the_rules_passes() -> None:
 
 def test_a_second_variant_makes_the_section_on_variants_a_duty() -> None:
     title, both = "feat: add issue forms", ["cove", "reef"]
-    assert check_pr.problems(title, "issue-forms", BODY, ["reef"]) == []
-    missing = check_pr.problems(title, "issue-forms", BODY, both)
+    before, _, _ = BODY.partition("## Variants")
+    assert check_pr.problems(title, "issue-forms", before, ["reef"]) == []
+    missing = check_pr.problems(title, "issue-forms", before, both)
     assert [problem.split(":")[1] for problem in missing] == [
         " ## Variants says nothing about Cove",
         " ## Variants says nothing about Reef",
     ]
-    said = BODY + "\n## Variants\n\n- Cove: not affected, it has no log\n- Reef: changed, the log\n"
+    said = before + "## Variants\n\n- Cove: not affected, it has no log\n- Reef: changed, the log\n"
     assert check_pr.problems(title, "issue-forms", said, both) == []
     assert check_pr.problems("fix(reef): fold the log", "fold-log", said, both) == []
     assert check_pr.problems("fix(cove): fold the log", "fold-log", said, both) == [
@@ -151,6 +157,10 @@ def test_a_filled_in_template_passes_with_its_hints_left_in() -> None:
         strict=True,
     ):
         filled = filled.replace(f"{heading}\n", f"{heading}\n\n{text}\n", 1)
+    each = "".join(
+        f"- {name.capitalize()}: changed, the hook\n" for name in check_pr.variant_names()
+    )
+    filled = filled.replace("## Variants\n", f"## Variants\n\n{each}", 1)
     assert check_pr.problems("feat: add the start hook", "start-hook", filled) == []
 
 

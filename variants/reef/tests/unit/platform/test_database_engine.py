@@ -19,8 +19,10 @@ import pytest
 
 from app.kernel.errors import AdapterError, ConfigError
 from app.platform import database_engine
-from app.platform.database import Database
+from app.platform.database import Database, DatabaseError, reading
+from app.platform.database_engine import uri
 from conftest import ROOT
+from databases import written
 
 TARGETS = ROOT / "config" / "build" / "targets.toml"
 
@@ -104,22 +106,6 @@ def test_the_sidecars_live_in_a_folder_of_the_group_not_in_the_sticky_dev_shm(
         connection.execute("CREATE TABLE probe (id INTEGER PRIMARY KEY)")
         assert list(database_engine.SIDECARS.glob("mw-*"))  # this database's, among other tests'
         assert not list(Path("/dev/shm").glob(f"mw-*{os.getpid()}*"))  # noqa: S108 - the default
-
-
-def test_a_folder_of_the_sidecars_of_another_user_and_group_is_refused(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    folder = tmp_path / "sidecars"
-    database_engine._check_sidecars(folder)
-    info = folder.stat()
-    monkeypatch.setattr(os, "geteuid", lambda: info.st_uid + 1)
-    monkeypatch.setattr(os, "getegid", lambda: info.st_gid + 1)
-    monkeypatch.setattr(os, "getgroups", lambda: [info.st_gid + 1])
-    with pytest.raises(ConfigError) as refused:
-        database_engine._check_sidecars(folder)
-    assert refused.value.message_key == "multiwriter_folder_foreign"
-    monkeypatch.setattr(os, "getgroups", lambda: [info.st_gid])
-    database_engine._check_sidecars(folder)  # another user ID of the group
 
 
 def _database(folder: Path, rows: int = 1) -> Path:
@@ -562,7 +548,7 @@ import sqlite3, sys, threading, time
 from pathlib import Path
 sys.path.insert(0, "src")
 from app.platform import database_engine
-from app.platform.database import uri
+from app.platform.database_engine import uri
 
 role, path = sys.argv[1], Path(sys.argv[2])
 database_engine.load()
@@ -605,7 +591,7 @@ import os, signal, sqlite3, sys
 from pathlib import Path
 sys.path.insert(0, "src")
 from app.platform import database_engine
-from app.platform.database import uri
+from app.platform.database_engine import uri
 
 def wrote():
     lines = Path("/proc/self/io").read_text().splitlines()
@@ -712,3 +698,73 @@ def test_no_process_keeps_the_segments_that_another_one_folded(tmp_path: Path) -
     assert [holder.returncode for holder in holders.values()] == [0] * len(_ROLES)
     with closing(_open(path)) as connection:
         assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def _raise_elsewhere(path: Path) -> None:
+    """Another writer through multiwriter raises the counter of note 1 and commits."""
+    with closing(sqlite3.connect(uri(path, created=True), uri=True, autocommit=True)) as other:
+        other.execute("UPDATE note SET text = CAST(text AS INTEGER) + 1 WHERE id = 1")
+
+
+@pytest.fixture
+def database(tmp_path: Path) -> Database:
+    """A database with the table `note`."""
+    database = Database(tmp_path / "config" / "core.sqlite", tmp_path / "config" / "locks")
+    with written(database) as connection:
+        connection.execute("CREATE TABLE note (id INTEGER PRIMARY KEY, text TEXT NOT NULL)")
+    return database
+
+
+def test_a_real_conflict_with_another_connection_is_run_again_and_counts_once(
+    database: Database,
+) -> None:
+    """DAT-11: multiwriter itself refuses the commit (`SQLITE_BUSY_SNAPSHOT`), no stand-in.
+
+    The first try reads a counter; another connection, through multiwriter as well, raises it and
+    commits before the try writes the same row. The try's commit loses, the second try reads the
+    new value: both raises count, each once.
+    """
+    with written(database) as connection:
+        connection.execute("INSERT INTO note (id, text) VALUES (1, '0')")
+    tries = 0
+    conflicts: list[BaseException] = []
+    for attempt in database.transactions():
+        with attempt as connection:
+            tries += 1
+            (value,) = connection.execute("SELECT text FROM note WHERE id = 1").fetchone()
+            if tries == 1:
+                _raise_elsewhere(database.path)
+            connection.execute("UPDATE note SET text = ? WHERE id = 1", (str(int(value) + 1),))
+        if attempt.conflict is not None:
+            conflicts.append(attempt.conflict)
+    assert tries == 2
+    (conflict,) = conflicts
+    assert isinstance(conflict, DatabaseError)  # the program's error, SQLite's as its cause
+    cause = conflict.__cause__
+    assert isinstance(cause, sqlite3.Error)
+    assert cause.sqlite_errorcode == 517  # SQLITE_BUSY_SNAPSHOT, from multiwriter itself
+    with database.connect() as connection:
+        assert connection.execute("SELECT text FROM note WHERE id = 1").fetchone() == ("2",)
+
+
+def test_a_database_is_written_through_multiwriter(database: Database) -> None:
+    """DAT-11: while a connection is open, multiwriter keeps its log next to the file."""
+    with database.connect() as connection:
+        connection.execute("SELECT count(*) FROM note").fetchone()
+        assert list(database.path.parent.glob("core.sqlite-mw*"))
+        with closing(reading(database.path)) as reader:
+            assert reader.execute("SELECT count(*) FROM note").fetchone() == (0,)
+    assert not list(database.path.parent.glob("core.sqlite-mw*"))
+
+
+def test_a_new_database_is_never_made_beside_multiwriters_files_of_an_earlier_one(
+    tmp_path: Path,
+) -> None:
+    """DAT-11: those files hold commits of a database that is gone; they would spoil a new one."""
+    path = tmp_path / "core.sqlite"
+    (tmp_path / "core.sqlite-mw").write_bytes(b"left over")
+    with pytest.raises(DatabaseError) as refused, Database(path, tmp_path).connect():
+        pass
+    assert refused.value.message_key == "database_stray_files"
+    assert refused.value.params["files"] == "core.sqlite-mw"
+    assert not path.exists()

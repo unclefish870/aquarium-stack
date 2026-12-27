@@ -70,7 +70,7 @@ def family(tmp_path: Path) -> Path:
 
 
 def test_the_template_s_parts_fit_together() -> None:
-    assert variant_parts.register_problems(ROOT) + variant_parts.parity_problems(ROOT) == []
+    assert variant_parts.main(["check"], ROOT) == 0
 
 
 @pytest.mark.parametrize(
@@ -101,6 +101,17 @@ def test_a_change_in_every_variant_needs_no_reason(family: Path) -> None:
     assert variant_parts.main(["check"], family) == 1  # somebody has still looked at both
     assert variant_parts.main(["confirm", "store"], family) == 0
     assert variant_parts.main(["check"], family) == 0
+
+
+def test_a_file_every_variant_has_alike_belongs_to_what_is_shared(
+    family: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write(family, "variants/reef/src/store.py", "lagoon\n")
+    variant_parts.confirm(family, "store", "Reef took Lagoon's")
+    assert variant_parts.main(["check"], family) == 1
+    assert "src/store.py is the same in every variant: move it" in capsys.readouterr().err
+    assert variant_parts.main(["count"], family) == 0
+    assert capsys.readouterr().out == "Files of its own: Lagoon 1, Reef 3\n"
 
 
 def test_a_change_of_what_is_shared_or_of_one_variant_alone_is_free(family: Path) -> None:

@@ -26,7 +26,8 @@ After a change to a skill, in this order: the index first, since it is one of th
 
 | Tool | What it does | Runs |
 | --- | --- | --- |
-| `variant_parts.py` | `check` stops a change to what one variant has for itself until the others follow or `confirm` says that it is that variant's alone; a test runs it | dev container |
+| `variant_parts.py` | `check` stops a change to what one variant has for itself until the others follow or `confirm` says that it is that variant's alone, and a file every variant has alike; a test runs it. `count` names how many files each has for itself, for the pull request of a release | dev container |
+| `in_variant.py` | runs commands in a copy settled on one variant, as a project has it: `cove -- mypy -- pytest tests/unit`; `--locked` lets the lock files, the notices and the chat package follow; `--here` settles the folder itself, for the CI | dev container; on the host for what needs Docker |
 | `pruned_copies.py` | says which copies of the program without some of its parts a change needs tested, for `scripts/gates check` | dev container |
 
 ## Sessions, pull requests, releases and the history

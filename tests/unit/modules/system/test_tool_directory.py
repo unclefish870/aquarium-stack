@@ -1,6 +1,6 @@
 """The tool directory with the system profile (DAT-07): its record, its file and the job check."""
 
-import json
+import copy
 import logging
 from dataclasses import replace
 from pathlib import Path
@@ -24,9 +24,10 @@ from app.modules.system.adapters.document_tool_directory import GROUP, TABLE, Do
 from app.modules.system.adapters.measured_tool_directory import MeasuredToolDirectory
 from app.modules.system.domain.tool_directory import require
 from app.platform.config_files import ConfigFiles
+from app.platform.document_format import DocumentsError
 from app.platform.document_record import Changeset, Put
 from app.platform.document_writer import DocumentFiles
-from app.platform.documents import Documents, DocumentsError, group_file
+from app.platform.documents import Documents, group_file
 from app.platform.tools import ToolFacts
 from fakes.system import FakeDirectoryProbe, InMemoryToolDirectory
 
@@ -143,10 +144,11 @@ def test_the_record_is_one_document_beside_the_program_s_other_documents(tmp_pat
     files.write_one(GROUP, Changeset([Put("notes", 1, {"text": "kept"})]))
     store.record(DIRECTORY)
     store.record(ToolDirectory(SYSTEM, (OK,)))
-    stored = json.loads(path.read_text(encoding="utf-8"))
-    assert stored["notes"] == {"1": {"text": "kept"}}
-    assert list(stored[TABLE]) == ["1"]
-    assert stored[TABLE]["1"]["tools"] == [
+    stored = Documents.of(path)
+    assert stored.all("notes") == [{"text": "kept"}]
+    (record,) = stored.all(TABLE)
+    assert record.doc_id == 1
+    assert record["tools"] == [
         {
             "name": "exiftool",
             "path": "/opt/tools/exiftool/exiftool",
@@ -156,7 +158,7 @@ def test_the_record_is_one_document_beside_the_program_s_other_documents(tmp_pat
             "capabilities": [],
         }
     ]
-    assert stored[TABLE]["1"]["system"]["memory_limit"] == 2_000_000_000
+    assert record["system"]["memory_limit"] == 2_000_000_000
 
 
 @pytest.mark.parametrize(
@@ -174,14 +176,13 @@ def test_the_record_is_one_document_beside_the_program_s_other_documents(tmp_pat
     ],
 )
 def test_a_record_of_another_form_counts_as_none(tmp_path: Path, change: object) -> None:
-    store, path, _ = _store(tmp_path)
+    store, path, files = _store(tmp_path)
     store.record(DIRECTORY)
-    stored = json.loads(path.read_text(encoding="utf-8"))
+    (stored,) = Documents.of(path).all(TABLE)
+    record = copy.deepcopy(dict(stored))
     assert callable(change)
-    change(stored[TABLE]["1"])
-    replaced = path.with_name("replaced")
-    replaced.write_text(json.dumps(stored), encoding="utf-8")
-    replaced.replace(path)  # a new version, as every write makes one
+    change(record)
+    files.write_one(GROUP, Changeset([Put(TABLE, 1, record)]))
     assert store.recorded() is None
     store.record(DIRECTORY)  # the next start replaces it
     assert store.recorded() == DIRECTORY

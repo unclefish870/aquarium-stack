@@ -11,6 +11,7 @@ import pytest
 from app.kernel.exit_codes import ExitCode
 from app.kernel.paths import AppPaths
 from app.modules.example.adapters.sha256sum import SHA256SUM, Sha256sumTool
+from app.platform.documents import Documents
 from app.platform.results import FILE as RESULTS
 from conftest import Run
 from databases import live
@@ -41,8 +42,7 @@ def test_the_start_records_the_checksum_tool_and_keeps_what_it_measured(
     assert (tool["name"], tool["path"], tool["state"]) == ("sha256sum", str(SHA256SUM), "ok")
     assert tool["version"][:1].isdigit()
     assert tool["sha256"] == hashlib.sha256(SHA256SUM.read_bytes()).hexdigest()
-    kept = json.loads((paths.config / RESULTS).read_text(encoding="utf-8"))["result"]
-    (entry,) = kept.values()
+    (entry,) = Documents.of(paths.config / RESULTS).all("result")
     assert entry["key"].startswith(f"tool:sha256sum:{SHA256SUM}:")
     assert entry["value"]["version"] == tool["version"]
     line = f"tool sha256sum  READY  {tool['version']} at {SHA256SUM}"

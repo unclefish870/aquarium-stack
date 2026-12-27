@@ -3,14 +3,14 @@
 Part of the base. Everything relational, counters and values that change often belong in SQLite;
 working data never comes here (DAT-01). The program's documents live in `/config/documents/`, one
 file per group (`<group>.tinydb`), so that a write replaces one group and the readers of the others
-keep their caches. The shipped ones are read from reference/seed/reference.tinydb and never written
+keep their caches. The shipped ones are read from reference/seed/reference.json and never written
 (DAT-03).
 
 Reading: every process keeps one open instance per file (`Documents.of`). Before each access it
 compares the file's inode, modification time and size with those it read; when one changed, it
 reads the file again and empties its caches: the query cache of each table (tinydb-smartcache,
-mended in `DocumentTable`) and the indexes (`Index`, with sortedcontainers). A reader never writes;
-its storage refuses it. The shipped documents are read once.
+mended in `DocumentTable`) and the indexes (`Index` in platform/document_index.py). A reader never
+writes; its storage refuses it. The shipped documents are read once.
 
 The caches of every file of a process are one participant of the memory regulator, kind
 `documents` (platform/memory_regulator.py, `DocumentsShare`): what they hold is estimated from the
@@ -29,7 +29,6 @@ The format stays TinyDB's JSON, written by `files.encode_json`: indented by 2, k
 
 import json
 import os
-import re
 import sys
 import threading
 import time
@@ -37,37 +36,25 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any, ClassVar, cast
 
-from sortedcontainers import SortedKeyList
 from tinydb.queries import QueryLike
 from tinydb.storages import Storage
 from tinydb.table import Document, Table
 from tinydb_smartcache import SmartCacheTable
 
-from app.kernel.errors import AdapterError
 from app.platform import memory_share
-from app.platform.files import decode_json, encode_json
-from app.platform.memory_regulator import DOCUMENTS
+from app.platform.document_format import GROUP, DocumentsError, Tables, decode
+from app.platform.document_index import DocumentsShare, Index, counted
 
 # A group's file: `<group>.tinydb` in the documents' folder.
 SUFFIX = ".tinydb"
-GROUP = re.compile(r"[a-z][a-z0-9_]{0,63}")
-# What a document's field holds for the index: its kind first, so that values of different kinds
-# never meet in one comparison. Lists, objects and missing fields are not indexed.
-_RANKS: tuple[tuple[type, int], ...] = ((bool, 1), (int, 2), (float, 2), (str, 3))
+# The documents' folder in /config and in a backup, and their files' name from another variant.
+_FOLDER = "documents"
+_TEXT_SUFFIX = ".json"
 _NOT_READ = (-1, -1, -1)
 # The query results each table keeps at most; the memory regulator's budget bounds their bytes.
 QUERY_CACHE_SIZE = 128
-# What an index takes for each document beside the document's copy: its entry and its key.
-_INDEX_ENTRY_BYTES = 160
 
-# Any (QUA-02): documents are schemaless by definition (DAT-07).
-type Tables = dict[str, dict[str, dict[str, Any]]]
-type Key = tuple[int, Any]
 type FileState = tuple[int, int, int]
-
-
-class DocumentsError(AdapterError):
-    """A document file is damaged or cannot be read or written, or a change is no JSON."""
 
 
 def group_file(folder: Path, group: str) -> Path:
@@ -81,47 +68,55 @@ def group_file(folder: Path, group: str) -> Path:
     return folder / f"{group}{SUFFIX}"
 
 
-def encode(tables: Mapping[str, Any]) -> bytes:
-    """TinyDB's JSON as the scribe writes it: indented by 2, sorted keys, UTF-8, a last newline.
+def shipped_file(seed: Path) -> Path:
+    """The shipped documents: the text in Git itself (DAT-03)."""
+    return seed / f"reference{_TEXT_SUFFIX}"
 
-    Raises:
-        DocumentsError: `documents_not_json`, a value JSON cannot hold, such as a key that is no
-            text or an integer beyond 64 bits.
+
+def document_bytes(document: Mapping[str, Any]) -> int:
+    """About how many bytes of its file a document takes: indented, two levels deep."""
+    text = json.dumps(document, indent=2, ensure_ascii=False)
+    return len(text.encode()) + 4 * text.count("\n")
+
+
+def backup_name(relative: str) -> str:
+    """The name of a file of /config in a backup: its own, since the documents are JSON already."""
+    return relative
+
+
+def copy_into_backup(source: Path, target: Path) -> bool:  # noqa: ARG001 - as in every variant
+    """Whether this copied a file for a backup; here every file of documents is copied as it is."""
+    return False
+
+
+def readable_from_backup(relative: str) -> bool:  # noqa: ARG001 - as in every variant
+    """Whether this variant reads a file of a backup; this one reads those of every variant."""
+    return True
+
+
+def take_from_backup(folder: Path) -> None:
+    """Gives the documents of a backup the names this variant reads them under (BAK-04).
+
+    One from a program of Aquarium Cove holds them in the same format as `<group>.json`.
+
+    Args:
+        folder: The unpacked backup, before it is switched in.
     """
-    try:
-        return encode_json(tables, indented=True) + b"\n"
-    except TypeError as error:
-        raise DocumentsError("documents_not_json", detail=str(error)) from error
+    for file in (folder / _FOLDER).glob(f"*{_TEXT_SUFFIX}"):
+        file.rename(file.with_suffix(SUFFIX))
 
 
-def decode(content: bytes, path: Path) -> Tables:
-    """The tables of a file's content; an empty file holds none.
-
-    Raises:
-        DocumentsError: `documents_damaged`, no JSON or not TinyDB's form.
-    """
-    if not content.strip():
-        return {}
-    try:
-        tables = decode_json(content)
-    except json.JSONDecodeError as error:
-        raise DocumentsError("documents_damaged", file=str(path)) from error
-    if not _tinydb_form(tables):
-        raise DocumentsError("documents_damaged", file=str(path))
-    return cast("Tables", tables)
+def keep(current: Path, restored: Path) -> bool:  # noqa: ARG001 - as in every variant
+    """Whether this copied documents a restore keeps; here a plain copy of the file is enough."""
+    return False
 
 
-def _tinydb_form(tables: object) -> bool:
-    """Tables by name, documents by their numeric ID, each document an object."""
-    if not isinstance(tables, dict):
-        return False
-    return all(
-        isinstance(table, dict)
-        and all(
-            isinstance(k, str) and k.isdigit() and isinstance(d, dict) for k, d in table.items()
-        )
-        for table in tables.values()
-    )
+def build_shipped(seed: Path, *, stale: bool = False) -> None:
+    """Builds the shipped documents; here the text in Git is what the program reads."""
+
+
+def close_connections() -> None:
+    """Closes this thread's connections to documents; here none stays open after a read."""
 
 
 def read_file(path: Path) -> tuple[Tables, FileState | None]:
@@ -249,7 +244,7 @@ class DocumentTable(SmartCacheTable):  # type: ignore[misc]  # smartcache brings
     def search(self, cond: QueryLike) -> list[Document]:
         """The documents a query matches, copies; cached unless the query says it cannot be."""
         cached = self._query_cache.get(cond)
-        _counted(hit=cached is not None)
+        counted(hit=cached is not None)
         if cached is not None:
             return [Document(d, d.doc_id) for d in cached]
         found = [doc for doc in self if cond(doc)]
@@ -286,59 +281,6 @@ class _Snapshot(Storage):
         raise DocumentsError("documents_read_only", file=str(self._documents.path))
 
 
-class Index:
-    """Equality and order over one field of one table: a `dict` and a `SortedKeyList`.
-
-    Built from the documents as they are; the reader builds it on first use and drops it when
-    the file changes. Text, numbers and truth values are indexed, each kind apart: a range over
-    numbers never meets a text.
-
-    Args:
-        documents: The table's documents.
-        field: The field.
-    """
-
-    def __init__(self, documents: Iterable[Document], field: str) -> None:
-        self._equal: dict[Key, list[Document]] = {}
-        self._sorted: SortedKeyList = SortedKeyList(key=lambda entry: entry[0])
-        self.size = 0  # the bytes it holds, estimated
-        for document in documents:
-            key = index_key(document.get(field))
-            if key is None:
-                continue
-            self._equal.setdefault(key, []).append(document)
-            self._sorted.add((key, document))
-            self.size += sys.getsizeof(document) + _INDEX_ENTRY_BYTES
-
-    def equal(self, value: object) -> list[Document]:
-        """The documents whose field holds the value."""
-        key = index_key(value)
-        return [] if key is None else list(self._equal.get(key, ()))
-
-    def between(
-        self, low: object, high: object, *, inclusive: tuple[bool, bool] = (True, True)
-    ) -> list[Document]:
-        """The documents whose field lies between two values of one kind, in order."""
-        low_key, high_key = index_key(low), index_key(high)
-        if low_key is None or high_key is None or low_key[0] != high_key[0]:
-            return []
-        found = self._sorted.irange_key(low_key, high_key, inclusive=inclusive)
-        return [document for _, document in found]
-
-    def ordered(self, *, reverse: bool = False) -> list[Document]:
-        """Every indexed document, ordered by the field; equal values keep their order."""
-        entries = reversed(self._sorted) if reverse else iter(self._sorted)
-        return [document for _, document in entries]
-
-
-def index_key(value: object) -> Key | None:
-    """The key of a value in an index; `None` for one that is not indexed."""
-    for kind, rank in _RANKS:
-        if isinstance(value, kind):
-            return rank, value
-    return None
-
-
 class Documents:
     """One file of documents, open for reading in this process; `Documents.of` gives it.
 
@@ -367,7 +309,7 @@ class Documents:
         self.snapshot: Tables = {}
         self._storage = _Snapshot(self)
         self._tables: dict[str, DocumentTable] = {}
-        self._indexes: dict[tuple[str, str], Index] = {}
+        self._indexes: dict[tuple[str, str], Index[Document]] = {}
         # When each table's query cache and each index was used last, for `drop_oldest`.
         self._used: dict[tuple[str, str], float] = {}
 
@@ -458,15 +400,22 @@ class Documents:
             )
         return table
 
-    def _index(self, table: str, field: str) -> Index:
+    def _index(self, table: str, field: str) -> Index[Document]:
         self._fresh()
         index = self._indexes.get((table, field))
-        _counted(hit=index is not None)
+        counted(hit=index is not None)
         if index is None:
             documents = self._table(table).all()
             index = self._indexes[(table, field)] = Index(documents, field)
         self._used[(table, field)] = time.monotonic()
         return index
+
+    def stored_bytes(self) -> int:
+        """How many bytes the documents take on the disk; 0 without a file."""
+        try:
+            return self.path.stat().st_size
+        except FileNotFoundError:
+            return 0
 
     def cached_bytes(self) -> int:
         """What the query caches and indexes of the file hold, estimated."""
@@ -526,58 +475,9 @@ def _copies(documents: list[Document]) -> list[Document]:
     return [Document(d, d.doc_id) for d in documents]
 
 
-_counts_lock = threading.Lock()
-_counts = [0, 0]  # hits and misses of the query caches and indexes of this process
-
-
-def _counted(*, hit: bool) -> None:
-    with _counts_lock:
-        _counts[0 if hit else 1] += 1
-
-
-class DocumentsShare(memory_share.Participant):
-    """The query caches and indexes of every open file as one participant, kind `documents`."""
-
-    def __init__(self) -> None:
-        super().__init__(DOCUMENTS)
-        self._limit = memory_share.limit(DOCUMENTS)
-
-    def current_bytes(self) -> int:
-        """What the caches of every open file hold, estimated."""
-        return sum(documents.cached_bytes() for documents in _open_files())
-
-    def units(self) -> int:
-        """1 when the process reads documents."""
-        return 1 if _open_files() else 0
-
-    def hits(self) -> tuple[int, int]:
-        """Hits and misses of the query caches and the indexes."""
-        with _counts_lock:
-            return _counts[0], _counts[1]
-
-    def set_limit(self, limit: int) -> None:
-        """Takes the new limit and drops what lies above it."""
-        self._limit = limit
-        self.shrink()
-
-    def shrink(self) -> None:
-        """Drops the parts used longest ago, over every file, until the rest fits."""
-        files = _open_files()
-        total = sum(documents.cached_bytes() for documents in files)
-        while total > self._limit:
-            used = [(documents.oldest_use(), documents) for documents in files]
-            candidates = [(at, documents) for at, documents in used if at is not None]
-            if not candidates:
-                return
-            freed = min(candidates, key=lambda pair: pair[0])[1].drop_oldest()
-            if not freed:
-                return
-            total -= freed
-
-
 def _open_files() -> list[Documents]:
     with Documents._open_lock:  # the class's own registry
         return list(Documents._open.values())
 
 
-SHARE = memory_share.join(DocumentsShare())
+SHARE = memory_share.join(DocumentsShare(_open_files))

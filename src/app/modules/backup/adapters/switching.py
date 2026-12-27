@@ -38,14 +38,15 @@ class RestoreSwitching:
         config: The config volume, where the staging folders are.
         run: The run folder, where the handover is.
         instance_lock: `serve`'s lock: held while it runs.
-        databases: The databases the switch replaces, which stay closed meanwhile.
+        databases: The databases the switch replaces, which stay closed meanwhile, and what else
+            is held closed like one (platform/document_writer.py, `switch_guards`).
         close: Closes this process's connections to them.
         encode: The job's exit code and result as JSON text, from the report.
         decode: The report again from that JSON text.
         job: The job this process runs, `None` outside a job.
         sleep: Waits while `serve` is to end this process.
         held: Lock files the switch holds exclusively once the databases are closed: the writers
-            of the documents hold theirs shared while they write (platform/document_writer.py).
+            of the documents may hold one shared while they write (`switch_guards`).
     """
 
     def __init__(  # noqa: PLR0913 - the parts tests replace

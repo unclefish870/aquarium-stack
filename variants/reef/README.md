@@ -2,8 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-The middle one of the [Aquarium family](../../README.md#which-one-suits-you), and the one you can use today. It is made
-for mid-sized programs: a complete web app with its own logic, with work in the background and, if you want one, a
+The middle one of the [Aquarium family](../../README.md#which-one-suits-you). It is made for mid-sized programs: a complete web app with its own logic, with work in the background and, if you want one, a
 database server beside it.
 
 What every variant of Aquarium brings, from Aquarium Core to the rules for your agent, is in the
@@ -23,15 +22,13 @@ What every variant of Aquarium brings, from Aquarium Core to the rules for your 
 
 ## When another one will suit you better
 
-- **Aquarium Cove**, when your program is small. It is in development.
+- **[Aquarium Cove](../cove/README.md)**, when your program is small and has a few users. It can move to Reef later.
 - **Aquarium Atoll**, when the work needs a GPU or several containers of your own. It is planned.
-
-Neither can be used yet. [What is next](../../README.md#what-is-next) says what they will be.
 
 ## Start with it
 
-There is nothing to choose today: the template is Reef. The [quickstart](../../README.md#quickstart) leads you from the
-button **Use this template** to the first conversation with your agent. In your project this folder is gone, its files
+The [quickstart](../../README.md#quickstart) leads you from the button **Use this template** to the first conversation
+with your agent, which asks you which variant your program becomes and recommends one. In your project this folder is gone, its files
 lie in their places among the others, and your program's About page names the variant.
 
 If you develop Aquarium itself: what lies in this folder, and how the variants share the rest, is in

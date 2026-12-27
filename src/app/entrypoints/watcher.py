@@ -89,7 +89,7 @@ from app.entrypoints.web.steward_state import (
 )
 from app.kernel.events import Event
 from app.platform import capacity, memory_share, watched
-from app.platform.capacity import MIN_WORKERS, Cpu, Memory, Usage
+from app.platform.capacity import Cpu, Memory, Usage
 from app.platform.files import parse_json
 from app.platform.memory_regulator import (
     KINDS,
@@ -114,6 +114,7 @@ from app.platform.regulator import (
     WebWorker,
 )
 from app.platform.serve_state import RESTORE_STOPPING, ServeState, read_state
+from app.platform.variant import MIN_WORKERS
 from app.platform.watcher_state import (
     DRAINED,
     FROZEN,

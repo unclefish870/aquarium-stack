@@ -38,7 +38,8 @@ from app.kernel import threads
 from app.kernel.errors import UnsupportedVersionError
 from app.kernel.events import Event
 from app.kernel.paths import rack_cache_for  # aquarium:part rack-cache
-from app.platform import change_connections, locks, versions
+from app.platform import change_connections, documents, locks, versions
+from app.platform.counting import COUNTS
 from app.platform.database import reading
 from app.platform.meter import Meter
 from app.platform.routers import CORE, PROGRAM
@@ -47,6 +48,8 @@ logger = logging.getLogger(__name__)
 
 # What the cache `default` of a process may take when it is this process's own.
 SESSIONS_BYTES = 8 * 1024 * 1024
+# What the counts of the API calls may take in a cache of their own: about 10,000 calls.
+COUNTS_BYTES = 1024 * 1024
 # Django's password rules (SEC-09).
 PASSWORD_MINIMUM = 8
 _VALIDATION = "django.contrib.auth.password_validation"
@@ -90,13 +93,19 @@ def core_settings(  # noqa: PLR0913 - one per part the program decides
         The settings, as `django.conf.settings.configure()` takes them.
     """
     caches: dict[str, object] = {
-        # The sessions and the counts of the API calls (platform/counting.py): of this process,
-        # unless every process of the container shares them.
+        # The sessions, of this process unless every process of the container shares them.
         "default": {
             "BACKEND": f"{_PACKAGE}.cache_blade.BladeCache",
             "LOCATION": "default",
             "TIMEOUT": None,
             "OPTIONS": {"MAX_BYTES": SESSIONS_BYTES},
+        },
+        # The counts of the API calls (platform/counting.py), so that no session takes their place.
+        COUNTS: {
+            "BACKEND": f"{_PACKAGE}.cache_blade.BladeCache",
+            "LOCATION": COUNTS,
+            "TIMEOUT": None,
+            "OPTIONS": {"MAX_BYTES": COUNTS_BYTES},
         },
         # What every request needs, per version (platform/versions.py), as JSON, bounded in bytes
         # (platform/cache_blade.py).
@@ -107,7 +116,8 @@ def core_settings(  # noqa: PLR0913 - one per part the program decides
         },
     }
     # aquarium:begin part rack-cache
-    # Shared by every process of the container (DAT-18).
+    # Shared by every process of the container (DAT-18), with the counts.
+    del caches[COUNTS]
     caches["default"] = {
         "BACKEND": f"{_PACKAGE}.cache_backend.RackCache",
         "LOCATION": str(rack_cache or rack_cache_for(database.parent)),
@@ -220,11 +230,12 @@ def close_connections() -> None:
 
 
 def _close_all() -> None:
-    """Closes this thread's connections: Django's and those for changes (change_connections.py)."""
+    """Closes this thread's connections: Django's, those for changes and those to documents."""
     from django.db import connections  # noqa: PLC0415 - Django is set up
 
     connections.close_all()
     change_connections.close()
+    documents.close_connections()
 
 
 def extend(values: Mapping[str, object]) -> None:

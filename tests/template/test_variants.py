@@ -12,8 +12,10 @@ import dataclasses
 import json
 import re
 import shutil
+import subprocess
 import tomllib
 from collections.abc import Iterable
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Any  # Any (QUA-02): blocks.toml as tomllib reads it
 
@@ -36,6 +38,7 @@ RULES = (".agents/skills/aquarium-", "chat/")
 # choice, by `scripts/licenses generate`, uv, `scripts/generate_docs.py` and the chat package.
 WRITTEN_LATER = (
     "THIRD_PARTY_NOTICES.md",
+    "reference/seed/reference.json",
     "uv.lock",
     *(name for name in prune.repo_files(ROOT) if name.startswith("chat/knowledge-")),
     *prune.GENERATED_LATER,
@@ -231,8 +234,8 @@ def test_a_program_of_reef_has_nothing_of_the_other(reef: Path, tmp_path: Path) 
     assert [line for line in left if not line.startswith("tests/template/")] == []
     assert not (reef / "variants").exists()
     assert prune.recorded_variant(reef) == "reef"
-    assert (reef / "src/app/platform/database.py").read_bytes() == (
-        ROOT / "variants/reef/src/app/platform/database.py"
+    assert (reef / "src/app/platform/database_engine.py").read_bytes() == (
+        ROOT / "variants/reef/src/app/platform/database_engine.py"
     ).read_bytes()
 
 
@@ -315,7 +318,7 @@ def test_choosing_again_changes_nothing_and_another_variant_is_refused(reef: Pat
 def test_a_restored_block_brings_its_part_of_the_variant_s_own_files(tmp_path: Path) -> None:
     """BLK-05: the template keeps the file below `variants/reef/`, the project at its place."""
     template = copied(tmp_path / "template")
-    own = "src/app/platform/host.py"
+    own = "src/app/platform/variant.py"
     kept = template / "variants/reef" / own
     marker = "aquarium" + ":block sortable"
     with_block = f"{kept.read_text(encoding='utf-8')}\n\n_SORTED = 1  # {marker}\n"
@@ -334,6 +337,45 @@ def test_a_restored_block_brings_its_part_of_the_variant_s_own_files(tmp_path: P
     assert (project / own).read_text(encoding="utf-8") == with_block
     assert not (project / "variants").exists()
     assert [name for name in names if (project / name).read_bytes() != before[name]] == []
+
+
+def test_a_program_of_cove_becomes_one_of_reef(tmp_path: Path) -> None:
+    """The move gives exactly the program the setup makes, and keeps what the project changed."""
+    template = copied(tmp_path / "template")
+    only = prune.Selection(template_only=True)
+    ends = {}
+    for name in ("cove", "reef"):
+        ends[name] = prune.copy_files(template, tmp_path / name)
+        prune.choose_variant(ends[name], name)
+        prune.prune_repository(ends[name], only, relock=False, regenerate_docs=False)
+    project = ends["cove"]
+    changed = project / "src/app/platform/sizes.py"
+    own = changed.read_text(encoding="utf-8") + "\n\nOWN = 1\n"
+    changed.write_text(own, encoding="utf-8")
+    git = partial(
+        subprocess.run, cwd=project, check=True, capture_output=True, text=True, timeout=60
+    )
+    identity = ["git", "-c", "user.name=t", "-c", "user.email=t@localhost"]
+    git([*identity, "init", "-q"])
+    git([*identity, "add", "-A", "-f"])
+    git([*identity, "commit", "-qm", "project"])
+    laid_out = tmp_path / "laid-out"
+    update_standards.lay_out_move(project, laid_out, variant="reef", source=template)
+    git([*identity, "fetch", "-q", str(laid_out)])
+    git([*identity, "cherry-pick", "--no-commit", "FETCH_HEAD"])
+    # An access from outside is a building block this program never had.
+    outside = prune.Selection(blocks=frozenset({"external-access"}))
+    prune.prune_repository(ends["reef"], outside, relock=False, regenerate_docs=False)
+    written = {*WRITTEN_LATER, "src/app/platform/sizes.py"}
+    names = {name for name in prune.repo_files(ends["reef"]) if name not in written}
+    assert {name for name in prune.repo_files(project) if name not in written} == names
+    different = [
+        name
+        for name in names
+        if (project / name).read_bytes() != (ends["reef"] / name).read_bytes()
+    ]
+    assert different == []
+    assert changed.read_text(encoding="utf-8") == own
 
 
 def test_the_folders_both_source_roots_have_carry_no_init() -> None:
@@ -418,12 +460,15 @@ def test_a_folder_variants_of_the_project_s_own_stays(reef: Path) -> None:
 def test_an_unknown_variant_and_a_file_in_the_way_change_nothing(tmp_path: Path) -> None:
     root = copied(tmp_path)
     before = prune.repo_files(root)
-    with pytest.raises(ValueError, match="unknown variant 'atol'; there is reef"):
+    shipped = prune.variant_names(prune.load_manifest(root))
+    with pytest.raises(ValueError, match=f"unknown variant 'atol'; there is {', '.join(shipped)}"):
         prune.choose_variant(root, "atol")
-    (root / "src/app/platform/database.py").write_text("", encoding="utf-8")
-    with pytest.raises(ValueError, match=r"shared files stand where .*platform/database\.py"):
+    (root / "src/app/platform/database_engine.py").write_text("", encoding="utf-8")
+    with pytest.raises(
+        ValueError, match=r"shared files stand where .*platform/database_engine\.py"
+    ):
         prune.choose_variant(root, "reef")
-    assert set(prune.repo_files(root)) == {*before, "src/app/platform/database.py"}
+    assert set(prune.repo_files(root)) == {*before, "src/app/platform/database_engine.py"}
 
 
 def test_the_setup_refuses_another_variant_and_writes_the_chat_anew(
@@ -434,10 +479,12 @@ def test_the_setup_refuses_another_variant_and_writes_the_chat_anew(
     config = setup_tool.SetupConfig(
         name="p", description="d", owner="o", git_variant="local-only", variant="lagon"
     )
-    with pytest.raises(ValueError, match="unknown variant 'lagon'; there is lagoon, reef"):
+    names = ", ".join(prune.variant_names(prune.load_manifest(root)))
+    with pytest.raises(ValueError, match=f"unknown variant 'lagon'; there is {names}"):
         setup_tool.apply_setup(root, config, dry_run=True)
     rule = root / ".agents/skills/aquarium-data/SKILL.md"
-    rule.write_text(rule.read_text("utf-8") + "\nReef's.  # aquarium:variant reef\n", "utf-8")
+    line = "\nReef's.  # aquarium:" + "variant reef\n"  # no marker of this file
+    rule.write_text(rule.read_text("utf-8") + line, "utf-8")
     chat_package.write_knowledge(root)
     assert "Reef's.  #" in _knowledge(root)
 

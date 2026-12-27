@@ -454,6 +454,52 @@ restore keeps that record. Settings from environment variables and Docker secret
 new computer as before. Without the Docker secret `backup_signing_key` the new installation has a new key, and with
 `backup.signature: strict` it asks you to confirm the fingerprint of the old one.
 
+<!-- aquarium:begin variant cove -->
+## Moving to a larger variant
+
+A program made as Aquarium Cove can move to Aquarium Reef when it outgrows the light variant. The interface, the
+modules, the accounts and the data stay the same; the code of Aquarium underneath is exchanged. There is no way back,
+and none from Reef to Cove: a program of the light variant refuses the backup of a larger one (`backup_other_variant`).
+
+**The code.** On a new branch, with nothing uncommitted, in the project's folder:
+
+```bash
+git switch -c move-to-reef
+mkdir ../aquarium-move
+scripts/update_standards variant reef --target ../aquarium-move
+git fetch ../aquarium-move && git cherry-pick --no-commit FETCH_HEAD
+```
+
+The first commit in that folder is Aquarium's own code as your project has it, the second the same version as Reef, both
+without the building blocks, languages and tools you left out. Git carries over only the difference. Your modules, your
+pages and your tests are not in it. Where you changed a file of Aquarium yourself, on the same lines, Git stops and
+marks both sides (`both modified`); keep your change where it still applies.
+
+Then the lock files and the files that commands write follow the new variant, and the checks prove the result:
+
+```bash
+git checkout FETCH_HEAD -- uv.lock frontend/package-lock.json
+scripts/dev --no-build uv lock
+scripts/dev --no-build sh -c 'cd frontend && npm install --package-lock-only --ignore-scripts --no-audit --no-fund'
+scripts/update_toolchain fetch
+scripts/licenses generate
+scripts/dev python scripts/generate_docs.py
+scripts/gates full
+```
+
+What only Reef offers, such as access from outside, is not switched on by the move: `scripts/prune --restore` brings a
+building block afterward.
+
+**The data.** It travels in a backup, so the old program stays as it is until the new one runs:
+
+1. In the running program, make a backup: `docker compose exec app <program> backup`. Then stop it with
+   `docker compose down`.
+2. Give the new program an empty `/config`: another folder in `CONFIG_PATH`, or another named volume. `/data` stays.
+   Keep the old `/config`.
+3. Build and start the new program, and restore the backup on the setup page, as on [a new computer](#a-new-computer).
+4. Sign in and look at your data. If something is wrong, start the old version again on the old `/config`.
+
+<!-- aquarium:end variant cove -->
 ## Removing
 
 `docker compose down` removes the container and keeps both volumes: started again, the program finds everything as

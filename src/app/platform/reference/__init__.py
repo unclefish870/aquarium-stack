@@ -15,7 +15,8 @@ directly (DAT-06).
 A build writes a new file through a database alias of its own, `reference_build`: Django's
 migrations of the app `reference`, then one `<table>.csv` per table (its header names the
 columns, an empty field is NULL), then it switches the file in with one rename. Django is imported
-only inside the functions, so that importing this module costs nothing.
+only inside the functions, so that importing this module costs nothing. Where the variant reads the
+shipped documents from a file of its own, that one is built with it (platform/documents.py).
 """
 
 import json
@@ -29,6 +30,7 @@ from pathlib import Path
 
 from app.kernel.errors import ConfigError
 from app.kernel.events import Event
+from app.platform import documents
 from app.platform.database import DatabaseError
 from app.platform.files import parse_json, read_csv
 from app.platform.orm import translated
@@ -83,6 +85,7 @@ def build(seed: Path, target: Path) -> int:
         temporary.chmod(0o644)
         temporary.replace(target)
         mark_built(target, seed)
+        documents.build_shipped(seed)
     finally:
         for leftover in (temporary, *temporary.parent.glob(f"{temporary.name}-*")):
             leftover.unlink(missing_ok=True)
@@ -188,6 +191,7 @@ def refresh(seed: Path, target: Path, *, apart: bool = False) -> None:
         target: The database file.
         apart: Build in a process of its own: this one has no Django of the program set up.
     """
+    documents.build_shipped(seed, stale=True)
     if not target.exists():
         _build(seed, target, apart=apart)
         return

@@ -18,7 +18,8 @@ from app.entrypoints.web.once import OnceMiddleware
 from app.entrypoints.web.wsgi import SITE
 from app.kernel.events import Event
 from app.platform import once, request_ids
-from app.platform.database import DatabaseBusyError, uri
+from app.platform.database import DatabaseBusyError
+from app.platform.database_engine import uri
 from app.platform.once_run import TwoDatabasesError
 from app.platform.routers import CORE, PROGRAM
 from databases import core_database
@@ -191,6 +192,7 @@ def test_a_commit_that_lost_rolls_back_and_answers_503_for_the_steward_to_send_a
     assert request_ids.answered(key) is None
 
 
+# aquarium:begin variant reef
 def test_a_real_conflict_with_another_writer_answers_503_and_the_request_sent_again_runs_once(
     tmp_path: Path,
 ) -> None:
@@ -227,6 +229,9 @@ def test_a_real_conflict_with_another_writer_answers_503_and_the_request_sent_ag
     assert (again.status_code, again.content) == (200, b"202")
     assert (stored.status_code, stored.content) == (200, b"202")
     assert _model(CORE).objects.get(key=1).status == 202  # each raise once
+
+
+# aquarium:end variant reef
 
 
 def test_the_log_line_waits_for_the_answer_and_a_503_logs_nothing() -> None:

@@ -226,7 +226,7 @@ The agent builds no route, view, serializer or admin page: `urls.py` makes one a
 renders only the islands, the error and the maintenance pages (UI-03, UI-04), `/llms.txt` and the OpenAPI document are
 generated (UI-17, UI-18), the web server and its workers are fixed (UI-02). What the code must respect:
 
-- It runs in up to 32 threads per web worker and in several workers and processes: no module-level state that
+- It runs in many threads per web worker and in several processes: no module-level state that
   changes, no cache in memory as the truth, nothing a second process must see unless it is in the database (ARC-01,
   DAT-18).
 - A request has ten seconds before its answer begins, whatever the flags: longer work is `queued`, never a wait in a view;

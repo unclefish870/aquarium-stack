@@ -102,16 +102,25 @@ def test_the_atomic_check_finds_each_form() -> None:
 
 
 def test_no_transaction_takes_the_lock_of_one_writer() -> None:
-    """DAT-11: the engine has none; `BEGIN IMMEDIATE` would only serialize the writers again.
+    """DAT-11: the database engine alone knows how a transaction that writes begins.
 
-    The external database may be a plain SQLite file (DAT-13), which has that lock: one process
-    migrates it at a time.
+    Everywhere else `BEGIN IMMEDIATE` would only serialize the writers again, or wait beside their
+    queue. The external database may be a plain SQLite file (DAT-13), which has that lock: one
+    process migrates it at a time.
     """
-    plain = "src/app/platform/gateways/relational_gateway/dialects.py"
+    own = {
+        "src/app/platform/gateways/relational_gateway/dialects.py",
+        # aquarium:begin variant cove
+        "variants/cove/src/app/platform/database_engine.py",
+        "variants/cove/src/app/platform/documents.py",
+        "variants/cove/src/app/platform/sqlite_backend/base.py",
+        "variants/cove/src/app/platform/write_queue.py",
+        # aquarium:end variant cove
+    }
     found = [
         name
         for path in _sources()
-        if (name := str(path.relative_to(ROOT))) != plain
+        if (name := str(path.relative_to(ROOT))) not in own
         and any(
             lock in path.read_text(encoding="utf-8")
             for lock in ("BEGIN IMMEDIATE", "BEGIN EXCLUSIVE", "transaction_mode")
@@ -233,26 +242,40 @@ def test_the_step_check_finds_pages() -> None:
     assert _stepwise("source.backup(target, 100)\n") == [1]
 
 
-# aquarium:begin variant reef
+def _opens(node: ast.AST) -> bool:
+    """Whether a call names a database for the engine, or opens it there."""
+    if not isinstance(node, ast.Call):
+        return False
+    if ast.unparse(node.func) == "database_engine.connect":
+        return True
+    return _called(node) == "uri"
+
+
 def _names(node: ast.AST) -> bool:
-    """Whether the code names a database for multiwriter."""
+    """Whether the code names a database for the engine."""
     return any(_called(inner) == "uri" for inner in ast.walk(node))
 
 
 def _past_the_lock(source: str) -> list[int]:
-    """The lines outside `opening()` that name a database for multiwriter, or use such a name."""
+    """The lines outside `opening()` that name a database for the engine, or use such a name.
+
+    The engine's own `connect` is left out: whoever calls it holds the lock.
+    """
     tree = ast.parse(source)
     held = {
         inner
         for node in ast.walk(tree)
-        if isinstance(node, ast.With)
-        and any(_called(item.context_expr) == "opening" for item in node.items)
+        if (
+            isinstance(node, ast.With)
+            and any(_called(item.context_expr) == "opening" for item in node.items)
+        )
+        or (isinstance(node, ast.FunctionDef) and node.name == "connect" and _names(node))
         for inner in ast.walk(node)
     }
     found = {
         node.lineno
         for node in ast.walk(tree)
-        if isinstance(node, ast.Call) and _called(node) == "uri" and node not in held
+        if isinstance(node, ast.Call) and _opens(node) and node not in held
     }
     for function in ast.walk(tree):
         if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
@@ -273,11 +296,13 @@ def _past_the_lock(source: str) -> list[int]:
     return sorted(found)
 
 
-def test_every_connection_through_multiwriter_is_opened_in_its_lock() -> None:
-    """BAK-04: only `database.uri()` names multiwriter's VFS, and only in `opening()`."""
+def test_every_connection_through_the_engine_is_opened_in_its_lock() -> None:
+    """BAK-04: only `database_engine.uri()` names such a connection, and only in `opening()`."""
     sources = {str(path.relative_to(ROOT)): path.read_text(encoding="utf-8") for path in _sources()}
+    # aquarium:begin variant reef
     naming = [name for name, source in sources.items() if "vfs=multiwriter" in source]
-    assert naming == ["variants/reef/src/app/platform/database.py"]
+    assert naming == ["variants/reef/src/app/platform/database_engine.py"]
+    # aquarium:end variant reef
     found = [
         f"{name}:{line}" for name, source in sources.items() for line in _past_the_lock(source)
     ]
@@ -297,8 +322,6 @@ def test_the_lock_check_finds_a_connection_past_it() -> None:
         "connect(uri(path, created=True))\n"
         "with closing(connect(database.uri(path, created=True))):\n"
         "    pass\n"
+        "database_engine.connect(path, created=True)\n"
     )
-    assert _past_the_lock(source) == [6, 9, 10]
-
-
-# aquarium:end variant reef
+    assert _past_the_lock(source) == [6, 9, 10, 12]

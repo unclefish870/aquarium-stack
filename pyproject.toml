@@ -146,7 +146,7 @@ line-length = 100
 target-version = "py315"
 src = [
     "src", "scripts", "tests", "tests/support",
-    "variants/reef/src",  # aquarium:variant layout
+    "variants/reef/src", "variants/cove/src",  # aquarium:variant layout
 ]
 extend-exclude = ["playground", "toolchain"]
 # Run with the host's python3 (FIN-08, agent hooks): formatted and checked for the oldest one a host may bring. The
@@ -216,10 +216,15 @@ module = ["diskcache", "diskcache.*"]
 ignore_missing_imports = true
 # aquarium:end part rack-cache
 
-# aquarium:begin variant reef
-# sortedcontainers and tinydb-smartcache bring no types (DAT-07): platform/documents.py takes them as Any.
+# sortedcontainers brings no types (DAT-07): platform/document_index.py takes it as Any.
 [[tool.mypy.overrides]]
-module = ["sortedcontainers", "sortedcontainers.*", "tinydb_smartcache", "tinydb_smartcache.*"]
+module = ["sortedcontainers", "sortedcontainers.*"]
+ignore_missing_imports = true
+
+# aquarium:begin variant reef
+# Nor does tinydb-smartcache: platform/documents.py takes it as Any.
+[[tool.mypy.overrides]]
+module = ["tinydb_smartcache", "tinydb_smartcache.*"]
 ignore_missing_imports = true
 # aquarium:end variant reef
 
@@ -398,7 +403,7 @@ extend-exclude = [
     "config/frontend/i18n/de.json",  # aquarium:language de
     "docs/reference/",
     "frontend/package-lock.json",
-    "reference/seed/reference.tinydb",  # aquarium:variant reef
+    "reference/seed/reference.json",
     "src/app/entrypoints/web/static/vendor/",
     "uv.lock",
 ]

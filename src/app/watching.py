@@ -33,10 +33,11 @@ from app.entrypoints.web.steward_state import (
 from app.kernel.errors import SettingsError  # aquarium:part worker-limit
 from app.kernel.paths import AppPaths  # aquarium:part worker-limit
 from app.platform import database_engine, watched
-from app.platform.capacity import MIN_WORKERS, ceiling  # aquarium:part worker-limit
+from app.platform.capacity import ceiling  # aquarium:part worker-limit
 from app.platform.database import reading
 from app.platform.serve_state import state_path
 from app.platform.settings_definition import load_definition  # aquarium:part worker-limit
+from app.platform.variant import MIN_WORKERS  # aquarium:part worker-limit
 from app.platform.watcher_state import state_file
 from app.stewards import children_paths, log_settings, log_to_spool
 

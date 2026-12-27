@@ -84,8 +84,10 @@ class Event(StrEnum):
     TOOL_UNUSABLE = "tool_unusable"  # the start found a tool missing, failing or not fitting
     TOOLS_RECORDED = "tools_recorded"  # the start replaced the tool directory (DAT-07)
     TOOLS_NOT_RECORDED = "tools_not_recorded"
+    # aquarium:begin variant reef
     DOCUMENTS_NOT_WRITTEN = "documents_not_written"  # a file could not be written (DAT-07)
-    SCRIBE_STARTED = "scribe_started"  # aquarium:variant reef
+    SCRIBE_STARTED = "scribe_started"
+    # aquarium:end variant reef
     BACKUP_CREATED = "backup_created"
     BACKUP_FAILED = "backup_failed"
     BACKUP_DROPPED = "backup_dropped"  # a waiting backup beyond `backup.keep` was removed

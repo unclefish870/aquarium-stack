@@ -14,14 +14,14 @@ out, and a restore keeps the one that is there (BAK-02). The clean-up keeps the 
 
 import contextlib
 import hashlib
-import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
 from app.kernel.errors import AdapterError
+from app.platform.document_format import DocumentsError
 from app.platform.document_record import Write, transaction
-from app.platform.documents import Documents, DocumentsError, group_file
+from app.platform.documents import Documents, document_bytes, group_file
 
 GROUP = "results"
 # The file, relative to /config: a backup leaves it out (bootstrap.py).
@@ -96,10 +96,10 @@ class KeptResults:
 
     def _pruned(self) -> int:
         kept = sorted(
-            (str(document.get("at")), document.doc_id, _size(document))
+            (str(document.get("at")), document.doc_id, document_bytes(document))
             for document in self._documents.all(TABLE)
         )
-        total = self._path.stat().st_size if kept else 0
+        total = self._documents.stored_bytes() if kept else 0
         removed = 0
         with transaction(lambda changes: self._write(GROUP, changes)) as change:
             for _, number, size in kept:
@@ -109,12 +109,6 @@ class KeptResults:
                 removed += 1
                 total -= size
         return removed
-
-
-def _size(document: Mapping[str, object]) -> int:
-    """About how many bytes of the file a document takes: indented, two levels deep."""
-    text = json.dumps(document, indent=2, ensure_ascii=False)
-    return len(text.encode()) + 4 * text.count("\n")
 
 
 def _number(key: str) -> int:

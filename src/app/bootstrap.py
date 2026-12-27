@@ -310,6 +310,7 @@ from app.platform import (
     database_engine,
     database_owner,
     django_setup,
+    documents,
     host,
     locks,
     log,
@@ -324,11 +325,7 @@ from app.platform import (
 from app.platform import reference as reference_db
 from app.platform.audit import AuditLog
 from app.platform.call_limit import CallLimit
-from app.platform.capacity import (
-    MIN_WORKERS,  # aquarium:part worker-limit
-    ceiling,
-    measured_cores,
-)
+from app.platform.capacity import ceiling, measured_cores
 from app.platform.config import AppConfig, load_app_config, resolve, usable_values
 from app.platform.config_files import MEGABYTE, ConfigFiles
 from app.platform.cron import LocalCron, local_zone
@@ -338,7 +335,7 @@ from app.platform.data_volume import (
     prepare_data_volume,
 )
 from app.platform.database import Database
-from app.platform.document_writer import DocumentFiles, writer_of, writers_lock
+from app.platform.document_writer import DocumentFiles, switch_guards, writer_of
 from app.platform.encryption import AesGcmCipher  # aquarium:block backup-encryption
 from app.platform.event_table import (
     KEPT_EVENTS,
@@ -398,6 +395,7 @@ from app.platform.tools import (
     ToolWrapper,
 )
 from app.platform.update import ProgramUpdate
+from app.platform.variant import MIN_WORKERS  # aquarium:part worker-limit
 from app.platform.volumes import check_config_volume
 from app.platform.watcher_state import state_file as watcher_state_file
 from app.project_parts import ProjectParts
@@ -888,16 +886,18 @@ class Bootstrap:
             areas=parts.areas,
         )
         # The switch of a restore waits until no process has a database open (BAK-04).
+        # No document is read or written meanwhile either.
+        closed, held = switch_guards(paths.documents, paths.locks)
         switch = switching.RestoreSwitching(
             paths.config,
             paths.run,
             paths.instance_lock,
-            (paths.core_db, paths.program_db),
+            (paths.core_db, paths.program_db, *closed),
             close=django_setup.close_connections,
             encode=_restore_result,
             decode=_restore_report,
             job=parts.options.job,
-            held=(writers_lock(paths.locks),),  # no document is written meanwhile
+            held=held,
         )
         data = local_data.LocalData(
             config_files,
@@ -961,6 +961,7 @@ class Bootstrap:
             strict=settings.backup.signature == "strict",
             migrate=lambda: [step() for step in after_restore],
             check=DjangoInterface.check_restored,
+            readable=documents.readable_from_backup,
             external=external,
             switching=switch,
             checks=parts.wired.restore_checks,

@@ -39,3 +39,10 @@ end_of_line = unset
 insert_final_newline = unset
 trim_trailing_whitespace = unset
 # aquarium:end variant reef
+# aquarium:begin variant cove
+[*.dbm]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+# aquarium:end variant cove

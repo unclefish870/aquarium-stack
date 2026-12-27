@@ -18,6 +18,7 @@ from app.platform import (
     capacity,
     host,
     system,
+    variant,
 )
 from app.platform.data_volume import is_in_place
 from app.platform.database import reading
@@ -175,7 +176,7 @@ class ServeStateServer:
                 cores=state.cores,
                 quota=state.quota,
                 workers=state.workers,
-                workers_min=capacity.MIN_WORKERS,
+                workers_min=variant.MIN_WORKERS,
                 workers_by_cores=state.workers_by_cores,
                 threads_limit=state.threads_limit,
                 threads=state.threads,
@@ -206,9 +207,9 @@ class ServeStateServer:
                 cores=cores,
                 quota=quota,
                 workers=None,
-                workers_min=capacity.MIN_WORKERS,
+                workers_min=variant.MIN_WORKERS,
                 workers_by_cores=capacity.most_workers(cores),
-                threads_limit=capacity.THREADS,
+                threads_limit=variant.THREADS,
                 threads=None,
                 stage=None,
                 memory_used=None if memory is None else memory.used,

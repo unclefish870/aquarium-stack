@@ -341,7 +341,8 @@ Formats other than TOML, YAML, JSON, XML and CSV appear only where a tool requir
 command line (`--json`) and `src/app/banner.txt`, the ASCII banner of `--version`, the shell and the page "About".
 Logs are plain text in logfmt.
 
-TinyDB files keep TinyDB's own JSON format. <!-- aquarium:variant reef -->
+In Reef, TinyDB files keep TinyDB's own JSON format. <!-- aquarium:variant reef -->
+In Cove, the program's documents are entries of JSON in SQLite's key-value store (`.dbm`); a backup holds them as JSON files. <!-- aquarium:variant cove -->
 
 A backup holds `manifest.json` and `SHA256SUMS`, so that it can be checked without the program (see
 [backup.md](backup.md)).

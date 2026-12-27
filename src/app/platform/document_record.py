@@ -13,16 +13,10 @@ here, made for the document writer (platform/document_writer.py):
 - `transaction` hands the changeset to whoever writes it (the document writer's client, or the
   document writer's code in the process itself), without a thread lock: the document writer writes
   one file at a time, under the file's lock;
-- a changeset travels as JSON (`wire`, `from_wire`), checked on both ends;
 - a change may name the version it was made for (`version`): the document writer applies its
   changeset only while the document's field `version` still holds it, so that a change made on a
   document read before never overwrites a newer one (`ChangedMeanwhileError`, If-Match). A changeset
-  whose changes are already in the file passes as well, so that sending it again stays harmless;
-- a changeset sent to the document writer carries an ID (`Changeset.id`), and the document writer
-  notes the IDs it wrote in the file itself (platform/document_writer.py): one sent again after the
-  document writer ended between writing and answering is confirmed without being applied again, so
-  that two changesets sent again in another order never undo the order they were written in. Tables
-  whose names begin with `_` are the platform's (`RESERVED`): no changeset may name one.
+  whose changes are already in the file passes as well, so that sending it again stays harmless.
 
 tinyrecord's license:
 
@@ -57,16 +51,23 @@ from types import TracebackType
 from typing import Any, Self
 
 from app.kernel.errors import ChangedMeanwhileError
-from app.platform.documents import DocumentsError, Tables, encode
+from app.platform.document_format import DocumentsError, Tables, encode
 
-# The only kinds of change: set a document whole, or delete it (idempotent, DAT-07).
+# aquarium:begin variant reef
+# The only kinds of change: set a document whole, or delete it (idempotent, DAT-07). A changeset
+# travels to the process that writes as JSON (`wire`, `from_wire`), checked on both ends. It carries
+# an ID (`Changeset.id`), which that process notes in the file itself (platform/document_writer.py):
+# one sent again after it ended between writing and answering is confirmed without being applied
+# again, so that two changesets sent again in another order never undo the order they were written
+# in.
 PUT = "put"
 DELETE = "delete"
 KINDS = frozenset({PUT, DELETE})
-# The field a conditional change compares; a missing document has version 0.
-VERSION = "version"
+# aquarium:end variant reef
 # The start of the names of the platform's own tables in a file, which no changeset may name.
 RESERVED = "_"
+# The field a conditional change compares; a missing document has version 0.
+VERSION = "version"
 
 
 def version_of(document: Mapping[str, Any] | None) -> int:
@@ -96,9 +97,12 @@ class Operation:
         """The document the change replaces or deletes, as the tables hold it now."""
         return tables.get(self.table, {}).get(str(self.doc_id))
 
+    # aquarium:begin variant reef
     def wire(self) -> dict[str, Any]:
         """The change as JSON for the document writer."""
         raise NotImplementedError
+
+    # aquarium:end variant reef
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,10 +129,13 @@ class Put(Operation):
         """Whether the document is already this one."""
         return self.current(tables) == dict(self.document)
 
+    # aquarium:begin variant reef
     def wire(self) -> dict[str, Any]:
         """The change as JSON for the document writer."""
         wired = {"op": PUT, "table": self.table, "id": self.doc_id, "document": self.document}
         return wired if self.version is None else {**wired, VERSION: self.version}
+
+    # aquarium:end variant reef
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,10 +164,13 @@ class Delete(Operation):
         """Whether the document is already gone."""
         return self.current(tables) is None
 
+    # aquarium:begin variant reef
     def wire(self) -> dict[str, Any]:
         """The change as JSON for the document writer."""
         wired = {"op": DELETE, "table": self.table, "id": self.doc_id}
         return wired if self.version is None else {**wired, VERSION: self.version}
+
+    # aquarium:end variant reef
 
 
 @dataclass(slots=True)
@@ -169,11 +179,10 @@ class Changeset:
 
     Attributes:
         record: The changes.
-        id: Its ID on its way to the document writer, the same each time it is sent; `None` before.
     """
 
     record: list[Operation] = field(default_factory=list)
-    id: int | None = None
+    id: int | None = None  # aquarium:variant reef
 
     def append(self, change: Operation) -> None:
         """Adds a change at the end."""
@@ -203,15 +212,19 @@ class Changeset:
         for change in self.record:
             change.perform(tables)
 
+    # aquarium:begin variant reef
     def wire(self) -> list[dict[str, Any]]:
         """The changes as JSON for the document writer."""
         return [change.wire() for change in self.record]
+
+    # aquarium:end variant reef
 
 
 type Write = Callable[[str, Changeset], None]
 """Writes the changeset of one group of documents."""
 
 
+# aquarium:begin variant reef
 def from_wire(given: object) -> Changeset:
     """The changeset a process sent to the document writer.
 
@@ -248,6 +261,7 @@ def _operation(entry: object) -> Operation:
     return Put(table, doc_id, document, version)
 
 
+# aquarium:end variant reef
 class AbortSignal(Exception):  # noqa: N818 - tinyrecord's name
     """Ends a transaction without its changes; the block ends quietly."""
 

@@ -17,8 +17,8 @@ reasons are in the area skills (map: §7, index: [references/index.md](reference
 Aquarium is a family of variants of equal rank for programs of different size: Aquarium Cove (light), Aquarium Reef (one
 container with many processes) and Aquarium Atoll (several containers). A program is made from exactly one and holds no
 code of another; `variant` in `[standards]` of `config/build/targets.toml` names it, and a project without that line is
-Reef. Today the template offers Reef; Cove is in development, Atoll planned, and neither can be chosen yet. The rules
-hold for every variant unless one says otherwise.
+Reef. The template offers Cove and Reef; Atoll is planned and cannot be chosen yet. The rules hold for every variant
+unless one says otherwise, and what a variant does in its own way is in its skill (`aquarium-<variant>`).
 
 ## 1. Authority
 
@@ -252,6 +252,8 @@ Every skill of the pack, with its purpose and when to load it. The skills live i
 | `aquarium-documentation` | documentation as part of every step | every step, every document |
 | `aquarium-release` | how versions are released and how newer Aquarium versions come in | session start, extension cycle start, release, version number, changelog, standards update |
 | `aquarium-external-access` | letting other programs and AI agents reach the program from outside; only with the block `external-access`, gone with it | commands change while the block is kept, access or MCP work |
+| `aquarium-cove` | what makes the program Aquarium Cove, what that asks of new code, and when it has outgrown it | the plan, every write transaction, every wish for more users or access from outside | <!-- aquarium:variant cove -->
+| `aquarium-reef` | what makes the program Aquarium Reef, and what that asks of new code | the plan, every write transaction, every document | <!-- aquarium:variant reef -->
 
 The files of this skill:
 

@@ -20,12 +20,11 @@ from app.kernel import threads
 from app.platform import database_engine, django_setup
 from app.platform.database import DatabaseBusyError, reading
 from app.platform.database import DatabaseError as ProgramDatabaseError
-from app.platform.memory_regulator import KINDS, SQLITE
+from app.platform.memory_regulator import KINDS, SQLITE  # aquarium:variant reef
 from app.platform.meter import Meter, unmeasured
 from app.platform.orm import older, retried, retrying, translated
 from app.platform.routers import PROGRAM, DatabaseRouter, database_of
-from app.platform.sqlite_backend import base as sqlite_base
-from app.platform.sqlite_backend.base import pragmas
+from app.platform.sqlite_backend import base as sqlite_base  # aquarium:variant reef
 
 
 def _set_up(database: Path, waits: Meter | None = None) -> None:
@@ -139,17 +138,17 @@ def test_an_error_of_the_program_database_names_its_file(tmp_path: Path) -> None
 def test_every_connection_has_the_programs_pragmas(tmp_path: Path) -> None:
     database = tmp_path / "config" / "core.sqlite"
     _set_up(database)
-    assert len(pragmas(writing=True)) == 3
     assert _value("PRAGMA journal_mode") == "wal"
     assert _value("PRAGMA synchronous") == 2  # FULL
     assert _value("PRAGMA foreign_keys") == 1
-    assert _value("PRAGMA cache_size") == -(KINDS[SQLITE].start // 1024)
+    assert _value("PRAGMA cache_size") == -2048
     assert _value("PRAGMA mmap_size") == 0  # the engine reads the pages through its own store
     assert _value("PRAGMA temp_store") == 2  # MEMORY
     assert _value("PRAGMA auto_vacuum") == 0  # the engine cannot do it
     assert list(tmp_path.glob("config/core.sqlite-mw*"))  # aquarium:variant reef
 
 
+# aquarium:begin variant reef
 def test_the_page_cache_follows_the_memory_regulator(tmp_path: Path) -> None:
     """DAT-14, CTR-16: a connection takes each new budget at its next use, in its own thread.
 
@@ -188,6 +187,7 @@ def test_the_page_cache_follows_the_memory_regulator(tmp_path: Path) -> None:
         sqlite_base.SHARE.set_limit(before)
 
 
+# aquarium:end variant reef
 def test_no_table_has_autoincrement(tmp_path: Path) -> None:
     """DAT-11: every insert would write the same row of `sqlite_sequence`; all would conflict."""
     from databases import schema_copy  # noqa: PLC0415 - only this test
@@ -201,6 +201,7 @@ def test_no_table_has_autoincrement(tmp_path: Path) -> None:
         assert found == []
 
 
+# aquarium:begin variant reef
 def test_a_transaction_that_lost_against_another_writer_runs_again(tmp_path: Path) -> None:
     """DAT-11: `BEGIN` is deferred; the commit that loses runs its whole block again."""
     database = tmp_path / "core.sqlite"
@@ -225,6 +226,8 @@ def test_a_transaction_that_lost_against_another_writer_runs_again(tmp_path: Pat
     assert _value("SELECT n FROM counter") == 11
 
 
+# aquarium:end variant reef
+# aquarium:begin variant reef
 def test_a_conflict_outside_retrying_is_told_as_busy(tmp_path: Path) -> None:
     """DAT-11: a write Django runs in a transaction of its own may be sent again by the caller."""
     from django.db import transaction  # noqa: PLC0415 - after setup
@@ -242,6 +245,7 @@ def test_a_conflict_outside_retrying_is_told_as_busy(tmp_path: Path) -> None:
     assert retried(lambda: _value("SELECT n FROM counter")) == 10
 
 
+# aquarium:end variant reef
 def test_the_newest_row_is_never_removed_so_that_no_id_comes_back(tmp_path: Path) -> None:
     """DAT-11: SQLite gives the next ID after the largest; `after=<id>` must never see it again."""
 

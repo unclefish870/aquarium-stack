@@ -95,7 +95,7 @@ LICENSE_TEXTS = ".agents/skills/aquarium-main/assets/templates/licenses/"
 SHIPPED_LICENSE_TEXTS = (
     "THIRD_PARTY_NOTICES.md",
     "config/build/bundled_runtime.toml",
-    "reference/seed/reference.tinydb",  # aquarium:variant reef
+    "reference/seed/reference.json",
 )
 # The variants of the family in the order they are named in; the template has the first ones.
 FAMILY = ("cove", "reef", "atoll")
@@ -770,7 +770,7 @@ def _calls_and_imports(path: Path) -> list[str]:
             {
                 "src/app/platform/tools.py",
                 "src/app/modules/jobs/adapters/child_processes.py",
-                "variants/reef/src/app/entrypoints/web/supervisor.py",
+                "src/app/entrypoints/web/supervisor.py",
                 "src/app/entrypoints/web/serve.py",
                 "src/app/platform/volumes.py",
                 "src/app/entrypoints/cli/parent.py",
@@ -2208,7 +2208,8 @@ def test_every_skill_names_its_area_and_says_when_to_use_it() -> None:
 def _map_of_skills() -> list[tuple[str, str]]:
     """The rows of the main skill's map: each skill and what it is for."""
     text = (MAIN_SKILL / "SKILL.md").read_text(encoding="utf-8")
-    return re.findall(r"^\| `(aquarium-[\w-]+)` \| ([^|]+) \| [^|]+ \|$", text, re.MULTILINE)
+    row = r"^\| `(aquarium-[\w-]+)` \| ([^|]+) \| [^|]+ \|(?: <!-- aquarium:variant [\w-]+ -->)?$"
+    return re.findall(row, text, re.MULTILINE)
 
 
 def _skills_of_pruned_blocks() -> set[str]:

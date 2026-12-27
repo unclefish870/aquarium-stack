@@ -1,7 +1,7 @@
 """`serve` (UI-02, CTR-15): instance lock, setup code, measured workers, the supervised children.
 
 The supervisor and the preparing child are replaced here;
-variants/reef/tests/unit/entrypoints/web/test_supervisor.py runs real child processes.
+tests/unit/entrypoints/web/test_supervisor.py runs real child processes.
 """
 
 import itertools
@@ -53,6 +53,7 @@ from app.platform import capacity, locks, watched
 from app.platform.document_writer import SCRIBE_VARIABLE  # aquarium:variant reef
 from app.platform.memory_regulator import rack_most  # aquarium:part rack-cache
 from app.platform.serve_state import state_path
+from app.platform.variant import MIN_WORKERS, MOST_WORKERS, SHORT_REQUESTS, THREADS
 from app.platform.watcher_state import WatcherState
 from app.platform.watcher_state import state_file as watcher_state_file
 from app.processes import every_minute
@@ -184,7 +185,7 @@ def test_serve_runs_the_scribe_of_the_documents_after_the_command_lines_steward(
 
 def _shared_children(supervisor: Supervisor) -> list[Child]:
     """The children every variant has; the variant's own have a test of their own."""
-    own = [
+    own: list[str] = [
         "scribe",  # aquarium:variant reef
     ]
     return [child for child in supervisor.children if child.name not in own]
@@ -209,9 +210,9 @@ def test_serve_measures_the_cores_and_supervises_the_web_and_the_worker(
         "mcp_port": 9124,  # aquarium:block external-access
         "cores": 3,
         "quota": "300000 100000",
-        "workers": 2,
-        "most_workers": 3,
-        "threads": 32,
+        "workers": MIN_WORKERS,
+        "most_workers": capacity.most_workers(3),
+        "threads": THREADS,
         "steward_requests": 51,  # 10% of 4 GiB, a whole body of 8 MiB each
         "mcp_steward_requests": 12,  # aquarium:block external-access
     }
@@ -231,12 +232,12 @@ def test_serve_measures_the_cores_and_supervises_the_web_and_the_worker(
     assert calls[-1] == "app.stewards:steward_cli"
     assert supervisor.environ[CALLS_VARIABLE] == str(paths.sockets / "steward-cli.sock")
     names = [child.name for child in children]
-    # Two web workers first; the regulator adds more by the load (platform/regulator.py).
-    assert names[:3] == ["web-1", "web-2", "worker"]
-    assert names[3:-1] == ["mcp", "steward-mcp"]  # aquarium:block external-access
+    # The fewest web workers first; the regulator adds more by the load (platform/regulator.py).
+    after = MIN_WORKERS + 1  # the first one after the web workers and the worker
+    assert names[:after] == [*(f"web-{n}" for n in range(1, after)), "worker"]
+    assert names[after:-1] == ["mcp", "steward-mcp"]  # aquarium:block external-access
     assert names[-1] == "steward"  # last: the listener once the workers are there
-    assert [child.web for child in children[:2]] == [1, 2]
-    assert supervisor.workers == 2
+    assert [child.web for child in children[:MIN_WORKERS]] == [*range(1, MIN_WORKERS + 1)]
     assert paths_from(supervisor.environ) == replace(paths, external={})
     # One state file per config volume, so that two programs never read each other's state.
     assert supervisor.state_file == state_path(paths.config)
@@ -252,15 +253,15 @@ def test_serve_measures_the_cores_and_supervises_the_web_and_the_worker(
     assert steward[-1] == "app.stewards:steward_web"
     # aquarium:begin block external-access
     # MCP's Granian on its socket, its steward on the port of MCP.
-    assert str(paths.sockets / "mcp.sock") in children[3].command()
-    mcp_steward = list(children[4].command())
+    assert str(paths.sockets / "mcp.sock") in children[after].command()
+    mcp_steward = list(children[after + 1].command())
     assert mcp_steward[mcp_steward.index("--port") + 1] == "9124"
     assert mcp_steward[-1] == "app.stewards:steward_mcp"
     assert mcp_steward[mcp_steward.index("--backpressure") + 1] == "12"  # 2.5% of 4 GiB
     # aquarium:end block external-access
     # The steward's settings: the threads of a worker, its short requests and the log.
     settings = json.loads(supervisor.environ[STEWARD_VARIABLE])
-    assert (settings["threads"], settings["short"]) == (32, 4)
+    assert (settings["threads"], settings["short"]) == (THREADS, SHORT_REQUESTS)
     assert settings["log"]["level"] in {"debug", "info", "warning", "error", "critical"}
     assert "memory_stage" in settings["events"]  # what a webhook may get (UI-20)
     # The folders of the sockets, the running requests and the steward, the program's alone.
@@ -268,13 +269,14 @@ def test_serve_measures_the_cores_and_supervises_the_web_and_the_worker(
         assert folder.stat().st_mode & 0o777 == 0o770
 
 
-@pytest.mark.parametrize(("cores", "most"), [(1, 2), (2, 2), (3, 3), (4, 4), (16, 16)])
-def test_the_web_starts_with_two_workers_and_may_grow_to_one_per_core(
-    paths: AppPaths, cores: int, most: int
+@pytest.mark.parametrize("cores", [1, 2, 3, 4, 16])
+def test_the_web_starts_with_the_fewest_workers_and_may_grow_to_one_per_core(
+    paths: AppPaths, cores: int
 ) -> None:
     _, (supervisor,) = _serve(_program(paths), cores=cores)
-    assert supervisor.workers == 2
-    assert supervisor.facts.workers_by_cores == most
+    assert supervisor.workers == MIN_WORKERS
+    most = max(cores, MIN_WORKERS)
+    assert supervisor.facts.workers_by_cores == (most if MOST_WORKERS is None else MOST_WORKERS)
     # A new web worker has its own Granian on its own socket, and the steward's counts tell the
     # supervisor what is open at one it drains.
     assert supervisor._web is not None
@@ -446,7 +448,7 @@ def test_each_web_worker_is_a_granian_of_its_own_on_its_socket_with_dynamic_thre
     assert permissions == 0o660
     assert "--port" not in pairs and "--host" not in pairs  # only the steward listens on a port
     assert pairs["--workers"] == "1"
-    assert pairs["--blocking-threads"] == pairs["--backpressure"] == "32"
+    assert pairs["--blocking-threads"] == pairs["--backpressure"] == str(THREADS)
     assert "--factory" in command
     assert "--respawn-failed-workers" in command
     # Two seconds once Granian asked it to end: its steward sends whatever it ran again.

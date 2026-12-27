@@ -21,13 +21,12 @@
 
 # ---- /config: the program's own data ----
 
-# aquarium:begin variant reef
 [[place]]
 name = "core.sqlite"
 kind = "database"
 where = "/config"
 module = "kernel"
-purpose = "the core database, with the files of SQLite and multiwriter next to it (`-wal`, `-shm`, `-mw*`)"
+purpose = "the core database, with the database engine's own files next to it"
 kept = "its tables as listed below"
 backup = true
 
@@ -36,10 +35,11 @@ name = "program.sqlite"
 kind = "database"
 where = "/config"
 module = "kernel"
-purpose = "the program database, with the files of SQLite and multiwriter next to it; there even while no module keeps data in it"
+purpose = "the program database, with the database engine's own files next to it; there even while no module keeps data in it"
 kept = "its tables as listed below"
 backup = true
 
+# aquarium:begin variant reef
 [[place]]
 name = "documents/"
 kind = "config-folder"
@@ -59,6 +59,26 @@ kept = "at most `cache.files_max_mb` (256) megabytes; the clean-up removes the o
 backup = false
 # aquarium:end variant reef
 
+# aquarium:begin variant cove
+[[place]]
+name = "documents/"
+kind = "config-folder"
+where = "/config"
+module = "kernel"
+purpose = "the program's documents in SQLite's key-value store, one file per group (`<group>.dbm`) with SQLite's own files next to it: `system.dbm` with the tool directory and the system profile, and the program's own; every process writes them itself, one after the other; a backup holds them as JSON"
+kept = "bounded by their content: a document is set or deleted under its ID, never appended; the start replaces the tool directory"
+backup = true
+
+[[place]]
+name = "documents/results.dbm"
+kind = "config-file"
+where = "/config"
+module = "kernel"
+purpose = "the kept results: what is expensive to compute and cheap to keep, such as the last check of each backup archive and the version and checksum of each external program; one document per result; a missing one is computed again; never replaced by a restore"
+kept = "at most `cache.files_max_mb` (256) megabytes; the clean-up removes the oldest results first"
+backup = false
+# aquarium:end variant cove
+
 # aquarium:begin block dashboard
 # aquarium:begin variant reef
 [[place]]
@@ -70,6 +90,16 @@ purpose = "where each account put the tiles of the dashboards: one document per 
 kept = "one document per account, at most 50 dashboards of 200 tiles; deleted with the account"
 backup = true
 # aquarium:end variant reef
+# aquarium:begin variant cove
+[[place]]
+name = "documents/dashboard.dbm"
+kind = "config-file"
+where = "/config"
+module = "dashboard"
+purpose = "where each account put the tiles of the dashboards: one document per account with its layouts and their version, written by `edit layout` and `del layout` and taken over by `import preference`"
+kept = "one document per account, at most 50 dashboards of 200 tiles; deleted with the account"
+backup = true
+# aquarium:end variant cove
 # aquarium:end block dashboard
 
 [[place]]

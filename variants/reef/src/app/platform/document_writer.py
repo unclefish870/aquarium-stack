@@ -58,8 +58,9 @@ from app.kernel.errors import AppError, ChangedMeanwhileError
 from app.kernel.events import Event
 from app.platform import locks
 from app.platform.config_files import ConfigFiles
+from app.platform.document_format import GROUP, DocumentsError, encode
 from app.platform.document_record import Changeset, Write, from_wire
-from app.platform.documents import GROUP, DocumentsError, encode, group_file, read_file
+from app.platform.documents import group_file, read_file
 from app.platform.files import decode_json, encode_json, parse_json
 
 logger = logging.getLogger(__name__)
@@ -224,6 +225,16 @@ def _newest(applied: Mapping[str, float]) -> dict[str, float]:
 def writers_lock(locks: Path) -> Path:
     """The lock every writer of the documents holds shared while it writes (`WRITERS_LOCK`)."""
     return locks / WRITERS_LOCK
+
+
+def switch_guards(folder: Path, locks: Path) -> tuple[tuple[Path, ...], tuple[Path, ...]]:  # noqa: ARG001 - as in every variant
+    """What a restore's switch holds so that nobody reads or writes a document (BAK-04).
+
+    Returns:
+        What it holds closed like a database, here nothing, since no process keeps a file of
+        documents open, and the lock files it takes alone: `WRITERS_LOCK`.
+    """
+    return (), (writers_lock(locks),)
 
 
 def writer_of(environ: Mapping[str, str], files: DocumentFiles) -> Write:

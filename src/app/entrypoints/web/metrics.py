@@ -29,7 +29,7 @@ from app.entrypoints.web.steward_state import (
 from app.modules.jobs import QueueFigures
 from app.modules.system import ConnectionStatus, ServerStatus
 from app.platform import system
-from app.platform.capacity import MIN_WORKERS, quota_cores
+from app.platform.capacity import quota_cores
 
 # aquarium:begin variant reef
 from app.platform.document_writer import ScribeCounts, read_scribe_counts
@@ -38,6 +38,7 @@ from app.platform.document_writer import ScribeCounts, read_scribe_counts
 from app.platform.memory_regulator import HALO
 from app.platform.meter import Tally, labels, parsed_labels
 from app.platform.serve_state import ServeState, read_state, state_path
+from app.platform.variant import MIN_WORKERS
 from app.platform.watcher_state import (
     CapacityState,
     MemoryState,

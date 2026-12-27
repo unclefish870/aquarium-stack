@@ -73,8 +73,10 @@ its worker ends in the middle, the Steward continues it on another worker, which
 
 ## 5. Threads and processes
 
-A web worker has up to 32 threads, the Regulator runs between two and one worker per core, jobs run in their own
-processes, and the command line is a process of its own. Every one of them may run the same code at the same moment.
+A web worker has many threads, jobs run in their own processes, and the command line is a process of its own. Every one
+of them may run the same code at the same moment.
+Up to 32 threads run in a web worker, and the Regulator runs between two and one worker per core. <!-- aquarium:variant reef -->
+The one web worker runs up to 16 threads. <!-- aquarium:variant cove -->
 
 - **No module-level state that changes.** A dict, a list, a counter or a "last value" at module level is per process
   and per moment: another worker never sees it, a renewed worker loses it, two threads change it at once. State lives
@@ -84,7 +86,7 @@ processes, and the command line is a process of its own. Every one of them may r
   with the condition in its `WHERE` (`UPDATE … SET n = n + 1`), or a version (`versioned`, If-Match).
 - **A lock in memory protects one process only.** A `threading.Lock` is right for a structure of the process itself,
   never for data other processes write.
-- **Lazy setup at the first call** happens in 32 threads at once: build it at the start in the module's wiring (`src/app/wiring.py`), or guard it.
+- **Lazy setup at the first call** happens in many threads at once: build it at the start in the module's wiring (`src/app/wiring.py`), or guard it.
 - **Threads** in `src/` are `ProgramThread` (`kernel/threads.py`), so that their database connections are closed; a
   module starts none for its work, it uses a job with items, whose pool the program sizes.
 - **A process pool** of a job logs through a queue to its parent (`platform/parallel.py`, LOG-07); a module never
@@ -120,7 +122,7 @@ workers only to wait. A module gets this by calling out only through the gateway
 ## 8. Start and stop
 
 - **Start:** a short child migrates the databases and makes the one-time setup code; then the Watcher, the Stewards,
-  two web workers and the worker process start. While `serve` starts, `health` is unhealthy; Docker's start
+  the first web workers and the worker process start. While `serve` starts, `health` is unhealthy; Docker's start
   period covers it.
 - **Stop:** `docker stop` gives 60 seconds (`stop_grace_period`). The Stewards stop taking requests first, the workers
   finish theirs, running jobs get `jobs.shutdown_grace` (45 seconds) to end their item and save their state, then they

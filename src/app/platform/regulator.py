@@ -5,10 +5,12 @@ its state file; `serve` starts and drains the web workers by it (entrypoints/web
 and the job slots read the cores it leaves them (CTR-16, UI-02). It is pure: no clock, no files, no
 processes, so that its rules are tested with readings alone.
 
-- Between `MIN_WORKERS` (2) and one web worker per usable core, each with `THREADS` (32) threads.
+- Between `MIN_WORKERS` and one web worker per usable core, each with `THREADS` threads: the
+  variant's values (platform/variant.py). Where only one web worker may ever run, the rules for more
+  and fewer never apply, and only the renewal and the emergency mode are left.
 - **Up**, one worker at a time, for one of two reasons. First, the places: requests have waited
   for a free worker longer than `QUEUE_SECONDS`, or more than `BUSY_HIGH` of the places are busy,
-  by either of two measures. The short places are `SHORT_REQUESTS` (4) per worker, the requests
+  by either of two measures. The short places are `SHORT_REQUESTS` per worker, the requests
   whose answers do not flow yet and that do not wait outside the program for another service
   (platform/waiting_board.py): the steward sends a worker no more, as a worker runs Python one
   thread at a time. All places are its threads less one, for the answers that flow too, long
@@ -38,7 +40,10 @@ processes, so that its rules are tested with readings alone.
 - **Renewal:** a worker that ran `LIFETIME_SECONDS`, or whose memory grew beyond `RENEW_BYTES`, is
   replaced: a new one starts first and the old one is drained once the new one answers, one at a
   time and `RENEW_GAP_SECONDS` apart, so that workers started together are renewed one after the
-  other. Without room in the memory for one more, it is drained first and started anew.
+  other. Without room in the memory for one more, or where only one may ever run, it is drained
+  first and started anew once it is gone. While the steward holds the requests meanwhile, that is
+  best done in a quiet moment: the renewal waits until no short request has been open for
+  `QUIET_SECONDS`, at most `QUIET_MOST_SECONDS` long.
 - **The memory emergency mode** (`EmergencyMode`, CTR-16) runs inside: its stage 2 caps the
   workers, and every step up waits for room in the memory. It steps down only once the memory
   regulator (platform/memory_regulator.py) has nothing left to take from the caches; what the
@@ -51,15 +56,8 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
-from app.platform.capacity import (
-    MIN_WORKERS,
-    PRESSURE_HIGH,
-    SHORT_REQUESTS,
-    THREADS,
-    Decision,
-    EmergencyMode,
-    Memory,
-)
+from app.platform.capacity import PRESSURE_HIGH, Decision, EmergencyMode, Memory
+from app.platform.variant import MIN_WORKERS, RENEW_BYTES, SHORT_REQUESTS, THREADS
 
 # Requests that waited for a free worker this long, without a pause, ask for one more.
 QUEUE_SECONDS = 2.0
@@ -86,11 +84,14 @@ FREE_CORES_LOW = 1.0
 FULL_SECONDS = 15.0
 THROTTLED_HIGH = 0.10
 CPU_PRESSURE_HIGH = 60.0
-# A worker is renewed after this long, or when its memory grew beyond this (below Granian's own
-# limit, which replaces it without draining), and never sooner than this after the last renewal.
+# A worker is renewed after this long, or when its memory grew beyond `RENEW_BYTES` (below Granian's
+# own limit, which replaces it without draining), and never sooner than this after the last renewal.
 LIFETIME_SECONDS = 24 * 3600.0
-RENEW_BYTES = 768 * 1024 * 1024
 RENEW_GAP_SECONDS = 300.0
+# The only web worker is renewed once no short request has been open for this long, or at the latest
+# after this long, however busy it is.
+QUIET_SECONDS = 5.0
+QUIET_MOST_SECONDS = 1800.0
 # One more web worker only while the memory stays below this share of the limit with it: the mark
 # at which the job slots admit (CTR-16), below the 85% of the emergency mode.
 WEB_MEMORY_SHARE = 0.70
@@ -227,6 +228,8 @@ class Regulator:
         cpu_up_at: When it last stepped up for the CPU.
         full_since: Since when less than `FREE_CORES_LOW` core has been free; `None` while not.
         renewed_at: When it last renewed a worker.
+        quiet_since: Since when no short request has been open and none waited; `None` while one is.
+        due_since: Since when the renewal of the only web worker waits for a quiet moment.
         emergency: The memory emergency mode.
     """
 
@@ -242,6 +245,8 @@ class Regulator:
     cpu_up_at: float = -math.inf
     full_since: float | None = None
     renewed_at: float = -math.inf
+    quiet_since: float | None = None
+    due_since: float | None = None
     emergency: EmergencyMode = field(default_factory=EmergencyMode)
 
     def observe(self, reading: Reading) -> tuple[Regulator, Step]:
@@ -301,6 +306,9 @@ class Regulator:
             low_since=since(self.low_since, holds=_fits_one_fewer(reading)),
             hot_since=since(self.hot_since, holds=_hot(reading)),
             full_since=since(self.full_since, holds=free is not None and free < FREE_CORES_LOW),
+            quiet_since=since(
+                self.quiet_since, holds=reading.short == 0 and reading.queue_seconds == 0
+            ),
         )
 
     def _cpu_room(self, reading: Reading) -> bool:
@@ -337,9 +345,12 @@ class Regulator:
             return self._drained(reading, self.renewing, RENEW, self._renew_reason(reading))
         if len(active) > self._limit():  # the emergency mode lowered the cap
             return self._drained(reading, _oldest(active).name, DOWN, EMERGENCY)
-        if wants:
+        if wants and self.most > 1:
             return self._up(reading, wants, cpu_room=cpu_room)
-        return self._down(reading)
+        state, step = self._down(reading)
+        if wants and step.status == STEADY:  # the only one that may run is full
+            step = replace(step, status=MOST)
+        return state, step
 
     def _down(self, reading: Reading) -> tuple[Regulator, Step]:
         """One worker fewer once the load fit into one fewer long enough, else perhaps a renewal."""
@@ -386,15 +397,25 @@ class Regulator:
             return self, self._plain(STEADY)
         worker = _oldest(due)
         why = _renew_reason(worker)
-        if self._memory_room(reading):
+        alone = self.most == 1
+        if alone and not self._quiet(now):
+            waits = self.due_since if self.due_since is not None else now
+            if now - waits < QUIET_MOST_SECONDS:
+                return replace(self, due_since=waits), self._plain(STEADY)
+        if not alone and self._memory_room(reading):
             state = replace(
                 self, target=len(active) + 1, renewing=worker.name, renewed_at=now, settled_at=None
             )
             return state, Step(state.target, state._draining(), STARTING, RENEW, why, worker.name)
-        # No room for one more: drained first; `serve` starts the new one once it ended.
-        state = replace(self, renewed_at=now)
+        # No room for one more, or only one may run: drained first; `serve` starts the new one once
+        # it ended.
+        state = replace(self, renewed_at=now, due_since=None, settled_at=None)
         state = replace(state, drain=(*state.drain, (worker.name, now)))
         return state, Step(state.target, state._draining(), DRAINING, RENEW, why, worker.name)
+
+    def _quiet(self, now: float) -> bool:
+        """No short request has been open for a while: the steward holds hardly any meanwhile."""
+        return self.quiet_since is not None and now - self.quiet_since >= QUIET_SECONDS
 
     def _drained(
         self, reading: Reading, name: str, change: str, why: str

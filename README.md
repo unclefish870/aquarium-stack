@@ -48,12 +48,12 @@ same rules and keep the same security and quality. Your program is made from exa
 
 | Variant | Made for | How it runs | State |
 | --- | --- | --- | --- |
-| **[Aquarium Cove](#what-is-next)**, the light one | small programs, such as a notebook, a calendar or a tool for one task | one container, with fewer functions | in development |
+| **[Aquarium Cove](variants/cove/README.md)**, the light one | small programs for a few users, such as a notebook, a calendar or a tool for one task | one container with one web worker and little memory, with fewer functions | **ready to use** |
 | **[Aquarium Reef](variants/reef/README.md)**, the middle one | mid-sized programs with their own logic, jobs in the background and, if you want one, a database server beside them | one container with many processes that grow and shrink with the load | **ready to use** |
 | **[Aquarium Atoll](#what-is-next)**, the large one | programs that need a GPU, a cache server of their own, several database servers or other specialists | several containers, asynchronous | planned |
 
-**The template you get here today is Aquarium Reef.** Cove and Atoll cannot be used yet. Where the three will differ,
-this page describes Reef.
+**The template holds Cove and Reef.** Your agent asks you once which one your program becomes. Atoll cannot be used yet.
+Where the variants differ, this page describes Reef.
 
 With Reef, your program is one container, and other containers can run beside it, such as a database if you want one:
 PostgreSQL, MariaDB or MySQL from `compose.database.yaml`, for working data in an external database. You can [change it
@@ -226,8 +226,8 @@ session to the next.
 | converting an existing program into something you can maintain | a program without a web interface: every Aquarium program has one |
 | wanting the foundation decided, so that your attention goes into the program | wanting to pick each part of the stack yourself |
 
-Some of the right column is on its way with [the other two variants](#which-one-suits-you): Aquarium Cove for small
-programs, Aquarium Atoll for several containers and work on a GPU.
+For a small program there is [Aquarium Cove](#which-one-suits-you), the light variant. Aquarium Atoll, for several
+containers and work on a GPU, is on its way.
 
 If you would rather choose your own stack, another template will serve you better, and that is perfectly fine.
 
@@ -844,14 +844,12 @@ Aquarium comes from a working developer who has been running it around the clock
 
 ## What is next
 
-The other two variants of [the family](#which-one-suits-you):
+The third variant of [the family](#which-one-suits-you):
 
-- **Aquarium Cove** is in development. It will be the light one, for small programs: fewer functions, and the same
-  security and quality.
 - **Aquarium Atoll** is planned. It will be the large, asynchronous one, with several containers and room for more load
   and for things like a GPU.
 
-Neither can be used yet, so nothing on this page depends on them.
+It cannot be used yet, so nothing on this page depends on it.
 
 ## Documentation
 

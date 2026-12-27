@@ -48,7 +48,8 @@ the map of all skills are there. How a command, a job or a call to another servi
 
 | Process | What module code meets there |
 | --- | --- |
-| web worker (`web-1`, `web-2` …), Granian WSGI with Django, 32 threads, its own Unix socket | every request of the Vue app and the API; ten seconds before the answer begins |
+| web worker (`web-1`, `web-2` …), Granian WSGI with Django, 32 threads, its own Unix socket | every request of the Vue app and the API; ten seconds before the answer begins | <!-- aquarium:variant reef -->
+| the one web worker (`web-1`), Granian WSGI with Django, 16 threads, its own Unix socket | every request of the Vue app and the API; ten seconds before the answer begins | <!-- aquarium:variant cove -->
 | worker process | the clock loop and the job runner; jobs run in it or in job processes (DAT-10) |
 | job process | a queued command or task with items; its command's `time_limit`, no ten seconds |
 | command line (`docker compose exec app <program> …`) | a call announced to the command line's Steward; ten seconds, `long` commands 600 |
@@ -67,7 +68,7 @@ user reads it, in `docs/operations.md`.
 | Limit | Holds for | What to do |
 | --- | --- | --- |
 | **ten seconds** before the answer begins | every request of the web and the API, every plain command line call | longer work is `queued`; `long` gives only the command line 600 seconds, the web still ten |
-| **32 threads per worker, several workers and processes** | all module code | no module-level state that changes; state lives in the database or in Halo (`aquarium-data`); `ProgramThread` for a thread, never a bare one (`kernel/threads.py`) |
+| **many threads per web worker, several processes** | all module code | no module-level state that changes; state lives in the database or in Halo (`aquarium-data`); `ProgramThread` for a thread, never a bare one (`kernel/threads.py`) |
 | **8 MiB per request body** | uploads, imports | the program's chunked upload (UI-19); a larger body gets 413 |
 | **an answer may flow for days** | downloads, feeds | it must be resumable: `Range` + `If-Match` on a strong `ETag`, or `Last-Event-ID` (`tests/structure/test_streams.py`) |
 | **memory the Regulator budgets** | caches, lists, files read whole | every collection has a bound; data that grows with the input is streamed (DAT-08); caches only through Halo (DAT-18) |
@@ -162,10 +163,12 @@ The checklists for hot paths, memory, leaks, concurrency and outside calls, the 
 
 ## 8. Capacity, memory limits and the emergency mode
 
-The program measures cores, quota, memory and pressure every second and fits itself (CTR-16): web workers between two
-and one per core, jobs on the cores the web leaves, caches within budgets aimed at 75–80% of the limit, and only then
-the emergency mode (stage 1: jobs one at a time; 2: one web worker fewer per step; 3: no new jobs). What the user
-can set, and the agent may suggest:
+The program measures cores, quota, memory and pressure every second and fits itself (CTR-16): jobs on the cores the web
+leaves, caches within budgets aimed at 75–80% of the limit, and only then the emergency mode (stage 1: jobs one at a
+time; 2: one web worker fewer per step, where more than the least run; 3: no new jobs).
+Web workers run between two and one per core, by the load. <!-- aquarium:variant reef -->
+Exactly one web worker runs, whatever the load. <!-- aquarium:variant cove -->
+What the user can set, and the agent may suggest:
 
 | Wish | Answer |
 | --- | --- |
@@ -252,7 +255,8 @@ DAT-10, UI-02, UI-16, UI-19, UI-20 (in `aquarium-backend`); QUA-08 (in `aquarium
 | Sentry or another error service, sending logs out | logs stay local; the error ID connects the user's message to the record (LOG-05, LOG-11) |
 | `prometheus_client`, a counter per user or per path | custom counters with a few fixed label values (LOG-13) |
 | Granian's `--workers`, `--workers-lifetime`, `--access-log`, `--metrics`, TLS options | `serve` starts Granian with fixed options; the Regulator, the Watcher, `web_request` and `/metrics` do that work |
-| `gunicorn -w $((2*CPU+1))`, `WEB_CONCURRENCY` | the Regulator, between two and one worker per core |
+| `gunicorn -w $((2*CPU+1))`, `WEB_CONCURRENCY` | the Regulator, between two and one worker per core | <!-- aquarium:variant reef -->
+| `gunicorn -w $((2*CPU+1))`, `WEB_CONCURRENCY` | one web worker, fixed: it counts and caches for the whole program | <!-- aquarium:variant cove -->
 | a view that waits 30 seconds for a service, `time.sleep` in a request | a job; inside a request only a call the service answers within seconds, through `outgoing` |
 | `threading.Thread(...)`, a `ThreadPoolExecutor` of a module's own | a job with items; a platform thread is a `ProgramThread` |
 | a module-level dict as cache, `functools.lru_cache` over data | Halo (`aquarium-data`), whose budget the memory regulator controls |

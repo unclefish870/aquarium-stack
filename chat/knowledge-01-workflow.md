@@ -33,8 +33,8 @@ reasons are in the area skills (map: §7, index: [references/index.md](reference
 Aquarium is a family of variants of equal rank for programs of different size: Aquarium Cove (light), Aquarium Reef (one
 container with many processes) and Aquarium Atoll (several containers). A program is made from exactly one and holds no
 code of another; `variant` in `[standards]` of `config/build/targets.toml` names it, and a project without that line is
-Reef. Today the template offers Reef; Cove is in development, Atoll planned, and neither can be chosen yet. The rules
-hold for every variant unless one says otherwise.
+Reef. The template offers Cove and Reef; Atoll is planned and cannot be chosen yet. The rules hold for every variant
+unless one says otherwise, and what a variant does in its own way is in its skill (`aquarium-<variant>`).
 
 ## 1. Authority
 
@@ -268,6 +268,8 @@ Every skill of the pack, with its purpose and when to load it. The skills live i
 | `aquarium-documentation` | documentation as part of every step | every step, every document |
 | `aquarium-release` | how versions are released and how newer Aquarium versions come in | session start, extension cycle start, release, version number, changelog, standards update |
 | `aquarium-external-access` | letting other programs and AI agents reach the program from outside; only with the block `external-access`, gone with it | commands change while the block is kept, access or MCP work |
+| `aquarium-cove` | what makes the program Aquarium Cove, what that asks of new code, and when it has outgrown it | the plan, every write transaction, every wish for more users or access from outside | <!-- aquarium:variant cove -->
+| `aquarium-reef` | what makes the program Aquarium Reef, and what that asks of new code | the plan, every write transaction, every document | <!-- aquarium:variant reef -->
 
 The files of this skill:
 
@@ -1463,7 +1465,7 @@ All in [rules-planning.md](references/rules-planning.md). PLN-07 (question techn
 | File | Load when |
 | --- | --- |
 | [references/rules-planning.md](references/rules-planning.md) | every planning phase: the binding rules, the mandatory items of PLN-05 |
-| [references/guide-planning.md](references/guide-planning.md) | taking in material, discovery, a requirements summary, cutting and ordering the plan, acceptance criteria, functional specification entries, the self-check, a plan change |
+| [references/guide-planning.md](references/guide-planning.md) | taking in material, discovery, a requirements summary, cutting and ordering the plan, acceptance criteria, functional specification entries, the self-check, a plan change, choosing the variant |
 | `aquarium-main` `assets/templates/` | `requirements.md`, `plan.md`, `decisions.md`, `inbox-index.md`, `records-README.md`, `review-plan.md` |
 
 > **File:** `.agents/skills/aquarium-planning/references/rules-planning.md`
@@ -1657,7 +1659,7 @@ and each part follows its own kind.
 
 | Key | Condition | Content | Kind |
 | --- | --- | --- | --- |
-| `variant` | `config/build/blocks.toml` names more than one `[variant.<name>]` | which program of the family this becomes; asked first, before the building blocks, since each variant keeps its data in its own way. The agent explains each in one or two sentences from its entry in `blocks.toml` and says that the choice cannot be changed later: another variant is a new program | expert question (by the requirements) |
+| `variant` | `config/build/blocks.toml` names more than one `[variant.<name>]` | which program of the family this becomes; asked first, before the building blocks, since each variant keeps its data in its own way. The agent recommends one with its reason ([guide-planning.md](guide-planning.md) §10) and says what the choice means for later: a program can move from the lighter variant to the larger one, never back | expert question (by the requirements) |
 | `data_protection` | data is changed, overwritten or deleted | list of operations, safeguard per operation | expert question (by kind of data) |
 | `further_targets` | `working_data` names a database or a kind of storage the template does not support (DAT-01: local disks, mounted SMB or NFS shares, folders on WebDAV and SFTP servers; DAT-13: the external databases) | for each such target, whether the agent adds an adapter behind its gateway (ARC-14, "Adding a target"); the agent says what the adapter takes and, when the target cannot be mapped correctly behind the gateway, that it is not built and why | fact (the user's systems), expert question (the adapter) |
 | `db_password_way` | the program keeps working data in an external database of its own (`working_data`, block `external-db`), in a variant with the part `database-servers` of `config/build/blocks.toml` | how the password reaches the program: as the file `db_password` or as the variable `DB_PASSWORD` (with plain Compose in `.env`); the agent names both sides (SEC-05) | preference, no recommendation; both are equal |
@@ -2287,6 +2289,28 @@ A change during the build costs least when its reach is clear before anything is
 
 After the program is done, every new wish is an extension cycle (PLN-18): the same flow, asking only what the
 extension touches.
+
+## 10. Choosing the variant
+
+The question `variant` comes once the program is described and before the building blocks, and only while
+`config/build/blocks.toml` names several variants. Take the answers of the discovery, recommend one and say why in one
+or two sentences; the user decides. Never list the technical differences first: the user knows their program, not
+SQLite.
+
+| What the user told | Variant |
+| --- | --- |
+| one person, a family or a small group; a notebook, a calendar, a collection, a tool for one task; a NAS or a small server that shares its memory | Aquarium Cove |
+| a team or more people at the same time; several modules; many or long jobs beside the web | Aquarium Reef |
+| other programs, scripts or AI agents are to reach the program from outside (`external_access`) | Aquarium Reef; Cove has no such door |
+| the working data lies in PostgreSQL, MariaDB or MySQL, or should | Aquarium Reef; Cove reads and writes a SQLite file only |
+| a GPU or several containers of the program itself | none today; say so before anything is planned |
+
+- **In doubt between the two:** Cove when nothing in the lower rows applies, since it moves to Reef later with its data,
+  its accounts and its modules. The other way there is none.
+- **Quality is no argument.** Both have the same interface, security, backup, rules and tests; they differ in how much
+  they do at once and in how much memory they take.
+- **What the choice settles:** the questions about parts the variant does not have are not asked (BLK-02), and the
+  project later holds only its own code and its own skill, `aquarium-cove` or `aquarium-reef`.
 
 ---
 

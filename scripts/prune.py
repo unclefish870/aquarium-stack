@@ -107,7 +107,7 @@ SKIP_ORPHAN_FILES = frozenset(
     {
         "config/build/debian_runtime.toml",
         "config/build/targets.toml",
-        "reference/seed/reference.tinydb",  # aquarium:variant reef
+        "reference/seed/reference.json",
         "docs/cli.md",
         "docs/openapi.json",
         "frontend/src/api/generated.ts",
@@ -1242,8 +1242,12 @@ def _prune_files(
     globs = [
         glob for owner in _selected_entries(manifest, effective) for glob in owner.get("files", [])
     ]
-    # A pruned block's skill takes its pointer for Claude along, which the pointer's owner lists.
-    globs += _pointer_globs(block_skills(manifest, effective.blocks))
+    # The skill of a pruned block or of another variant takes its pointer for Claude along, which
+    # the pointer's owner lists.
+    globs += _pointer_globs(
+        block_skills(manifest, effective.blocks)
+        | _skills_of(manifest.get("variant", {}), effective.variants)
+    )
     markers = effective.markers()
     deleted_paths: list[Path] = []
     for name in repo_files(root):

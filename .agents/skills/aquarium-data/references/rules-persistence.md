@@ -260,15 +260,14 @@ of a setting and everything written often goes into SQLite. The library that kee
   any process: the changes of a file are applied one after the other, in the order they came, each changeset whole or
   not at all, and safe on the disk before the sender gets its answer.
 - **Every change can be sent again:** it sets a document under its ID, whole, or deletes it; nothing is inserted with
-  a counted ID, updated by a function or counted up. Each changeset carries an ID, the same in every try, and one sent
-  again that was written already is only confirmed, so that changes sent again in another order never undo the order
-  they were written in. Tables whose names begin with `_` are the platform's; no change may name one.
+  a counted ID, updated by a function or counted up. Tables whose names begin with `_` are the platform's; no change may
+  name one.
 - **Conditional writes:** a change may name the version of the document it was made for; the writer applies it only
   while the document still has that version, and only its sender hears `changed_meanwhile` (`ChangedMeanwhileError`,
   `If-Match`, UI-18), while the others are written. A changeset whose changes are already in the file
   passes, so that sending it again stays harmless.
-- **Restore:** every write holds `locks/documents.lock` shared, and the switch of a restore holds it exclusively while
-  it moves `documents/` (BAK-04), so that no write lands between the two moves or carries documents of before into the
+- **Restore:** every write holds a lock on the folder shared, and the switch of a restore holds it exclusively while it
+  moves `documents/` (BAK-04), so that no write lands between the two moves or carries documents of before into the
   restored folder.
 
 A structural test (`test_documents_writer.py`) holds that only the document writer's code writes a file and only by
@@ -289,14 +288,34 @@ the shipped ones, written by the **Aquarium Scribe**.
   each sender get its answer. A process without a Scribe (the preparing child of `serve`, a command line that runs
   without announcement, the tests) writes itself, through the same code under the same lock.
 - **When the Scribe ends in the middle,** its senders get no answer and send the same change again to the Scribe `serve`
-  starts anew, waiting at most 60 seconds for one that answers; whether the first one was written or not, the result is
-  the same. The file notes the IDs written within five minutes in its table `_scribe`, in the same write.
+  starts anew, waiting at most 60 seconds for one that answers. Each changeset carries an ID, the same in every try,
+  and one that was written already is only confirmed, so that changes sent again in another order never undo the order
+  they were written in. The file notes the IDs written within five minutes in its table `_scribe`, in the same write.
 - **Watched:** the Scribe is registered with the Watcher (CTR-15) and opens no database. A write that runs longer than
   10 seconds has the Watcher log its stacks and end it like a hanging request; a Scribe that froze ran nothing
   meanwhile (`halted`), which is no fault of the change. Its counts (the queue, the size of the bundles, the time of
   the writes) go to `/metrics`.
+- **The lock of a restore** is `locks/documents.lock`.
 
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+How this variant keeps them: in SQLite's key-value store (`dbm.sqlite3` of Python's standard library), one file
+`<group>.dbm` per group and `reference.dbm` for the shipped ones, one entry per document with its JSON as the value.
+
+- **Reading:** every thread keeps one connection per file and sees the state of one moment, also while another process
+  writes. One document is read from the file each time. What reads a whole table (`all`, `equal`, `between`, `ordered`)
+  keeps its documents and indexes in the process until the file's counter of writes moves.
+- **Writing:** every process writes itself, one after the other under the lock of the file. A changeset is one
+  transaction, safe on the disk when it ends. Only the documents it names are read and written, so a write takes as long
+  with ten documents as with ten thousand.
+- **When a process ends in the middle,** also after `kill -9`, SQLite drops what it had not committed, and the lock is
+  free at once. The Steward sends the request again (CTR-15), and the change sets the same.
+- **The locks of a restore** are those of a database: a file of documents is opened as every other database file
+  (`opening`, DAT-11), and no code opens it past `platform/documents.py`, not even to read its first bytes.
+- **Readable outside:** a backup holds every document as JSON (FMT-03), and `reference/seed/reference.json` is the text
+  the build makes the shipped file from.
+
+<!-- aquarium:end variant cove -->
 The base keeps one document itself, which is also the reference pattern (`adapters/document_tool_directory.py` of the
 module `system`): `tool_directory`, the tool directory with the system profile (SEC-02). The start writes it, the
 process that also migrates, and only when something differs from the last record.
@@ -320,7 +339,7 @@ of its own in the group `results` (DAT-18): the directory is a record that a bac
 only copies that a backup leaves out and the program can compute again. Which tool a program
 takes for a task, where it has several, is the program's own logic; the directory only says what is there.
 
-**Why.** One writer means that nothing can interleave, whatever process a change comes from. A change that sets a whole
+**Why.** One writer at a time means that nothing can interleave, whatever process a change comes from. A change that sets a whole
 document can be sent again after any crash, and the version keeps a change made on an old reading from overwriting a
 newer one.
 
@@ -330,6 +349,11 @@ every process writes each file once for many. Readers in every process answer at
 readable JSON.
 
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+SQLite's store writes only what changed and survives the end of any process, so no process of its own has to stand
+between a change and its file, and no package is needed beyond Python itself.
+
+<!-- aquarium:end variant cove -->
 **Rejected alternatives.** "Documents for simplicity": the simplicity ends with the first query across documents.
 "Documents as the cache of requests": only the few kept results, bounded by the clean-up, are documents (DAT-18).
 "Settings as documents": their values are relational (scopes, roles, accounts) and written often; only what an account
@@ -341,6 +365,13 @@ lock one by one. "TinyDB's `CachingMiddleware`": changes stay in memory until th
 them. "A binary format (MessagePack, BetterJSONStorage)": no longer readable, against FMT-03.
 
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+"One JSON file per group": every write rewrites the whole file, and the writers queue behind each other for it. "A table
+of `program.sqlite` with a JSON column": the documents and the tables would share one file, one log and one migration,
+and a module could join them, which ties the two ways to keep information together. "A process that writes for all":
+more memory and one more process to watch, for a store that several processes may write anyway.
+
+<!-- aquarium:end variant cove -->
 **Applies when.** Always for the tool directory; for the layouts with the block `dashboard`; for a program's own
 documents when it keeps document-like, mostly read information.
 
@@ -438,6 +469,24 @@ at the same time. Every transaction works on a snapshot of its own, and there is
   Each container has its own, so a second one on the same volume never sees the commits of the first.
 
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+How this variant opens the databases: with the SQLite of the bundled Python in WAL mode. Readers never wait; whoever
+writes stands in one queue with all the others.
+
+- **The write queue** (`platform/write_queue.py`): every write transaction, whatever thread or process it is in, waits
+  for its turn first and then begins with `BEGIN IMMEDIATE`. The turns come in the order they were asked for. The core
+  and the program database share the queue, so that a request that writes both never waits for one while it holds the
+  other. A request waits at most five seconds, every other writer 60, then `DatabaseBusyError`.
+- **A turn ends with its process:** it is a lock of the kernel on a file in `/dev/shm/aquarium`, so nobody waits for a
+  writer that is gone, also after `kill -9`.
+- **Keep the turn short.** While one transaction writes, every other writer of the container waits. Read, compute, open
+  files and ask services before it; many rows go in batches, each a transaction of its own.
+- **No older SQLite:** below 3.51.3 the program refuses to start (`sqlite_too_old`), since a log begun anew could make
+  one connection overwrite pages of another.
+- **No other code opens the file of a database,** not even to read its first bytes: closing it would drop the locks
+  SQLite holds for this process.
+
+<!-- aquarium:end variant cove -->
 How a job runs its items in parallel is chosen in this order:
 
 1. Does the external tool offer a batch mode (for example ExifTool `-stay_open`)? It often beats parallelism.
@@ -468,6 +517,12 @@ held the lock stopped them all. With multiwriter they write side by side, and th
 files consistent.
 
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+SQLite lets one connection write at a time. Without an order the others try again and again, and whoever is unlucky
+waits for seconds; in the queue each gets its turn. The writes of a few users are short, so one after the other is fast
+enough, and it needs neither an extension nor memory for its shared files.
+
+<!-- aquarium:end variant cove -->
 **Rejected alternatives.** "Run a single statement again": a transaction read a snapshot, and only running it whole
 keeps what it read and what it wrote together. "A second container on the same volume": neither sees what the other
 does with the files. "Parallelize by default": it often slows down I/O-bound tools and multiplies
@@ -479,6 +534,11 @@ batch size as settings": values that fit one host and one data set; the tuner me
 the extension is missing": the program would run with other guarantees than it was built and tested for, unnoticed.
 
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+"Only SQLite's own `busy_timeout`": it tries again after growing pauses and knows no order. "One process that writes for
+all": every write would travel through it, and its end would stop them all.
+
+<!-- aquarium:end variant cove -->
 **Applies when.** Always for the writers of the internal databases; the choice of parallelism when a job processes many
 items, or parallelism is considered (`data_amount`).
 
@@ -638,6 +698,13 @@ shared turn for its next transactions, reading ones too, which is why the changi
 own.
 
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+What the one writer at a time adds: a transaction that writes begins with `BEGIN IMMEDIATE` once it has its turn
+(DAT-11), so it never loses against another one in the middle. SQLite folds its log into the file by itself and cuts it
+back to 16 MiB; nothing in the program calls a checkpoint. A reader that stays open keeps the log from being folded,
+one more reason for short ones.
+
+<!-- aquarium:end variant cove -->
 **Why.** With several processes (UI-02), SQLite's settings decide whether the program stays correct under load;
 these make concurrent access safe and fast for the write volumes of self-hosted programs. A connection opened for every
 request throws SQLite's cache away each time; a warm one keeps it. A page cache the regulator sizes gives memory back

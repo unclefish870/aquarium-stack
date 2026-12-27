@@ -136,13 +136,13 @@ things differ from Linux and Windows:
 <!-- aquarium:begin template -->
 ## Variants
 
-Aquarium is a family of variants ([terms.md](terms.md#aquarium-and-its-family)): Reef today, Cove and Atoll later.
+Aquarium is a family of variants ([terms.md](terms.md#aquarium-and-its-family)): Cove and Reef today, Atoll later.
 None is the base of another ([ADR 0020](decisions/0020-three-variants-side-by-side.md)).
 
 | Where | What |
 | --- | --- |
 | at its normal place | everything the variants share, once |
-| `variants/<name>/` | only what this variant has for itself, under the path it has in a project (`variants/reef/src/app/platform/database.py`) |
+| `variants/<name>/` | only what this variant has for itself, under the path it has in a project (`variants/reef/src/app/platform/database_engine.py`) |
 | `[part.<name>]` in `config/build/blocks.toml` | what only some variants have: a function or an adapter, with the variants that have it, its files, packages, tools and texts, and the block it belongs to, if any |
 | `variants = [...]` on a `[block.<name>]` there | the variants that offer the building block; without the line, every one |
 | a marker `aquarium:part <name>` | lines of a shared file for a part: at the end of a line, or `aquarium:begin part <name>` to `aquarium:end part <name>`; the comment `aquarium:without <name> <line>` holds the line a program without the part has instead |
@@ -151,8 +151,20 @@ None is the base of another ([ADR 0020](decisions/0020-three-variants-side-by-si
 | `variants/parts.toml` | the register of the files below `variants/`: what each is for, why it is not shared, and its files per variant |
 
 **A file lies at exactly one place.** Python reads `src/` and `variants/reef/src/` as one package, since the folders both
-have in common carry no `__init__.py`; so do the tests, mypy, the linters and the image. Nothing is copied or put
-together to work on it: edit the file where it lies, and use `scripts/gates` and `scripts/dev` as always.
+have in common carry no `__init__.py`; so do the tests, mypy, the linters and the image. The folder as it lies here is
+therefore Reef, the first variant: edit a file where it lies, and use `scripts/gates` and `scripts/dev` as always.
+
+**The other variants are checked in a copy.** Two variants have modules of the same name, so no check ever reads both.
+`scripts/maintain/in_variant.py` copies the files as they are, settles the copy on the variant as the setup does, and
+runs the commands there, several at the same time:
+
+```bash
+scripts/dev python3 scripts/maintain/in_variant.py cove -- mypy -- pytest -q tests/unit/platform
+python3 scripts/maintain/in_variant.py cove -- scripts/gates check --part image-run
+```
+
+The first line runs in the dev container, which all variants share; the second on the host, for what needs Docker, with
+an image of its own. With `--locked` the lock files, the notices and the chat package follow the variant as well.
 
 **Shared or per variant?** Shared, as long as that takes little work and little risk: as it is, or with a few marked
 lines. Where files would have to be taken apart for it, each variant has its own.
@@ -171,6 +183,8 @@ have it too, or until it is confirmed as that variant's alone, with the reason:
 scripts/dev python3 scripts/maintain/variant_parts.py confirm "database access" --why "Cove has no log to fold"
 ```
 
+A file that is the same in every variant fails too: it belongs to what they share.
+
 The pull request says the same for its reader in the section `## Variants`, which `check_pr.py` asks for from the second
 variant on.
 
@@ -186,7 +200,9 @@ nothing: that the register is complete, the template proves once for every progr
   used in shared code without a mark turns red there.
 
 Every document and every rule speaks of every variant or marks its lines. Where the variants differ in how, the shared
-text names what they have in common, such as "the writer of the documents", and the marked lines name how Reef does it.
+text names what they have in common, such as "the writer of the documents", and the marked lines say how each does it. A
+document on GitHub shows the lines of every variant, so they name theirs ("In Reef, …"). What an agent has to know
+about one variant alone is in its skill, `.agents/skills/aquarium-<variant>/`, which only its projects keep.
 
 **Adding a variant:**
 
@@ -194,11 +210,16 @@ text names what they have in common, such as "the writer of the documents", and 
    its files to every entry of `variants/parts.toml`; an entry it does not have gets an empty list. The tests of the
    register name what is missing.
 2. Write its own files below `variants/<name>/`, with the same functions and classes the shared code calls in the others.
-3. Mark the lines of the shared files that are not for it with the variants they are for.
-4. Where a document or a rule has marked lines of another variant, write its own beside them, with its own marker.
-5. Let the gates and the plan of the CI (`scripts/workflow.py`) run for each variant a change touches, each laid out as
-   a project has it (`scripts/prune.py --variant <name>` in a copy); with a single variant there was nothing to choose.
-6. Before its first release, set up a test project with it (`scripts/maintain/probe_project.py`): its gates are green and
+   Its fixed numbers, such as processes, threads and limits, are in its `platform/variant.py`.
+3. Mark the lines of the shared files that are not for it with the variants they are for. In shared Python code nothing
+   is marked for the new variant: what differs is a function every variant offers, so that the code reads the same in
+   all. Registers, documents and the Dockerfile may carry its own marked lines.
+4. Where a document or a rule has marked lines of another variant, write its own beside them, with its own marker; and
+   write its skill.
+5. Run every check in its copy (`in_variant.py`, above) until each is green. A test that names what another variant has
+   gets a marker or asks for what the program has.
+6. Add it to the plan of the CI (`scripts/workflow.py`), which runs the parts of each variant a change touches.
+7. Before its first release, set up a test project with it (`scripts/maintain/probe_project.py`): its gates are green and
    nothing of the others is in it.
 <!-- aquarium:end template -->
 

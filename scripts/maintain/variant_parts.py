@@ -6,9 +6,11 @@ a variant has for itself, with the reason; `variants/confirmed.json` holds the c
 had when they last fitted together. As soon as two variants have a part, a change to it in one of
 them is a problem until the others changed as well or the change is confirmed as that variant's
 alone, with the reason. The lines of a shared file between the markers of two variants are such a
-part too, under the name of the file.
+part too, under the name of the file. A file every variant has alike is a problem as well: it is
+no variant's own and belongs to what they share.
 
     python3 scripts/maintain/variant_parts.py check
+    python3 scripts/maintain/variant_parts.py count
     python3 scripts/maintain/variant_parts.py confirm NAME [--why REASON]
 
 A test of the template runs `check` in every gate, so neither a push nor a merge gets past it.
@@ -32,6 +34,8 @@ CONFIRMED = Path("variants/confirmed.json")
 # What the register of a part holds besides the files of the variants.
 _WORDS = frozenset({"name", "reason"})
 WHY = "why"
+# Written from the skills, whose own marked lines are parts already.
+_GENERATED = "chat/knowledge-"
 
 
 def read_parts(root: Path) -> list[dict[str, Any]]:
@@ -92,7 +96,9 @@ def checksums(root: Path) -> dict[str, dict[str, str]]:
         }
     own = {file for listed in files.values() for file in listed.values()}
     for file in prune.repo_files(root) if len(files) > 1 else []:
-        if file in own or (text := prune.read_text(root / file)) is None:
+        if file in own or file.startswith(_GENERATED):
+            continue
+        if (text := prune.read_text(root / file)) is None:
             continue
         marked = _marked(text) if "aquarium:" in text else {}
         if marked:
@@ -127,6 +133,20 @@ def register_problems(root: Path) -> list[str]:
             for place in sorted({place for place in places if places.count(place) > 1})
         ]
     return problems
+
+
+def shared_problems(root: Path) -> list[str]:
+    """The files every variant has with the same content: they belong to what is shared."""
+    files = own_files(root)
+    if len(files) < 2:  # noqa: PLR2004 - a second variant
+        return []
+    everywhere = set.intersection(*(set(places) for places in files.values()))
+    return [
+        f"{place} is the same in every variant: move it to its normal place and take it out of "
+        f"{PARTS} and {prune.MANIFEST_PATH}"
+        for place in sorted(everywhere)
+        if len({(root / places[place]).read_bytes() for places in files.values()}) == 1
+    ]
 
 
 def parity_problems(root: Path) -> list[str]:
@@ -176,6 +196,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else "")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check", help="name every part that no longer fits together")
+    commands.add_parser("count", help="how many files each variant has for itself, for a release")
     one = commands.add_parser("confirm", help="the variants of a part fit together as they are")
     one.add_argument("part")
     one.add_argument("--why", default="", help="why the other variants need no change")
@@ -187,7 +208,11 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
             sys.stderr.write(f"{error}\n")
             return 2
         return 0
-    problems = register_problems(root) + parity_problems(root)
+    if args.command == "count":
+        counted = [f"{name.capitalize()} {len(own)}" for name, own in own_files(root).items()]
+        sys.stdout.write(f"Files of its own: {', '.join(counted)}\n")
+        return 0
+    problems = register_problems(root) + shared_problems(root) + parity_problems(root)
     sys.stderr.write("".join(f"{problem}\n" for problem in problems))
     return 1 if problems else 0
 

@@ -39,12 +39,26 @@ from pathlib import Path
 
 from app.kernel.errors import AdapterError, ConfigError
 from app.platform import group_folder
+from app.platform.database_transactions import DatabaseError
 from app.platform.files import read_toml
 
 EXTENSION = Path("/opt/aquarium/lib/multiwriter.so")
 # Where multiwriter keeps the files its processes map together (its variable MW_SIDECAR_DIR).
 SIDECARS = Path("/dev/shm/aquarium")  # noqa: S108 - shared memory, a folder of the group
 
+# The pragmas of a connection that writes a database of the program.
+WRITING = (
+    "PRAGMA journal_mode = WAL",
+    # Every commit on disk when it returns (DAT-14).
+    "PRAGMA synchronous = FULL",
+)
+
+# The names of SQLite's and multiwriter's own files beside a database, after its name and a hyphen;
+# a copy of the database holds what is in them.
+SIDE_FILES = r"(?:wal|shm|journal|mw[.\w]*)"
+# The files multiwriter keeps next to a database while it is open: its log and its segments.
+_BESIDE = "-mw*"
+_HEADER_OF_SQLITE = b"SQLite format 3\x00"
 # The sidecars multiwriter keeps for each database, the lock of its header last.
 _HEADER = "mwlock"
 _SIDECAR_SUFFIXES = ("mwidx", "mwrow", "mwown", "mwlk", _HEADER)
@@ -104,7 +118,7 @@ def load(extension: Path = EXTENSION) -> str:
             raise ForbiddenError(f"this process opens no database: {_forbidden[0]}")
         if extension in _loaded:
             return _loaded[extension]
-        _check_sidecars(SIDECARS)
+        group_folder.require(SIDECARS)
         os.environ["MW_SIDECAR_DIR"] = str(SIDECARS)  # read at each open, inherited by children
         if not extension.is_file():
             raise ConfigError("multiwriter_missing", file=str(extension))
@@ -147,31 +161,6 @@ def check(targets: Path, extension: Path = EXTENSION) -> None:
         raise ConfigError("multiwriter_version", file=str(extension), found=found, expected=version)
 
 
-def _check_sidecars(folder: Path) -> None:
-    """Makes the folder for multiwriter's sidecars, or refuses one this process cannot use.
-
-    Raises:
-        ConfigError: The folder cannot be made, is no plain folder with the rights 0770, or
-            belongs to another user and group.
-    """
-    match group_folder.problem(folder):
-        case None:
-            return
-        case "unusable", details:
-            raise ConfigError(
-                "multiwriter_folder_unusable", folder=str(folder), detail=details["detail"]
-            )
-        case "foreign", details:
-            raise ConfigError(
-                "multiwriter_folder_foreign",
-                folder=str(folder),
-                user=details["user"],
-                owner=details["owner"],
-            )
-        case _, details:
-            raise ConfigError("multiwriter_folder_unsafe", folder=str(folder), mode=details["mode"])
-
-
 def sidecar(database: Path, suffix: str, folder: Path = SIDECARS) -> Path:
     """The path of one of multiwriter's sidecars of a database, as the extension names it.
 
@@ -190,6 +179,83 @@ def made(database: Path) -> bool:
     with contextlib.suppress(OSError):
         return database.stat().st_size > 0
     return False
+
+
+def uri(path: Path, *, created: bool) -> str:
+    """The URI that opens a database through sqlite-multiwriter, for several processes (DAT-11).
+
+    Args:
+        path: The database file.
+        created: The file was opened before; it is never created anew (`mode=rw`): a restore
+            switches the files, and an empty database beside the restored one would spoil it.
+    """
+    return path.as_uri() + "?vfs=multiwriter&mw_mp=1" + ("&mode=rw" if created else "")
+
+
+def connect(
+    database: Path,
+    *,
+    created: bool,
+    timeout: float,
+    autocommit: bool = False,
+) -> sqlite3.Connection:
+    """Opens a database through multiwriter; the caller holds it in its place (`opening`).
+
+    Args:
+        database: The database file.
+        created: The file was opened before and is never created anew (`uri`).
+        timeout: The seconds a statement waits for a lock of SQLite.
+        autocommit: Every statement alone; otherwise as Python did before `autocommit` came.
+
+    Raises:
+        sqlite3.Error: SQLite cannot open it.
+    """
+    name = uri(database, created=created)
+    if autocommit:
+        return sqlite3.connect(name, uri=True, timeout=timeout, autocommit=True)
+    return sqlite3.connect(name, uri=True, timeout=timeout)
+
+
+def prepare(connection: sqlite3.Connection) -> None:
+    """Gives a new connection the pragmas of one that writes a database of the program."""
+    for pragma in WRITING:
+        connection.execute(pragma)
+
+
+@contextlib.contextmanager
+def turn(database: Path) -> Iterator[str]:  # noqa: ARG001 - the same call in every variant
+    """What a write transaction holds while it runs, with the statement that begins it.
+
+    Nothing here, and the `BEGIN` is deferred: multiwriter has no lock for one writer; a conflict
+    shows at the commit.
+    """
+    yield "BEGIN"
+
+
+def check_beside(path: Path) -> None:
+    """Refuses to create a database next to multiwriter's files of an earlier one.
+
+    multiwriter keeps commits in `<db>-mw*` until it folds them into the file; for a missing file
+    those belong to a database that is gone, and a new file with them would be spoilt.
+
+    Raises:
+        DatabaseError: The file is missing and such files are there.
+    """
+    if path.exists():
+        return
+    stray = sorted(found.name for found in path.parent.glob(path.name + _BESIDE))
+    if stray:
+        raise DatabaseError("database_stray_files", file=str(path), files=", ".join(stray))
+
+
+def is_database(path: Path) -> bool:
+    """Whether a file is a SQLite database, by its header, whatever it is called.
+
+    Raises:
+        OSError: The file is missing or cannot be read.
+    """
+    with path.open("rb") as file:
+        return file.read(len(_HEADER_OF_SQLITE)) == _HEADER_OF_SQLITE
 
 
 @contextlib.contextmanager
@@ -260,7 +326,7 @@ def exclusive(
         AdapterError: A database is still open after `wait` (`database_in_use`), or a lock cannot
             be taken (`lock_failed`).
     """
-    _check_sidecars(folder)
+    group_folder.require(folder)
     # In one order for every caller: of two at the same time, one gets the first lock and goes on.
     ordered = sorted(databases, key=os.path.realpath)
     deadline = time.monotonic() + wait

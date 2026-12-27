@@ -22,6 +22,7 @@ from app.entrypoints.web.supervisor import Child, RestoreStep, Supervisor
 from app.kernel.events import Event
 from app.modules.system.adapters.machine import ServeProbe
 from app.platform.serve_state import ServeState
+from app.platform.variant import FIRST_PAUSE_SECONDS
 from app.platform.watcher_state import FROZEN, CapacityState, MemoryState, WatcherState
 from conftest import logged
 
@@ -146,9 +147,14 @@ def test_a_crashed_child_starts_again_after_a_growing_pause(
     assert supervisor.run()
     restarts = [record for record in events.records if record.msg is Event.PROCESS_RESTARTED]
     first = restarts[0].__dict__
-    assert (first["child"], first["exit_code"], first["pause"]) == ("worker", 3, 1.0)
-    assert len(starts) >= 2
-    assert starts[1] - starts[0] >= 1.0
+    assert (first["child"], first["exit_code"], first["pause"]) == (
+        "worker",
+        3,
+        FIRST_PAUSE_SECONDS,
+    )
+    assert [r.pause for r in restarts[1:3]] == [2.0, 4.0]  # type: ignore[attr-defined]
+    assert starts[1] - starts[0] >= FIRST_PAUSE_SECONDS
+    assert starts[2] - starts[1] >= 2.0
 
 
 def test_too_many_restarts_end_the_supervision_as_failed(

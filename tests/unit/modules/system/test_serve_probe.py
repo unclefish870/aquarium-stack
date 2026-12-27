@@ -13,7 +13,7 @@ import sys
 import threading
 from collections.abc import Iterator
 from contextlib import closing
-from dataclasses import asdict, replace
+from dataclasses import asdict  # aquarium:variant reef
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -37,6 +37,7 @@ from app.platform.document_writer import ScribeCounts  # aquarium:variant reef
 from app.platform.gateways.file_gateway import LocalArea
 from app.platform.host import SharedMemory
 from app.platform.serve_state import ServeState, state_path
+from app.platform.variant import MIN_WORKERS, THREADS
 from app.platform.watcher_state import WatcherState
 
 
@@ -196,7 +197,7 @@ def test_the_status_shows_what_serve_measured(tmp_path: Path) -> None:
     ).write(path)
     server = ServeStateServer(path, shared_memory=_shm).server()
     assert server == ServerStatus(
-        True, 3, "300000 100000", 2, 2, 3, 32, 40, 2, 900, 1000, 12.0, "steady",
+        True, 3, "300000 100000", 2, MIN_WORKERS, 3, 32, 40, 2, 900, 1000, 12.0, "steady",
         regulator_change="down", regulator_why="low_load",
         workers_most=3, shm_size=1024, shm_used=16,
     )  # fmt: skip
@@ -214,8 +215,8 @@ def test_without_serve_the_status_measures_the_container_now(tmp_path: Path) -> 
         shared_memory=_shm,
     ).server()
     assert server == ServerStatus(
-        False, 1, None, None, 2, 2, 32, None, None, 10, 100, 1.5,
-        workers_most=2, shm_size=1024, shm_used=16,
+        False, 1, None, None, MIN_WORKERS, MIN_WORKERS, THREADS, None, None, 10, 100, 1.5,
+        workers_most=MIN_WORKERS, shm_size=1024, shm_used=16,
     )  # fmt: skip
 
 
@@ -229,15 +230,20 @@ def test_the_status_shows_the_caps_the_helpers_and_what_they_counted(tmp_path: P
     watcher.counts.hard_ends, watcher.counts.freezes = 2, 1
     watcher.memory.caches = {"rack": {"used": 4096}}  # aquarium:part rack-cache
     watcher.write(tmp_path / "watcher.json")
-    files = ServerFiles(tmp_path / "watcher.json")
     # aquarium:begin variant reef
     counts = tmp_path / "counts.json"
     counts.write_text(json.dumps(asdict(ScribeCounts(queue=3, failed=1))), encoding="utf-8")
-    files = replace(files, scribe_counts=counts)
     # aquarium:end variant reef
-    files = replace(files, rack_cache=tmp_path / "cache")  # aquarium:part rack-cache
-    caps = Ceilings(jobs=3, jobs_capped=True)
-    caps = replace(caps, workers=6)  # aquarium:part worker-limit
+    files = ServerFiles(
+        tmp_path / "watcher.json",
+        scribe_counts=counts,  # aquarium:variant reef
+        rack_cache=tmp_path / "cache",  # aquarium:part rack-cache
+    )
+    caps = Ceilings(
+        jobs=3,
+        jobs_capped=True,
+        workers=6,  # aquarium:part worker-limit
+    )
     server = ServeStateServer(state, files=files, ceilings=caps, shared_memory=_shm).server()
     assert (server.workers_most, server.workers_ceiling) == (6, 6)  # aquarium:part worker-limit
     assert server.draining == 1

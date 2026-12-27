@@ -183,7 +183,9 @@ merge run on `main` is green, before the release branch starts.
 The release itself is a commit `chore(release): prepare vX.Y.Z` on its own branch `release-X.Y.Z` with its own pull
 request, never in the same commit or pull request as fixes or features, not even for a small patch. What the release
 contains is on `main` before, through its own pull requests. The pull request closes the issue of the release (`Closes
-#<n>`, [the scope](#1-the-scope)). A candidate goes the same way with its own version (`chore(release): prepare
+#<n>`, [the scope](#1-the-scope)) and names how many files each variant has for itself, now and at the last release
+(`scripts/dev python3 scripts/maintain/variant_parts.py count`): when the numbers grow, the variants drift apart, and
+the pull request says why. A candidate goes the same way with its own version (`chore(release): prepare
 vX.Y.Z-rc.N` on `release-X.Y.Z-rc.N`), and the issue of the release stays open. In all steps below, `X.Y.Z` stands for
 its version too. A bug found while a release is prepared, by a check or otherwise, is fixed in the release branch and
 goes into the release pull request, without a branch or a run of its own; then only the red test and what never ran are
@@ -219,7 +221,10 @@ repeated, nothing from the start.
      does without them. The branch holds the newest `main` when it is merged, since the tag check of
      `standards-release.yml` accepts only the tree that ran green there;
    - **one test project for a version, before its first push:** a project of the last release, with removed blocks
-     (`--external-access no`), a module of its own and a changed file of Aquarium Core. It is updated once, with the
+     (in Reef `--external-access no`), a module of its own and a changed file of Aquarium Core. Its variant changes from
+     release to release: Reef in one, Cove in the next; the pull request names it. The first release with a new variant
+     has no older project of it and takes one of Reef. Moving a project to a larger variant needs no test project: the
+     normal tests move the real program (`tests/template/test_variants.py`). It is updated once, with the
      `scripts/update_standards apply` it has and the steps of the changelog; then one removed block is restored. The
      module and the change are still there, nothing of the update is missing, and `scripts/gates full` is green in it on
      the host (x86-64 is enough), once, after the last change of the release branch. When a step of the changelog turns

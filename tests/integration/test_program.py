@@ -133,13 +133,14 @@ def test_a_damaged_documents_file_does_not_stop_the_start(
 ) -> None:
     """DAT-07: the record cannot be written; the log says so and `status` shows none."""
     assert cli("status").code == ExitCode.SUCCESS
-    _system(paths).write_text("{", encoding="utf-8")
+    damaged = b"\x80 no documents" * 100
+    _system(paths).write_bytes(damaged)
     capfd.readouterr()
     run = cli("status")
     assert run.code == ExitCode.SUCCESS
     assert "event=tools_not_recorded error=documents_damaged" in capfd.readouterr().err
     assert "Tool directory: nothing recorded yet" in run.stdout
-    assert _system(paths).read_text(encoding="utf-8") == "{"  # never thrown away
+    assert _system(paths).read_bytes() == damaged  # never thrown away
 
 
 def test_the_environment_overrides_a_stored_level(cli: Cli) -> None:

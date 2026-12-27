@@ -181,7 +181,8 @@ Claude Code also lists the skills of the repository to the agent. A maintainer t
 4. **Work.** Tests first: a bug is shown by a test that fails without the fix, a new one only [with the maintainer's
    yes](#tests-few-and-exact). Documentation, rules and their generated files change in the same pull request as the
    code. What a variant has for itself lies below `variants/`; a change there reaches every variant it concerns, and the
-   register stops the gates until it does ([docs/development.md](docs/development.md#variants)). Which tests run
+   register stops the gates until it does ([docs/development.md](docs/development.md#variants)). The repository as it
+   lies there is Reef; the tests of another variant run with `scripts/maintain/in_variant.py`. Which tests run
    meanwhile, before the push and after it, is in [Tests](#tests-few-and-exact).
 5. **Review.** Every branch gets one independent review, before its push, so that GitHub tests the reviewed state: an
    agent in a fresh context that sees only the change, started with the maintainer's consent, or a second person.

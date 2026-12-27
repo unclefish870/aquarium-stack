@@ -156,11 +156,10 @@ def _write_instead(writing: str) -> Callable[..., tuple[str, object]]:
     ) -> tuple[str, object]:
         return (writing, ()) if statement.startswith("SELECT") else (statement, parameters)
 
-    # aquarium:end part database-servers
-
     return replaced
 
 
+# aquarium:end part database-servers
 def test_the_table_is_read_once_per_process(tmp_path: Path) -> None:
     path = tmp_path / "media.sqlite"
     _other_system(path)

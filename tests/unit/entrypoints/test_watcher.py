@@ -1761,6 +1761,7 @@ def test_the_jobs_get_the_cores_the_web_does_not_use(
     assert watcher.state.capacity.job_cores == 2  # 4 cores, 2 of them the web's now
 
 
+# aquarium:begin variant reef
 def test_a_long_low_load_drains_a_worker_and_awaits_serve_s_drain(
     watcher: Watcher, places: WatchPlaces, clock: Clock
 ) -> None:
@@ -1783,6 +1784,9 @@ def test_a_long_low_load_drains_a_worker_and_awaits_serve_s_drain(
     watcher.round(0)
     assert watcher.state.capacity.drain == []
     assert watcher.state.capacity.steps == {"down": 1}
+
+
+# aquarium:end variant reef
 
 
 def _reported(places: WatchPlaces, pid: int, used: int, hits: int) -> None:

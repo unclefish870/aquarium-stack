@@ -16,7 +16,7 @@ from app.platform.memory_regulator import (
     RACK_UNMEASURED,  # aquarium:part rack-cache
     SHRINK,
     SHRINK_SECONDS,
-    SQLITE,
+    SQLITE,  # aquarium:variant reef
     CacheReading,
     MemoryReading,
     MemoryRegulator,
@@ -67,7 +67,7 @@ def test_above_80_percent_the_caches_shrink_at_once_down_to_the_aim() -> None:
     assert step.budget[BLADE] == KINDS[BLADE].least
     # … then the documents give the rest; the others keep theirs.
     assert step.budget[DOCUMENTS] < KINDS[DOCUMENTS].start
-    assert step.budget[SQLITE] == KINDS[SQLITE].start
+    assert step.budget[SQLITE] == KINDS[SQLITE].start  # aquarium:variant reef
     assert step.budget[RACK] == KINDS[RACK].start  # aquarium:part rack-cache
     taken = sum((KINDS[n].start - step.budget[n]) * 2 for n in (BLADE, DOCUMENTS))
     assert freed - 2 <= taken <= freed + 2  # rounding over the units
@@ -77,8 +77,12 @@ def test_above_80_percent_the_caches_shrink_at_once_down_to_the_aim() -> None:
 
 def test_the_order_is_own_documents_sqlite_and_the_shared_one_last() -> None:
     order = sorted(KINDS, key=lambda name: KINDS[name].priority)
-    assert order[:3] == [BLADE, DOCUMENTS, SQLITE]
-    assert order[3:] == [RACK]  # aquarium:part rack-cache
+    assert order == [
+        BLADE,
+        DOCUMENTS,
+        SQLITE,  # aquarium:variant reef
+        RACK,  # aquarium:part rack-cache
+    ]
     # Just above the mark: only the first gives.
     need = int(0.80 * LIMIT) + MIB
     _, step = MemoryRegulator().observe(_reading(0.0, need))
@@ -167,7 +171,8 @@ def test_below_75_percent_full_caches_grow_slowly_by_their_hits_per_byte() -> No
     grown = {name: step.budget[name] - first.budget[name] for name in KINDS}
     assert grown[BLADE] > 0
     assert grown[BLADE] > grown[RACK] >= 0  # aquarium:part rack-cache
-    assert grown[DOCUMENTS] == grown[SQLITE] == 0  # no hits: no share of the room
+    assert grown[DOCUMENTS] == 0  # no hits: no share of the room
+    assert grown[SQLITE] == 0  # aquarium:variant reef
     room = GROW_SHARE * LIMIT
     total = sum(grown[n] * _units(n) for n in KINDS)
     assert 0 < total <= room

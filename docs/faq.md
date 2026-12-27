@@ -117,20 +117,35 @@ value, key and counter. The steps are in [data.md](data.md#moving-to-another-dat
 <!-- aquarium:end part database-servers -->
 <!-- aquarium:end block external-db -->
 <!-- aquarium:begin variant reef -->
-### Why not plain SQLite, with one writer at a time?
+### Reef: why not plain SQLite, with one writer at a time?
 
 Plain SQLite lets one connection write at a time, and every other writer waits for it. In an Aquarium program, the web
 workers, the jobs and the command line all write. With sqlite-multiwriter, each transaction works on a snapshot of its
 own, and only two that touch the same page conflict. The load test in the verify and full gates runs against exactly
 this ([operations.md](operations.md#load-test)).
 
-### Why TinyDB next to SQLite?
+### Reef: why TinyDB next to SQLite?
 
 They do different jobs. TinyDB holds documents without a fixed structure that are mostly read, which every process
 keeps in memory with a query cache; everything relational, counters and values that change often stay in SQLite
 ([data.md](data.md#documents)).
 
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+### Cove: is one writer at a time enough?
+
+For a few users, yes. SQLite lets one connection write at a time, so in an Aquarium program whoever writes stands in one
+queue: the web, the jobs and the command line each get their turn in order, and whoever reads never waits. A write
+takes milliseconds. The load test in the verify and full gates runs against exactly this
+([operations.md](operations.md#load-test)). A program that many people use at once is better off as the larger variant.
+
+### Cove: why documents next to the tables?
+
+They do different jobs. The documents have no fixed structure and are mostly read; everything relational, counters and
+values that change often stay in the tables. Both are files of SQLite, so nothing else has to be installed or learned
+([data.md](data.md#documents)).
+
+<!-- aquarium:end variant cove -->
 ### Why no Redis and no Celery?
 
 Both are good tools, and both mean more moving parts to run and to watch. For one container on one machine, files on

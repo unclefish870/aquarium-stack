@@ -149,6 +149,7 @@ def test_help_version_and_health_leave_the_database_alone(
     assert not paths.program_db.exists()
 
 
+# aquarium:begin variant reef
 def test_an_extension_that_is_not_the_tested_one_stops_every_start(tmp_path: Path) -> None:
     """DAT-11: no command runs and no database opens with a pair other than targets.toml names."""
     program = tmp_path / "app"
@@ -171,6 +172,7 @@ def test_an_extension_that_is_not_the_tested_one_stops_every_start(tmp_path: Pat
     assert not paths.core_db.exists()
 
 
+# aquarium:end variant reef
 def test_a_database_from_a_newer_version_stops_the_start(cli: Cli, paths: AppPaths) -> None:
     assert cli("status").code == ExitCode.SUCCESS
     with closing(live(paths.core_db)) as connection, connection:

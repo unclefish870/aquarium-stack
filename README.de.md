@@ -48,12 +48,12 @@ denselben Regeln und haben dieselbe Sicherheit und Qualität. Dein Programm ents
 
 | Variante | Gemacht für | So läuft sie | Stand |
 | --- | --- | --- | --- |
-| **[Aquarium Cove](#wie-es-weitergeht)**, die leichte | kleine Programme, etwa ein Notizbuch, ein Kalender oder ein Werkzeug für eine Aufgabe | ein Container, mit weniger Funktionen | in Entwicklung |
+| **[Aquarium Cove](variants/cove/README.de.md)**, die leichte | kleine Programme für wenige Benutzer, etwa ein Notizbuch, ein Kalender oder ein Werkzeug für eine Aufgabe | ein Container mit einem Web-Worker und wenig Speicher, mit weniger Funktionen | **einsatzbereit** |
 | **[Aquarium Reef](variants/reef/README.de.md)**, die mittlere | mittelgroße Programme mit eigener Logik, Arbeit im Hintergrund und auf Wunsch einem Datenbankserver daneben | ein Container mit vielen Prozessen, die mit der Last mehr und weniger werden | **einsatzbereit** |
 | **[Aquarium Atoll](#wie-es-weitergeht)**, die große | Programme, die eine GPU, einen eigenen Cache-Server, mehrere Datenbankserver oder andere Spezialisten brauchen | mehrere Container, asynchron | geplant |
 
-**Das Template, das du hier heute bekommst, ist Aquarium Reef.** Cove und Atoll kann man noch nicht benutzen. Wo sich
-die drei unterscheiden werden, beschreibt diese Seite Reef.
+**Das Template enthält Cove und Reef.** Dein Agent fragt dich einmal, welche Variante dein Programm wird. Atoll kann man
+noch nicht benutzen. Wo sich die Varianten unterscheiden, beschreibt diese Seite Reef.
 
 Mit Reef ist dein Programm ein Container, und daneben können weitere Container laufen, auf Wunsch etwa eine Datenbank:
 PostgreSQL, MariaDB oder MySQL aus `compose.database.yaml`, für Arbeitsdaten in einer externen Datenbank. Du kannst sie
@@ -232,8 +232,8 @@ wartbar.
 | ein bestehendes Programm in etwas umwandeln, das sich pflegen lässt | ein Programm ohne Weboberfläche: Jedes Aquarium-Programm hat eine |
 | du willst das Fundament entschieden haben, damit deine Aufmerksamkeit ins Programm geht | du willst jeden Teil des Stacks selbst wählen |
 
-Ein Teil der rechten Spalte ist mit [den beiden anderen Varianten](#welche-passt-zu-dir) unterwegs: Aquarium Cove für
-kleine Programme, Aquarium Atoll für mehrere Container und Arbeit auf einer GPU.
+Für ein kleines Programm gibt es [Aquarium Cove](#welche-passt-zu-dir), die leichte Variante. Aquarium Atoll, für mehrere
+Container und Arbeit auf einer GPU, ist unterwegs.
 
 Wenn du deinen Stack lieber selbst wählst, bist du mit einem anderen Template besser bedient, und das ist völlig in
 Ordnung.
@@ -868,14 +868,12 @@ Aquarium kommt von einem Entwickler aus der Praxis, der es selbst seit Langem ru
 
 ## Wie es weitergeht
 
-Die beiden anderen Varianten [der Familie](#welche-passt-zu-dir):
+Die dritte Variante [der Familie](#welche-passt-zu-dir):
 
-- **Aquarium Cove** ist in Entwicklung. Es wird die leichte Variante, für kleine Programme: weniger Funktionen, dieselbe
-  Sicherheit und Qualität.
 - **Aquarium Atoll** ist geplant. Es wird die große, asynchrone Variante, mit mehreren Containern und Raum für mehr Last
   und für Dinge wie eine GPU.
 
-Noch kann man keine von beiden benutzen, deshalb hängt nichts auf dieser Seite von ihnen ab.
+Noch kann man es nicht benutzen, deshalb hängt nichts auf dieser Seite davon ab.
 
 ## Dokumentation
 

@@ -62,11 +62,13 @@ files = [
     "src/app/platform/i18n.py", "src/app/platform/locks.py", "src/app/platform/log.py", "src/app/platform/sealed.py",
     "src/app/platform/secrets.py",
     "src/app/platform/system.py", "src/app/platform/settings_definition.py",
-    "src/app/platform/live_settings.py", "src/app/platform/capacity.py",
+    "src/app/platform/live_settings.py", "src/app/platform/capacity.py", "src/app/platform/host.py",
+    "src/app/platform/regulator.py", "src/app/entrypoints/web/supervisor.py",
     "src/app/platform/memory_regulator.py",
     "src/app/platform/event_loop.py", "tests/unit/platform/test_event_loop.py",
     "src/app/platform/waiting_board.py", "tests/unit/platform/test_waiting_board.py",
-    "src/app/platform/memory_share.py", "src/app/platform/database_owner.py",
+    "src/app/platform/memory_share.py", "src/app/platform/database.py",
+    "src/app/platform/database_transactions.py", "src/app/platform/database_owner.py",
     "src/app/platform/volumes.py", "src/app/platform/config_files.py", "src/app/platform/signing.py",
     "src/app/platform/safe_walk.py", "src/app/platform/gateways/__init__.py",
     "src/app/platform/gateways/file_gateway/**", "tests/unit/platform/test_file_gateway.py",
@@ -127,10 +129,12 @@ files = [
     "tests/unit/platform/test_files.py", "tests/unit/platform/test_locks.py", "tests/unit/platform/test_log.py",
     "tests/unit/platform/test_sealed.py", "tests/unit/platform/test_system.py",
     "tests/unit/platform/test_texts_and_secrets.py",
-    "tests/unit/platform/test_capacity.py",
+    "tests/unit/platform/test_capacity.py", "tests/unit/platform/test_host.py",
+    "tests/unit/entrypoints/web/test_supervisor.py",
     "tests/unit/platform/test_memory_regulator.py", "tests/unit/platform/test_memory_share.py",
     "tests/unit/platform/test_volumes.py",
-    "tests/unit/platform/test_database_owner.py",
+    "tests/unit/platform/test_database.py", "tests/unit/platform/test_database_owner.py",
+    "tests/unit/platform/test_group_folder.py",
     "tests/unit/platform/test_data_volume.py", "tests/unit/platform/test_config_files.py",
     "tests/unit/platform/test_update.py",
     "tests/unit/platform/test_live_settings.py",
@@ -227,7 +231,10 @@ files = [
     "reference/seed/schedule_form.csv", "reference/seed/sign_in_way.csv", "reference/seed/color_pair.csv", "scripts/reference.py",
     "tests/unit/platform/test_reference.py", "tests/unit/platform/test_reference_script.py", "tests/unit/platform/test_migrations_script.py",
     # the program's documents; the store and its writer are the variant's (DAT-07)
+    "reference/seed/reference.json",
+    "src/app/platform/document_format.py", "src/app/platform/document_index.py",
     "src/app/platform/document_record.py",
+    "tests/unit/platform/test_document_format.py", "tests/unit/platform/test_document_index.py",
     "tests/unit/platform/test_document_record.py",
     # parallel workers, tuned by adaptive-concurrency, and the benchmark script (DAT-11)
     "src/app/platform/parallel.py", "scripts/benchmark", "tests/fakes/workers.py",
@@ -697,27 +704,24 @@ files = [".aider.conf.yml"]
 [variant.reef]
 # Reef: the program and its databases in one container. The internal databases are SQLite with several writers at the
 # same time, the program's documents lie in TinyDB, and one process writes them.
+# the variants whose programs may move here (scripts/update_standards variant)
+moves_from = ["cove"]
 files = [
-    "variants/reef/src/app/entrypoints/web/supervisor.py",
-    "variants/reef/src/app/platform/database.py",
+    ".agents/skills/aquarium-reef/**",
     "variants/reef/src/app/platform/database_engine.py",
     "variants/reef/src/app/platform/document_writer.py",
     "variants/reef/src/app/platform/documents.py",
-    "variants/reef/src/app/platform/host.py",
-    "variants/reef/src/app/platform/regulator.py",
+    "variants/reef/src/app/platform/variant.py",
     "variants/reef/src/app/scribing.py",
     "variants/reef/tests/integration/test_documents_program.py",
     "variants/reef/tests/structure/test_documents_writer.py",
     "variants/reef/tests/support/writing_documents.py",
-    "variants/reef/tests/unit/entrypoints/web/test_supervisor.py",
-    "variants/reef/tests/unit/platform/test_database.py",
     "variants/reef/tests/unit/platform/test_database_engine.py",
     "variants/reef/tests/unit/platform/test_document_writer.py",
     "variants/reef/tests/unit/platform/test_documents.py",
-    "variants/reef/tests/unit/platform/test_host.py",
     "variants/reef/tests/unit/platform/test_regulator.py",
+    "variants/reef/tests/unit/platform/test_variant.py",
     "variants/reef/src/app/platform/sqlite_backend/**",
-    "reference/seed/reference.tinydb",
     "config/build/patches/sqlite-multiwriter-*.patch",
 ]
 requirements = ["tinydb", "tinydb-smartcache"]
@@ -725,10 +729,32 @@ toolchain = ["sqlite-multiwriter", "tinydb-smartcache"]
 texts = [
     "status.scribe", "error.documents_scribe_unreachable", "vue.status.op_scribe", "vue.status.op_scribe_value",
     "error.multiwriter_missing", "error.multiwriter_not_loaded", "error.multiwriter_version",
-    "error.multiwriter_sqlite_version", "error.multiwriter_folder_unusable", "error.multiwriter_folder_foreign",
-    "error.multiwriter_folder_unsafe",
+    "error.multiwriter_sqlite_version",
 ]
 names = ['(?i:multi-?writer|tinydb|smartcache)', '-mw(\b|_)', '(?<![A-Za-z])(?i:scrib(e|ing))|Scribe']
+
+[variant.cove]
+# Cove: the program for a few users in one container, with little memory. The internal databases are SQLite with one
+# writer at a time, the program's documents lie in SQLite's key-value store, and one web worker answers every request.
+files = [
+    ".agents/skills/aquarium-cove/**",
+    "variants/cove/src/app/platform/database_engine.py",
+    "variants/cove/src/app/platform/document_writer.py",
+    "variants/cove/src/app/platform/documents.py",
+    "variants/cove/src/app/platform/variant.py",
+    "variants/cove/src/app/platform/write_queue.py",
+    "variants/cove/tests/structure/test_documents_writer.py",
+    "variants/cove/tests/unit/entrypoints/web/test_one_web_worker.py",
+    "variants/cove/tests/unit/platform/test_database_engine.py",
+    "variants/cove/tests/unit/platform/test_document_writer.py",
+    "variants/cove/tests/unit/platform/test_documents.py",
+    "variants/cove/tests/unit/platform/test_regulator.py",
+    "variants/cove/tests/unit/platform/test_sqlite_backend.py",
+    "variants/cove/tests/unit/platform/test_write_queue.py",
+    "variants/cove/src/app/platform/sqlite_backend/**",
+]
+texts = ["error.sqlite_too_old"]
+names = ['(?i:write[_ -]queue|WriteQueue|dbm[._]sqlite3)', '\.dbm\b']
 
 [project]
 # Files of the project, not Aquarium Core (BLK-03, QUA-14). The template ships these as the

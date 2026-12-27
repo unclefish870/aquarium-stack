@@ -22,7 +22,7 @@ from writing_documents import send_until  # aquarium:variant reef
 from app.bootstrap import Bootstrap
 from app.entrypoints.application import Terminal
 from app.entrypoints.cli.calls import Call
-from app.entrypoints.cli.parent import Deputy
+from app.entrypoints.cli.parent import Deputy  # aquarium:variant reef
 from app.entrypoints.cli.run import main
 from app.entrypoints.web.steward_state import (
     CLI,
@@ -36,7 +36,7 @@ from app.kernel.exit_codes import ExitCode
 from app.kernel.paths import PATHS_VARIABLE, AppPaths, paths_variable
 from app.modules.system.adapters.document_tool_directory import GROUP  # aquarium:variant reef
 from app.platform import request_ids
-from app.platform.config_files import ConfigFiles
+from app.platform.config_files import ConfigFiles  # aquarium:variant reef
 from app.platform.document_record import Changeset, Put  # aquarium:variant reef
 from app.platform.document_writer import DocumentFiles, read_scribe_counts  # aquarium:variant reef
 from app.platform.documents import Documents, group_file  # aquarium:variant reef
