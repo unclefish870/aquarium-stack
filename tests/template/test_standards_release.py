@@ -1070,6 +1070,7 @@ class _CiCase:
     jobs: str = "Mutation scores"
     pull_run: bool = True
     main_run: bool = True
+    main_jobs: str = "Check gates (x86_64, ubuntu-24.04, linux/amd64, static audits unit-1/1)"
 
 
 def _ci_check(tmp_path: Path, case: _CiCase = _CiCase()) -> tuple[int, str]:
@@ -1136,6 +1137,7 @@ def _ci_check(tmp_path: Path, case: _CiCase = _CiCase()) -> tuple[int, str]:
         f'  *"runs -f event=push -f head_sha={tag_sha} -f status=success -f branch=main"*)'
         f" {'echo 52' if case.main_run else ':'} ;;\n"
         '  *"event=push"*) echo 53 ;;\n'
+        f'  *"runs/52/jobs"*) echo "{case.main_jobs}" ;;\n'
         '  *"runs/41/jobs"*) [ "$GH_FAKE_JOBS" = "Mutation scores" ] && echo 7 ;;\n'
         "esac\n"
         "exit 0\n",
@@ -1180,6 +1182,12 @@ def test_the_release_needs_the_green_whole_suite_of_its_pull_request(tmp_path: P
     assert code == 0, out
     assert "the whole mutation suite in run 41" in out
     assert "everything on main in run 52" in out
+
+    static = "Check gates (aarch64, ubuntu-24.04-arm, linux/arm64, static)"
+    code_short, out_short = _ci_check(tmp_path / "short", _CiCase(main_jobs=static))
+    assert code_short == 0, out_short
+    assert "the short run on main" in out_short
+    assert "in run 52" in out_short
 
     code_multi, out_multi = _ci_check(tmp_path / "multi", _CiCase(extra_pr=True))
     assert code_multi == 0, out_multi

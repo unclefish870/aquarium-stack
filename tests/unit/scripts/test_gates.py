@@ -321,6 +321,7 @@ def test_full_parts_cover_every_part_of_full_and_never_record_green(tmp_path: Pa
         if blocks.TEMPLATE and without_core == "0":
             smaller = [ran(f"full_part_inside {part}", without_core) for part in _TEMPLATE_PARTS]
             assert sorted(name for found in smaller for name in found) == sorted(whole)
+            assert ran("full_part_inside pruned-2/3", without_core) == ["pruned:2-3"]
         # With Core's tests left out, those of the fast gate run whole all the same.
         assert whole.count("quick") == (2 if without_core == "1" else 1)
     assert "record " not in branches["full-part"]
@@ -402,7 +403,7 @@ def test_every_merge_part_of_the_ci_is_a_part_the_gates_take() -> None:
     pattern = "".join(re.findall(r"check_parts\+?='([^']+)'", GATES.read_text(encoding="utf-8")))
     assert pattern
     parts = [part for job in workflow._MERGE_PARTS for part in job.split()]
-    assert (len(parts), len(set(parts))) == (12, 12)
+    assert (len(parts), len(set(parts))) == (14, 14)
     variant = [part for job in workflow._VARIANT_MERGE_PARTS for part in job.split()]
     assert sorted(variant) == sorted(
         part for part in parts if part != "audits" and not part.startswith("pruned-")

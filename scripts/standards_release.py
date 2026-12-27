@@ -1402,12 +1402,61 @@ def _ran_every_mutant(repo: str, run: str) -> bool:
     return bool(scores.strip())
 
 
+def tested_release(repo: str, commit: str, tag: str, tree: str) -> tuple[str, str]:
+    """The head of the release branch squashed as `commit`, and the green run that tested it.
+
+    Also asked by the plan of the CI for the run on `main` after a release (`scripts/workflow.py`).
+
+    Args:
+        repo: The repository, as `owner/name`.
+        commit: The squashed commit on `main`.
+        tag: The tag of the release or the release candidate, which names its branch.
+        tree: The Git tree of the commit.
+
+    Raises:
+        ValueError: The commit is not the merged pull request of that branch, holds another tree
+            than its head, or the head has no green run with what a release or a candidate needs.
+    """
+    branch = f"release-{tag.removeprefix('v')}"
+    head = _release_pr_head(repo, commit, branch)
+    if head is None:
+        raise ValueError(
+            f"{tag} ({commit[:7]}) is not the squashed release pull request of {branch}"
+        )
+    if not tree or tree != _head_tree_sha(repo, head):
+        raise ValueError(f"{tag} does not hold the tree of its release branch ({head[:7]})")
+    runs = _green_runs(repo, "pull_request", head)
+    if "-" not in tag:
+        runs = [run for run in runs if _ran_every_mutant(repo, run)]
+    if not runs:
+        raise ValueError(f"No green CI run with {_wanted(tag)} for {head}, the head of {branch}")
+    return head, runs[0]
+
+
+def _wanted(tag: str) -> str:
+    """What the pull request of a release candidate or of a release ran."""
+    return "the short check" if "-" in tag else "the whole mutation suite"
+
+
+def _on_main(repo: str, run: str) -> str:
+    """Which of its two runs `main` had: the short one after a release, or everything."""
+    parts = _gh_api(
+        f"repos/{repo}/actions/runs/{run}/jobs?per_page=100",
+        "--jq",
+        '.jobs[] | select(.name | startswith("Check gates")) | .name',
+    ).splitlines()
+    if parts and all(name.endswith(", static)") for name in parts):
+        return "the short run on main, as the pull request tested the same tree,"
+    return "everything on main"
+
+
 def check_ci(root: Path, repo: str, tag: str) -> str:
     """What the CI ran green for the commit of `tag`, read from Git here and from GitHub.
 
     The tag sits on the squashed commit of `release-X.Y.Z` on `main` and holds the tree its pull
     request was tested with. That pull request ran the long run with every mutant for a release,
-    and the short check for a release candidate; the run on `main` after the merge is green.
+    and the short check for a release candidate; the run on `main` after the merge is green, the
+    short one after a release (`scripts/workflow.py`) or the whole one.
 
     Raises:
         ValueError: When any of it is missing.
@@ -1416,27 +1465,14 @@ def check_ci(root: Path, repo: str, tag: str) -> str:
     if len(commits) != 2:  # noqa: PLR2004 - a squash commit has exactly one parent
         raise ValueError(f"{tag} is not a squash commit of a release pull request")
     commit = commits[0]
-    branch = f"release-{tag.removeprefix('v')}"
-    head = _release_pr_head(repo, commit, branch)
-    if head is None:
-        raise ValueError(
-            f"{tag} ({commit[:7]}) is not the squashed release pull request of {branch}"
-        )
     tree = (_git(root, "rev-parse", f"{commit}^{{tree}}") or "").strip()
-    if not tree or tree != _head_tree_sha(repo, head):
-        raise ValueError(f"{tag} does not hold the tree of its release branch ({head[:7]})")
-    runs = _green_runs(repo, "pull_request", head)
-    if "-" in tag:
-        wanted = "the short check"
-    else:
-        wanted = "the whole mutation suite"
-        runs = [run for run in runs if _ran_every_mutant(repo, run)]
-    if not runs:
-        raise ValueError(f"No green CI run with {wanted} for {head}, the head of {branch}")
+    head, run = tested_release(repo, commit, tag, tree)
     after = _green_runs(repo, "push", commit)
     if not after:
         raise ValueError(f"No green CI run on main for {commit} yet, the commit of {tag}")
-    return f"{wanted} in run {runs[0]} on {head[:7]}, everything on main in run {after[0]}"
+    return (
+        f"{_wanted(tag)} in run {run} on {head[:7]}, {_on_main(repo, after[0])} in run {after[0]}"
+    )
 
 
 def ci_green(root: Path) -> int:

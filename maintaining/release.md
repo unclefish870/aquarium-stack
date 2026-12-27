@@ -99,8 +99,16 @@ once on a free account, so no stage has more than 20:
 | Stage | Parts |
 | --- | --- |
 | pull request, also that of a candidate `release-X.Y.Z-rc.N`; test package `light` | on both architectures and in every variant the change reaches, three each: `static`, the fast gates without their tests, with Vitest; `unit-1/2` and `unit-2/2`, the unit, contract and structural tests, every second test by name (`pytest --slice K/N`) |
-| push to `main`, after a merge; test package `complete`, with the stress tests (`deep`) | on both architectures the same ten jobs. Seven in the folder itself, which is Reef: `image-run image-serve`; `image-gateways static audits unit-1/1`, with the audits of the packages and licenses and the history, and all of `unit`; `int-1/1 heavy-1/1`, the integration tests, the browser tests and the tests with a program of their own; `serial`, the tests that need the machine for themselves; `pruned-1/3` to `pruned-3/3`, the program without its parts. Three in Cove, with the same parts but the audits and `pruned`. When since the last green run on `main` only Cove's own files changed, Reef runs only `static audits unit-1/1`, which holds the tests of the template; when only Reef's did, Cove runs nothing |
-| pull request of a release branch `release-X.Y.Z` of the repository itself, and `full` started by hand; test package `complete` | `full` in both variants on both architectures (`image heavy serial` and `checks unit integration`, in Reef `pruned` too), and `scripts/gates mutation --all` on x86-64 in 10 parallel shards, checked against the combined 80%; the code it mutates is the same in every variant, so it runs once |
+| push to `main`, after a merge; test package `complete`, with the stress tests (`deep`) | on both architectures the same ten jobs. Six in the folder itself, which is Reef: `image-run image-serve`; `image-gateways static audits unit-1/1`, with the audits of the packages and licenses and the history, and all of `unit`; `int-1/1 heavy-1/1`, the integration tests, the browser tests and the tests with a program of their own; `serial`, the tests that need the machine for themselves, with `pruned-1/5`, and `pruned-2/5` to `pruned-5/5` in two jobs, the program without its parts and Cove without any building block. Four in Cove, with the same parts but the audits and `pruned`. When since the last green run on `main` only Cove's own files changed, Reef runs only `static audits unit-1/1`, which holds the tests of the template; when only Reef's did, Cove runs nothing |
+| push to `main` after the merge of a release branch `release-X.Y.Z` | on both architectures only `static` in the folder itself, with the build of the dev images, which the next pull requests take from the cache of `main` |
+| pull request of a release branch `release-X.Y.Z` of the repository itself, and `full` started by hand; test package `complete` | `full` in both variants on both architectures (`image heavy serial` and `checks unit integration`, in Reef also `pruned` in three slices, the first of them beside `checks unit integration`), and `scripts/gates mutation --all` on x86-64 in 10 parallel shards, checked against the combined 80%; the code it mutates is the same in every variant, so it runs once |
+
+The short run after a release takes the place of the whole one only when all of this holds, asked from Git and GitHub
+(`_is_tested_release` in `scripts/workflow.py`, with the checks of `scripts/standards_release.py`): the commit is the
+merged pull request of the branch `release-X.Y.Z` of this repository, it holds exactly the tree of that pull request's
+head, and the CI of that head is green with a green job `Mutation scores`. When one of them does not hold or GitHub does
+not answer, the whole run starts, and so it does after the merge of a candidate, whose pull request ran only the short
+check.
 
 Other pushes run nothing; the summary of such a push is named `CI status (not run)`, so it never counts as the required
 `CI status`, and a push has a concurrency group of its own, so it never cancels the run of its pull request; only a
@@ -249,7 +257,8 @@ its run on `main` is green:
 1. **The tag.** Set `vX.Y.Z` on the squashed commit of the release pull request on `main` and push only that single tag
    (never `--tags`, never another form of name). The workflow `standards-release.yml` checks that the commit belongs to
    the release branch, holds the exact tree that its pull request's CI ran green (for a release with `Mutation scores`)
-   and that the run on `main` is green, checks the versions and creates the release as a **draft** with its page.
+   and that the run on `main` is green, the short one or the whole one, which it names, checks the versions and creates
+   the release as a **draft** with its page.
 2. **The attachments.** `scripts/update_toolchain release vX.Y.Z` shows all six; with the owner's confirmation
    `--confirm` attaches them to the draft and checks every one: the toolchain per architecture, the license sources, the
    SBOMs, the list of every file and `SHA256SUMS`.

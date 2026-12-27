@@ -238,29 +238,33 @@ def parse_shard(spec: str) -> tuple[int, int]:
 # the others in a long run calls for new numbers: the minutes of a part, shared among its files by
 # the sum over the mutants in its `mutation-frontend-*` report, each with the test files it loaded.
 _MINUTES = {
-    "src/app/router.ts": 30,
-    "src/app/signals.ts": 16,
-    "src/api/http.ts": 14,
+    "src/app/router.ts": 26,
+    "src/charts/activity.ts": 14,
+    "src/api/http.ts": 13,
+    "src/app/signals.ts": 11,
     "src/texts.ts": 10,
-    "src/charts/activity.ts": 8,
-    "src/app/palette.ts": 6,
-    "src/app/connection.ts": 5,
-    "src/charts/tokens.ts": 4.5,
-    "src/app/transitions.ts": 3.5,
-    "src/app/events.ts": 3,
+    "src/app/palette.ts": 8,
+    "src/charts/tokens.ts": 7,
+    "src/app/transitions.ts": 5,
+    "src/app/jobs.ts": 4.5,
+    "src/app/events.ts": 4.5,
+    "src/app/connection.ts": 4,
+    "src/app/polling.ts": 3.5,
     "src/feedback/cues.ts": 3,
-    "src/app/polling.ts": 3,
-    "src/app/theme.ts": 2.5,
-    "src/app/rights.ts": 2.5,
-    "src/transfer/upload.ts": 2,
-    "src/components/scrolling.ts": 2,
-    "src/logview/ansi.ts": 2,
+    "src/components/scrolling.ts": 3,
+    "src/transfer/upload.ts": 2.5,
+    "src/logview/ansi.ts": 2.5,
+    "src/app/form.ts": 2.5,
+    "src/app/tabs.ts": 2.5,
+    "src/components/editor.ts": 2,
+    "src/dashboard/layout.ts": 2,
+    "src/app/theme.ts": 2,
     "src/app/settings.ts": 2,
-    "src/app/jobs.ts": 2,
+    "src/connections/connections.ts": 1.5,
+    "src/app/schedules.ts": 1.5,
     "src/app/feedback.ts": 1.5,
-    "src/app/tabs.ts": 1.5,
 }
-_MINUTES_PER_KIB = 0.25
+_MINUTES_PER_KIB = 0.3
 
 
 def _minutes(frontend: Path, rel: str) -> float:

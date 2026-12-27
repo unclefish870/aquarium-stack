@@ -74,7 +74,11 @@ _FULL_PARTS = ("checks", "tests", "browser", "image")
 # same; only the mutation suite runs on one. GitHub runs 20 jobs at once, and one that waits for a
 # free runner comes on top of the longest. So neither has more; a job runs its parts one after the
 # other.
-_RELEASE_JOBS = ("image heavy serial", "checks unit integration", "pruned")
+_RELEASE_JOBS = (
+    "image heavy serial",
+    "checks unit integration pruned-1/3",
+    "pruned-2/3 pruned-3/3",
+)
 # ... with the whole mutation suite in shards, on x86-64 only: the code it mutates is the same in
 # every variant, so it runs once, in the template's own folder.
 _MUTATION_SHARDS = [
@@ -90,10 +94,9 @@ _MERGE_PARTS = (
     "image-run image-serve",
     "image-gateways static audits unit-1/1",
     "int-1/1 heavy-1/1",
-    "serial",
-    "pruned-1/3",
-    "pruned-2/3",
-    "pruned-3/3",
+    "serial pruned-1/5",
+    "pruned-2/5 pruned-3/5",
+    "pruned-4/5 pruned-5/5",
 )
 # The template in its own folder is the variant FOLDER_VARIANT (docs/development.md). A job of
 # another variant settles its checkout on it first (scripts/maintain/in_variant.py) and then runs
@@ -102,8 +105,9 @@ _MERGE_PARTS = (
 FOLDER_VARIANT = "reef"  # as FIRST_VARIANT in scripts/prune.py
 _VARIANT_MERGE_PARTS = (
     "image-run image-serve",
-    "image-gateways static unit-1/1 serial",
+    "image-gateways unit-1/1",
     "int-1/1 heavy-1/1",
+    "static serial",
 )
 _VARIANT_RELEASE_JOBS = ("image heavy serial", "checks unit integration")
 # What the folder still runs after a merge that changed only other variants: the tests of the
@@ -278,6 +282,45 @@ def _jobs_by_variant(mode: str, *, merge: bool, changed: list[str] | None) -> di
     }
 
 
+def _template_jobs(mode: str, repo: str, *, merge: bool) -> dict[str, list[str]]:
+    """The jobs of the template on one architecture for this run, by the variant they settle on."""
+    # aquarium:begin variant layout
+    if merge and mode == "check" and _is_tested_release(repo):
+        return {"": ["static"]}
+    # aquarium:end variant layout
+    # A run by hand checks every variant, and so does a release.
+    known = mode == "check" and _env("EVENT_NAME") in {"pull_request", "push"}
+    changed = _changed_paths(repo) if known else None
+    return _jobs_by_variant(mode, merge=merge, changed=changed)
+
+
+# aquarium:begin variant layout
+def _is_tested_release(repo: str) -> bool:
+    """Whether this push to main is a release whose pull request tested the very same files.
+
+    Its long run ran everything the run on main runs, on the same tree, so main only needs the dev
+    images in its cache and the static checks (maintaining/release.md). A release candidate never
+    counts, since its pull request ran the short check. In doubt, and without an answer of GitHub,
+    main runs everything.
+    """
+    targets = tomllib.loads(Path("config/build/targets.toml").read_text(encoding="utf-8"))
+    version = str(targets.get("standards", {}).get("version", ""))
+    if re.fullmatch(r"\d+\.\d+\.\d+", version) is None:
+        return False
+    import standards_release  # noqa: PLC0415 - of the template alone, and only after a merge
+
+    commit = _env("GITHUB_SHA")
+    try:
+        tree = _git("rev-parse", f"{commit}^{{tree}}")
+        head, run = standards_release.tested_release(repo, commit, f"v{version}", tree)
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        _warn(f"Everything runs: {error}")
+        return False
+    _warn(f"Only the static checks run: {head} holds the same tree and passed in run {run}")
+    return True
+
+
+# aquarium:end variant layout
 def _matrix(runners: list[dict[str, str]], jobs: dict[str, list[str]]) -> list[dict[str, str]]:
     """One job per architecture, variant and part; a job of the folder itself names no variant."""
     return [
@@ -314,9 +357,10 @@ def plan() -> int:
     """Prints the plan's outputs, one `name=value` per line, from the run's variables.
 
     The template's three stages (MAINTAINING.md): every pull request the short check; a push to
-    main, after a merge, the whole `check` in every variant changed since its last green run; the
-    pull request of a release `X.Y.Z` of the repository itself, never of a release candidate,
-    `full` and the whole mutation suite. Other pushes run nothing there.
+    main, after a merge, the whole `check` in every variant changed since its last green run, but
+    after a release, whose pull request tested the same tree, only the static checks; the pull
+    request of a release `X.Y.Z` of the repository itself, never of a release candidate, `full`
+    and the whole mutation suite. Other pushes run nothing there.
     """
     targets = tomllib.loads(Path("config/build/targets.toml").read_text(encoding="utf-8"))
     arches = list(targets["toolchain"]["architectures"])
@@ -346,10 +390,7 @@ def plan() -> int:
     else:
         pr_chosen = chosen
     if is_template:
-        # A run by hand checks every variant, and so does a release.
-        known = mode == "check" and event_name in {"pull_request", "push"}
-        changed = _changed_paths(repo) if known else None
-        jobs = _jobs_by_variant(mode, merge=is_main_push, changed=changed)
+        jobs = _template_jobs(mode, repo, merge=is_main_push)
         check_matrix = full_matrix = _matrix(pr_chosen, jobs)
     else:
         check_matrix = _matrix(pr_chosen, {"": [*_check_parts(profile)]})

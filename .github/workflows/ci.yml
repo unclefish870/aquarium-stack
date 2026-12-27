@@ -10,11 +10,11 @@
 # In the Aquarium template repository itself (detected via `.github/workflows/standards-release.yml`), the CI has three
 # stages (MAINTAINING.md): every pull request runs the short `check` (aiming at 5 minutes, at most 10); a push to
 # `main`, after a merge, runs the whole `check` in every variant that changed since the last green run there (aiming at
-# 15, at most 30); a pull request from a release branch `release-X.Y.Z` of the repository runs `full` with the
-# template's whole mutation suite in parallel shards (aiming at 45 minutes, at most 60), and so does `full` started by
-# hand. Other pushes run nothing there, and their summary job is named `CI status (not run)`, so it never stands in for
-# the required `CI status`. A job of another variant than the folder's own settles its checkout on it before it tests
-# (docs/development.md).
+# 15, at most 30), and after a release, whose pull request tested the same tree, only the static checks; a pull request
+# from a release branch `release-X.Y.Z` of the repository runs `full` with the template's whole mutation suite in
+# parallel shards (aiming at 45 minutes, at most 60), and so does `full` started by hand. Other pushes run nothing
+# there, and their summary job is named `CI status (not run)`, so it never stands in for the required `CI status`. A job
+# of another variant than the folder's own settles its checkout on it before it tests (docs/development.md).
 #
 # Every step of more than two lines is a command of `scripts/workflow.py`, which runs the same on a computer. A failed
 # job uploads its logs as the artifact `logs-<job>-<number>-<attempt>`; a run started by hand with `debug` opens, in a
@@ -78,6 +78,7 @@ jobs:
     permissions:
       contents: read # read targets.toml, gates.toml and lock files
       actions: read # find the last green CI run on main for Aquarium Core's tests and the template's variants
+      pull-requests: read # recognize the squashed commit of a release # aquarium:variant layout
     outputs:
       run: ${{ steps.plan.outputs.run }}
       green_sha: ${{ steps.plan.outputs.green_sha }}
