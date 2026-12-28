@@ -42,7 +42,8 @@ it starts; add the lesson of every bug or failure whose cause was found, unless 
   real commit shows such bugs.
 - **Processes.** Import Django models in a test only after the program is set up (`web()`, `Bootstrap`), otherwise
   the test fails once it runs first in its worker. Never let small fake process IDs meet real ones: in a container
-  the IDs count from 1 and meet those numbers sooner or later.
+  the IDs count from 1 and meet those numbers sooner or later. A test ends every thread it starts:
+  one that runs on disturbs a later test of the same process, perhaps once in a hundred thousand runs.
 - **Tests that stay green.** A new test with child processes or time counts as stable only when it is green under
   load (8 in parallel, 80 runs). An outer time limit is larger than the inner one, or "timeout" hides the real cause.
   A new test is checked against the old code, which it must fail.
