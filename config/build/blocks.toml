@@ -665,7 +665,7 @@ identifiers = ["one_per_core"]
 variants = ["reef", "atoll"]
 about = "Several processes write the internal databases at the same time."
 files = ["src/app/platform/change_connections.py", "tests/unit/platform/test_change_connections.py"]
-texts = []
+texts = ["settings.help.jobs.max_parallel_from_two"]
 identifiers = ["change_connections.close"]
 
 [part.scribe]
@@ -809,6 +809,7 @@ texts = [
     "error.sqlite_too_old", "error.database_disk_failed", "error.database_folder_unusable",
     "error.database_folder_foreign", "error.database_folder_unsafe", "error.backup_other_variant",
     "status.detail.web_threads", "status.detail.web_threads_uncounted", "status.detail.web_off",
+    "settings.help.jobs.max_parallel_from_one",
 ]
 # Python's own `dbm.sqlite3` is in every image; only Cove imports it
 names = ['(?i:write[_ -]queue|WriteQueue)', '\b(import|from) dbm\b', '\.dbm\b']

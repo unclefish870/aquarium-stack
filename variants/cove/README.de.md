@@ -20,7 +20,7 @@ Was jede Variante von Aquarium mitbringt, von Aquarium Core bis zu den Regeln f�
 | **Wenig Speicher** | rund 450 MB in Ruhe, ohne optionale Bausteine; mit ihnen kann es etwas mehr werden, und mit der Last steigt er | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
 | **Eine externe Datenbank in einer Datei** | auf Wunsch eine SQLite-Datei auf einer lokalen Platte für die Arbeitsdaten | [docs/installation.md](../../docs/installation.md#external-database) |
 | **Zugriff vor Ort** | Menschen benutzen die Weboberfläche, Skripte und KI-Agenten die Kommandozeile auf dem Rechner; Zugriffstoken, OAuth-Clients und MCP von außen gehören zu Reef | [docs/cli.md](../../docs/cli.md) |
-| **Eine eigene Obergrenze** | `JOBS_MAX_PARALLEL` in `.env`, das jede Variante hat, begrenzt die Jobs, die zugleich laufen; der Web-Worker braucht keine Grenze, denn es gibt nur einen | [docs/configuration.md](../../docs/configuration.md) |
+| **Eine eigene Obergrenze** | `JOBS_MAX_PARALLEL` in `.env`, das jede Variante hat, begrenzt die Jobs, die zugleich laufen, bis hinunter auf einen; der Web-Worker braucht keine Grenze, denn es gibt nur einen | [docs/configuration.md](../../docs/configuration.md) |
 | **Ein Weg nach oben** | wächst dein Programm über Cove hinaus, bringt es ein Werkzeug samt deinem Code nach Reef, und eine Sicherung bringt die Daten | [docs/installation.md](../../docs/installation.md#moving-to-a-larger-variant) |
 
 Oberfläche, Jobs und Zeitpläne, Module, Anmeldung, Sicherung, Regeln und Tests sind dieselben wie in jeder Variante.

@@ -154,7 +154,7 @@ class JobSettings:
     How many jobs run at a time, how many items of a job and how many per transaction is not
     set here: the slots and the workers decide it from what the container offers.
     `max_parallel` only caps the jobs at a time below that (`JOBS_MAX_PARALLEL`): empty for no
-    cap, a number from 1 up to the slots' own limit (`capacity.ceiling`).
+    cap, a number between the slots' own least and most (`capacity.ceiling`).
     """
 
     shutdown_grace: Positive
@@ -290,7 +290,7 @@ class WebSettings:
             PLN-05); whoever can read such a backup could forge a login.
         # aquarium:begin part worker-limit
         max_workers: Caps the web workers the regulator starts (`WEB_MAX_WORKERS`, UI-02): empty
-            for no cap, otherwise at least 2 and at most one per core (`capacity.ceiling`).
+            for no cap, otherwise 2, also for a 1, to one per core (`capacity.ceiling`).
         # aquarium:end part worker-limit
     """
 

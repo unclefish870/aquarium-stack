@@ -19,7 +19,7 @@ What every variant of Aquarium brings, from Aquarium Core to the rules for your 
 | **Memory that follows the load** | about 600 MB at rest without optional building blocks; it can rise a little with them, and it rises with the load and the number of web workers | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
 | **External databases** | PostgreSQL, MariaDB, MySQL or a SQLite file for the working data, and a backup takes the data from each of them to every other | [Change the database, keep the data](../../README.md#change-the-database-keep-the-data) |
 | **Access from outside** | access tokens, OAuth clients, MCP for AI agents and an API reference, as a building block | [docs/api.md](../../docs/api.md) |
-| **An upper limit of your own** | `WEB_MAX_WORKERS` in `.env` caps the web workers when Reef should take less of the machine; `JOBS_MAX_PARALLEL`, which every variant has, does the same for the jobs | [docs/configuration.md](../../docs/configuration.md) |
+| **An upper limit of your own** | `WEB_MAX_WORKERS` in `.env` caps the web workers when Reef should take less of the machine; `JOBS_MAX_PARALLEL`, which every variant has, does the same for the jobs; the least of both is always 2, also when you set 1 | [docs/configuration.md](../../docs/configuration.md) |
 
 ## When another one will suit you better
 

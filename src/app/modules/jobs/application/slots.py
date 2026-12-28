@@ -37,8 +37,10 @@ MAX_JOBS = 16  # aquarium:part many-writers
 # aquarium:without many-writers MAX_JOBS = 8
 # aquarium:begin part many-writers
 # So many start whatever the cores, the pressure and the web say, as long as the memory has room.
-MIN_JOBS = 2
 # aquarium:end part many-writers
+# `JOBS_MAX_PARALLEL` never lowers the most below this.
+MIN_JOBS = 2  # aquarium:part many-writers
+# aquarium:without many-writers MIN_JOBS = 1
 # A command without earlier runs is taken to need one core and this share of the memory limit.
 UNKNOWN_CORES = 1.0
 UNKNOWN_MEMORY_SHARE = 0.10

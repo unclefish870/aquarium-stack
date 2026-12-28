@@ -455,8 +455,10 @@ memory means small caches, as intended. Only when every cache holds its least an
 emergency mode follow (Emergency modes, below).
 
 **An optional cap** lowers a limit and changes nothing else.
-`JOBS_MAX_PARALLEL` is the most jobs at a time (never below 1).
-`WEB_MAX_WORKERS` is the most web workers (never below 2). <!-- aquarium:part worker-limit -->
+`JOBS_MAX_PARALLEL` is the most jobs at a time.
+`WEB_MAX_WORKERS` is the most web workers. <!-- aquarium:part worker-limit -->
+In Reef the least of both is always 2: with 1, two web workers and up to two jobs at a time run all the same. <!-- aquarium:variant reef -->
+In Cove 1 really means one job at a time. <!-- aquarium:variant cove -->
 A cap is empty by default; `compose.yaml` passes it from `.env`. A value above what the program measured changes
 nothing, and the regulator goes on up and down within the cap. For a smaller share of the host, Docker's own limits come
 first, `cpus:` and `mem_limit:` in Compose (`--cpus`, `--memory`): the program measures them and fits everything to

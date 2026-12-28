@@ -20,7 +20,7 @@ Was jede Variante von Aquarium mitbringt, von Aquarium Core bis zu den Regeln f�
 | **Speicher, der der Last folgt** | rund 600 MB in Ruhe, ohne optionale Bausteine; mit ihnen kann es etwas mehr werden, und mit der Last und der Zahl der Web-Worker steigt er | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
 | **Externe Datenbanken** | PostgreSQL, MariaDB, MySQL oder eine SQLite-Datei für die Arbeitsdaten, und eine Sicherung bringt die Daten von jeder in jede andere | [Datenbank wechseln, Daten behalten](../../README.de.md#datenbank-wechseln-daten-behalten) |
 | **Zugriff von außen** | Zugriffstoken, OAuth-Clients, MCP für KI-Agenten und eine API-Referenz, als Baustein | [docs/api.md](../../docs/api.md) |
-| **Eine eigene Obergrenze** | `WEB_MAX_WORKERS` in `.env` begrenzt die Web-Worker, wenn Reef weniger vom Rechner nehmen soll; `JOBS_MAX_PARALLEL`, das jede Variante hat, begrenzt ebenso die Jobs | [docs/configuration.md](../../docs/configuration.md) |
+| **Eine eigene Obergrenze** | `WEB_MAX_WORKERS` in `.env` begrenzt die Web-Worker, wenn Reef weniger vom Rechner nehmen soll; `JOBS_MAX_PARALLEL`, das jede Variante hat, begrenzt ebenso die Jobs; das Minimum ist bei beiden immer 2, auch wenn du 1 einstellst | [docs/configuration.md](../../docs/configuration.md) |
 
 ## Wann eine andere Variante besser passt
 

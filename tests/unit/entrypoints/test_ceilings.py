@@ -6,7 +6,7 @@ import pytest
 
 from app.bootstrap import most_jobs
 from app.kernel.paths import AppPaths  # aquarium:part worker-limit
-from app.modules.jobs.application.slots import MAX_JOBS
+from app.modules.jobs.application.slots import MAX_JOBS, MIN_JOBS
 from app.watching import max_workers  # aquarium:part worker-limit
 from conftest import ROOT  # aquarium:part worker-limit
 
@@ -29,9 +29,10 @@ def test_the_watcher_reads_web_max_workers_as_settings_xml_defines_it(
 
 
 @pytest.mark.parametrize(
-    ("value", "most"), [("", MAX_JOBS), ("0", 1), ("1", 1), ("3", 3), ("99", MAX_JOBS)]
+    ("value", "most"),
+    [("", MAX_JOBS), ("0", MIN_JOBS), ("1", MIN_JOBS), ("3", 3), ("99", MAX_JOBS)],
 )
 def test_jobs_max_parallel_only_lowers_the_most_jobs_at_a_time(value: str, most: int) -> None:
     assert most_jobs(value) == most
-    assert MAX_JOBS == 16  # aquarium:part many-writers
-    # aquarium:without many-writers assert MAX_JOBS == 8
+    assert (MIN_JOBS, MAX_JOBS) == (2, 16)  # aquarium:part many-writers
+    # aquarium:without many-writers assert (MIN_JOBS, MAX_JOBS) == (1, 8)

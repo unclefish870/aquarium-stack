@@ -20,7 +20,7 @@ What every variant of Aquarium brings, from Aquarium Core to the rules for your 
 | **A small footprint** | about 450 MB of memory at rest without optional building blocks; it can rise a little with them, and it rises with the load | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
 | **An external database in a file** | a SQLite file on a local disk for the working data, if you want one | [docs/installation.md](../../docs/installation.md#external-database) |
 | **Access on the spot** | people use the web interface, scripts and AI agents the command line on the machine; access tokens, OAuth clients and MCP from outside are part of Reef | [docs/cli.md](../../docs/cli.md) |
-| **An upper limit of your own** | `JOBS_MAX_PARALLEL` in `.env`, which every variant has, caps the jobs that run at a time; the web worker needs no cap, since there is only one | [docs/configuration.md](../../docs/configuration.md) |
+| **An upper limit of your own** | `JOBS_MAX_PARALLEL` in `.env`, which every variant has, caps the jobs that run at a time, down to one; the web worker needs no cap, since there is only one | [docs/configuration.md](../../docs/configuration.md) |
 | **A way up** | when your program outgrows Cove, a tool moves it to Reef with your code, and a backup brings the data | [docs/installation.md](../../docs/installation.md#moving-to-a-larger-variant) |
 
 The interface, the jobs and schedules, the modules, the sign-in, the backup, the rules and the tests are the same as in
