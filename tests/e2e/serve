@@ -613,9 +613,10 @@ check "a command in a second container on the same volumes is refused (DAT-11)" 
   second_container "$web"
 # aquarium:begin part many-workers
 check "another user ID of the group works with what the processes share" 0 '"workers": [2-4],' \
+  docker exec --user 4242:0 "$web" python3 -m app status --json
 # aquarium:end part many-workers
 # aquarium:without many-workers check "another user ID of the group works with what is shared" 0 '"workers": 1,' \
-  docker exec --user 4242:0 "$web" python3 -m app status --json
+# aquarium:without many-workers   docker exec --user 4242:0 "$web" python3 -m app status --json
 check "a user ID outside the group gets no function, not even health" 1 "cannot write|belongs to user" \
   docker exec --user 4242:4242 "$web" python3 -m app health
 check "the log has web_started, without Granian's warning about the threads" 0 "event=web_started" quiet_granian "$web"

@@ -50,7 +50,6 @@ REFUSED = [
     'bash -lc "cd x && git push --tags"',
     "bash <<'END'\ngit push --tags\nEND",
     "eval 'git push --tags'",
-    "scripts/dev python3 scripts/maintain/variant_parts.py confirm --every --why x",
     "gh release create v1.5.0",
     "gh release edit v1.5.0 --draft=false",
     "gh release upload v1.5.0 a.tar",
@@ -109,9 +108,11 @@ ASKED = [
     f"gh api repos/{TEMPLATE}/actions/workflows/ci.yml/dispatches --input call.json",
     f"gh api repos/{TEMPLATE}/pulls --input call.json",
     "gh run --repo {owner}/{repo} cancel 7",
+    "scripts/dev python3 scripts/maintain/variant_parts.py confirm --every --why x",
 ]
 PASSED = [
     "ls -la",
+    "scripts/dev python3 scripts/maintain/variant_parts.py settle",
     "git status -sb",
     "git push -u origin work",
     "git push origin --delete old",

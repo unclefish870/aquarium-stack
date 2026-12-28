@@ -646,6 +646,10 @@ def _gates(*args: str) -> int:
 def _run_parts(level: str) -> int:
     """Runs the parts of PART one after the other, every one of them, also after a red one."""
     package, parts = _env("PACKAGE"), _env("PART").split()
+    # aquarium:begin variant layout
+    # As scripts/dev does: the containers of the image parts would create the folder as root.
+    Path(".secrets").mkdir(mode=0o700, exist_ok=True)
+    # aquarium:end variant layout
     return max([_gates(level, "--package", package, "--part", part) for part in parts])
 
 

@@ -35,6 +35,7 @@ cove = ["src/store.py"]
 reef = ["src/store.py"]
 """
 _OLD = "    if value is None or value == 'nothing at all':\n        return 'the wrong answer'\n"
+_MOVED = "    return 'a long line of code that only goes from one function to another'\n"
 _STORE = f"def read(value):\n{_OLD}    return value\n"
 _SHARED = f"""def start(value):
     value += 1
@@ -73,6 +74,7 @@ def test_a_fix_of_one_place_names_the_others_until_each_is_settled(
         "src/shared.py": _SHARED,
         "src/copy.py": f"def also(value):\n{_OLD}",
         "docs/data.md": "What `read` does.\n",
+        "src/moved.py": f"def first(value):\n{_MOVED}\n\ndef second(value):\n    return value\n",
     }
     _write(tmp_path, before)
     _git(tmp_path, "init", "-q", "-b", "main")
@@ -80,26 +82,27 @@ def test_a_fix_of_one_place_names_the_others_until_each_is_settled(
     _git(tmp_path, "commit", "-qm", "before")
     fixed = _STORE.replace(_OLD, "    if not value:\n        return ''\n")
     _write(tmp_path, {cove: fixed, "src/shared.py": _SHARED.replace("+= 1", "+= 2")})
+    moved = f"def first(value):\n    return value\n\n\ndef second(value):\n{_MOVED}"
+    _write(tmp_path, {"src/moved.py": moved})  # still there, but no copy left behind
 
     assert affected_places.main(["changed", "--since", "main"], tmp_path) == 1
     said = capsys.readouterr()
     left = variant_parts.left([line.strip() for line in _OLD.splitlines()])
     assert said.err.splitlines() == [
-        f"open: {reef} read: unchanged in reef",
-        "open: src/shared.py:1 start: 1 lines of cove",
-        "open: src/shared.py:1 start: 1 lines of reef",
+        f"concerned? {reef} read: unchanged in reef",
+        "concerned? src/shared.py:1 start: 1 lines of cove",
+        "concerned? src/shared.py:1 start: 1 lines of reef",
         f"open: src/copy.py still has the old code of {cove}: {left}",
         f"open: {reef} still has the old code of {cove}: {left}",
     ]
     assert f"`read`\n- cove: {cove}:1\n- reef: {reef}:2\n- texts: docs/data.md:1" in said.out
 
     _write(tmp_path, {reef: fixed + "\n"})
-    parts = ["store", "src/shared.py", left]
-    variant_parts.confirm(tmp_path, parts, "the copy goes with the next release")
+    variant_parts.confirm(tmp_path, [left], "the copy goes with the next release")
+    assert variant_parts.main(["settle"], tmp_path) == 0
     assert affected_places.main(["changed", "--since", "main"], tmp_path) == 0
     assert variant_parts.parity_problems(tmp_path) == []
     _write(tmp_path, {"src/copy.py": "\n"})
-    assert variant_parts.parity_problems(tmp_path) == [
-        f"variants/confirmed.json: {left} is no part of two variants any more; confirm it to "
-        "take it out"
-    ]
+    assert variant_parts.open_parts(tmp_path) == [left]
+    assert variant_parts.main(["settle"], tmp_path) == 0
+    assert left not in variant_parts.read_confirmed(tmp_path)

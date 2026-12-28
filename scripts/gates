@@ -864,6 +864,17 @@ load_seconds() {  # $1 = level
 # pytest ends with 5 when a marker selects no test, which a package may do.
 selected_tests() {
   local status=0
+  # aquarium:begin variant layout
+  # A test file the variant has of its own lies with its files.
+  local argument arguments=()
+  for argument in "$@"; do
+    if [[ $argument == tests/* && ! -e $argument && -e variants/reef/$argument ]]; then
+      argument=variants/reef/$argument
+    fi
+    arguments+=("$argument")
+  done
+  set -- ${arguments[@]+"${arguments[@]}"}
+  # aquarium:end variant layout
   "$@" || status=$?
   ((status == 0 || status == 5))
 }

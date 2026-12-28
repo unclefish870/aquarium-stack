@@ -81,73 +81,71 @@ def test_the_template_s_parts_fit_together() -> None:
         ("src/shared.py", _SHARED.replace("ours = 3", "    ours = 3"), "src/shared.py"),
     ],
 )
-def test_a_change_in_one_variant_is_found_until_it_is_confirmed_with_a_reason(
+def test_a_change_in_one_variant_settles_itself(
     family: Path, capsys: pytest.CaptureFixture[str], file: str, text: str, part: str
 ) -> None:
     _write(family, file, text)
     assert variant_parts.main(["check"], family) == 1
-    assert f"{part}: changed in reef, unchanged in lagoon" in capsys.readouterr().err
-    assert variant_parts.main(["confirm", part], family) == 2
-    assert "lagoon did not change; say why with --why" in capsys.readouterr().err
-    assert variant_parts.main(["confirm", part, "--why", "a file only Reef has"], family) == 0
+    assert f"{part}: changed and not recorded yet" in capsys.readouterr().err
+    assert variant_parts.main(["settle"], family) == 0
     assert variant_parts.main(["check"], family) == 0
     confirmed = json.loads((family / "variants/confirmed.json").read_text(encoding="utf-8"))
-    assert confirmed[part]["why"] == "a file only Reef has"
+    assert confirmed[part]["why"] == "changed in reef, and no twin came apart"
 
 
 def test_a_function_two_variants_had_alike_stays_alike_or_gets_a_reason(
     family: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Docstrings and comments may differ; a variant alone with a function has no twin."""
+    """Docstrings and comments may differ; what one variant has alone or its own way is free."""
     lagoon, reef = (f"variants/{name}/src/store.py" for name in ("lagoon", "reef"))
     alike = "class Store:\n    def get(self):\n        return 1\n"
     _write(family, lagoon, alike)
     _write(family, reef, f"# Reef's\n{alike}\n\ndef more():\n    pass\n")
-    variant_parts.confirm(family, ["store"], "")
-    _write(family, lagoon, alike.replace("1", "2"))
-    _write(family, reef, alike + "\n\ndef more():\n    return 3\n")
-    assert variant_parts.main(["check"], family) == 1
-    named = "store: no longer the same in every variant: src/store.py Store.get\n"
+    assert variant_parts.main(["settle"], family) == 0
+    fixed = alike.replace("1", "2") + "\n\ndef more():\n    return 3\n"
+    _write(family, lagoon, fixed)
+    assert variant_parts.main(["settle"], family) == 1
+    named = "store: no longer the same in every variant: src/store.py Store.get. Bring the change"
     assert named in capsys.readouterr().err
     with pytest.raises(ValueError, match=r"src/store\.py Store\.get differ now; say why"):
         variant_parts.confirm(family, ["store"], "")
-    assert variant_parts.main(["confirm", "--every", "--why", "Lagoon counts from 2"], family) == 0
+    reason = ["confirm", "store", "--why", "Lagoon counts from 2"]
+    assert variant_parts.main(reason, family) == 0
     assert variant_parts.main(["check"], family) == 0
+    # From here on they differ on purpose, until they are alike again.
+    _write(family, lagoon, fixed.replace("2", "4"))
+    assert variant_parts.main(["settle"], family) == 0
 
 
-def test_a_change_in_every_variant_needs_no_reason(family: Path) -> None:
+def test_a_change_in_every_variant_settles_itself(family: Path) -> None:
     _write(family, "variants/reef/src/store.py", "new\n")
     _write(family, "variants/lagoon/src/store.py", "new_too\n")
-    assert variant_parts.main(["check"], family) == 1  # somebody has still looked at both
-    assert variant_parts.main(["confirm", "store"], family) == 0
-    assert variant_parts.main(["check"], family) == 0
+    assert variant_parts.main(["check"], family) == 1
+    assert variant_parts.main(["settle"], family) == 0
+    assert variant_parts.read_confirmed(family)["store"]["why"] == "changed in every variant"
 
 
 @pytest.mark.parametrize(("changed", "other"), [("cove", "reef"), ("reef", "cove")])
-@pytest.mark.parametrize("part", ["database access", "Dockerfile"])
-def test_a_change_of_one_real_variant_waits_for_the_other(
-    tmp_path: Path, part: str, changed: str, other: str, capsys: pytest.CaptureFixture[str]
+def test_a_twin_of_the_real_variants_waits_for_the_other(
+    tmp_path: Path, changed: str, other: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The lock holds for the files as they are: those of a variant, and marked lines."""
+    """The lock holds for the files as they are, and a gate only looks."""
     root = copied(tmp_path)
-    if variant_parts.open_parts(root):  # not confirmed yet: `check` says so for the template
-        variant_parts.main(["confirm", "--every", "--why", "as it is"], root)
+    variant_parts.main(["settle"], root)
+    entry = variant_parts.read_confirmed(root)["database access"]
+    twin = next(name for name in entry["alike"] if "." not in name.rpartition(" ")[2])
+    place, _, function = twin.rpartition(" ")
 
     def change(variant: str) -> None:
-        if part == "Dockerfile":
-            path, line = root / part, f"# new  {_MARK}variant {variant}\n"
-        else:
-            path = root / "variants" / variant / "src/app/platform/database_engine.py"
-            line = f"NEW = {variant!r}\n"
-        path.write_text(path.read_text(encoding="utf-8") + line, encoding="utf-8")
+        path = root / "variants" / variant / place
+        text = path.read_text(encoding="utf-8") + f"\n\ndef {function}():\n    pass\n"
+        path.write_text(text, encoding="utf-8")
 
     change(changed)
-    assert variant_parts.main(["check"], root) == 1
-    assert f"{part}: changed in {changed}, unchanged in {other}." in capsys.readouterr().err
-    with pytest.raises(ValueError, match=f"{other} did not change; say why with --why"):
-        variant_parts.confirm(root, [part], "")
+    assert variant_parts.main(["settle"], root) == 1
+    assert twin in capsys.readouterr().err
     change(other)
-    variant_parts.confirm(root, [part], "")
+    assert variant_parts.main(["settle"], root) == 0
     assert variant_parts.main(["check"], root) == 0
 
 
@@ -172,14 +170,11 @@ def test_a_change_of_what_is_shared_or_of_one_variant_alone_is_free(family: Path
 
 def test_a_part_a_variant_lost_leaves_the_confirmed_ones(family: Path) -> None:
     _write(family, "src/shared.py", f"same = 1\ntheirs = 2  {_MARK}variant lagoon\n")
-    assert "src/shared.py: changed in reef" in variant_parts.parity_problems(family)[0]
+    assert variant_parts.open_parts(family) == ["src/shared.py"]
     _write(family, "src/shared.py", "same = 1\n")
-    assert variant_parts.parity_problems(family) == [
-        "variants/confirmed.json: src/shared.py is no part of two variants any more; confirm it "
-        "to take it out"
-    ]
-    variant_parts.confirm(family, ["src/shared.py"], "")
-    assert variant_parts.parity_problems(family) == []
+    assert variant_parts.open_parts(family) == ["src/shared.py"]
+    assert variant_parts.main(["settle"], family) == 0
+    assert "src/shared.py" not in variant_parts.read_confirmed(family)
 
 
 def test_the_register_names_every_file_and_every_variant(family: Path) -> None:
