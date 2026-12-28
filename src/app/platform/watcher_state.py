@@ -93,7 +93,7 @@ class CapacityState:
             `cpu_full`, `memory_short`).
         stage: The stage of the memory emergency mode, 0 for normal.
         job_cores: The cores the jobs may use now.
-        web_first: The web wants more workers and the CPU is full: no job starts beside others.
+        web_first: The web wants more workers and the CPU is full: the jobs hold back.
         busy: The most requests open at the steward at once in the last second.
         short: Of those, the most short requests, whose answers did not flow yet.
         queue_seconds: How long requests have waited for a free worker without a pause.

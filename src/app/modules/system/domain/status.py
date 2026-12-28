@@ -132,7 +132,7 @@ class ServerStatus:
         workers_ceiling: The cap of `WEB_MAX_WORKERS`, `None` without one.
         # aquarium:end part worker-limit
         draining: The web workers being drained now.
-        jobs_most: The most jobs at a time: 8, or fewer with `JOBS_MAX_PARALLEL`.
+        jobs_most: The most jobs at a time: the slots' own limit, or fewer with `JOBS_MAX_PARALLEL`.
         jobs_ceiling: The cap of `JOBS_MAX_PARALLEL`, `None` without one.
         steward_requests: The most requests the web's steward holds at once, by the memory.
         mcp_steward_requests: The same for MCP's steward, `None` without it.

@@ -233,8 +233,10 @@ message explains what to change, without an ID.
 Every long-running command is a job in one queue in the core database: `backup`, `verify`, `restore`, `export <object>`,
 `undo job` and batch work started with `run <task>`. The worker process of `serve` runs each job in a process of its
 own; a job that runs longer than the time limit of its command is stopped and says so. How many run at a time follows
-the machine, at most 8: a job starts when the cores the web does not use, the memory and the CPU and I/O pressure of the
+the machine: a job starts when the cores the web does not use, the memory and the CPU and I/O pressure of the
 container leave room for what earlier runs of its command needed; with nothing running the next job always starts.
+Reef runs at most 16 at a time, and a second one starts beside the first on any machine once the memory has room. <!-- aquarium:variant reef -->
+Cove runs at most 8 at a time. <!-- aquarium:variant cove -->
 `JOBS_MAX_PARALLEL` may lower the most (Capacity, below). `restore` runs alone. The slots are shared fairly: interactive
 work before schedules, then the user with the fewest running jobs, taking turns; one user alone gets every slot. In the
 memory emergency mode new jobs start one at a time, at its last stage not at all. An identical job of the same user who
@@ -439,8 +441,9 @@ Steward holds the requests that come meanwhile, so the caller only waits a littl
 flows continues on the new worker. Each renewal is the event `capacity_step`.
 <!-- aquarium:end variant cove -->
 
-**Jobs.** The jobs get the cores the web does not use now, at most 8 at a time (Jobs, above). The web comes first: no
-job starts beside the running ones while the web wants more workers and the CPU is full.
+**Jobs.** The jobs get the cores the web does not use now, up to the most at a time (Jobs, above). The web comes first:
+no job starts beside the running ones while the web wants more workers and the CPU is full.
+Only the second job does not wait for that. <!-- aquarium:variant reef -->
 
 **Memory.** The memory regulator gives every cache a budget, so that the memory in use stays between 75% and 80% of the
 limit, less what the Stewards may hold at once. Above that it frees at once what lies above: Halo 1, the blade cache,

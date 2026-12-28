@@ -60,7 +60,7 @@ Reef).
 | What | Cove | Reef |
 | --- | --- | --- |
 | Web workers | exactly one, with up to 16 threads | from two up to one per core, each with up to 32 threads |
-| Jobs and schedules | every job in a process of its own, up to 8 at a time | every job in a process of its own, up to 8 at a time |
+| Jobs and schedules | every job in a process of its own, up to 8 at a time | every job in a process of its own, up to 16 at a time |
 | Internal databases | SQLite; writes join one queue and run in order, reads never wait | SQLite with sqlite-multiwriter; every process writes at the same time |
 | Documents | `dbm.sqlite3`, the key-value store on SQLite that Python brings along | TinyDB, written by one process, the Scribe |
 | Cache | Aquarium Halo with one level: Halo 1 in the memory of the process | Aquarium Halo with two levels: Halo 1 in each process, Halo 2 for the whole container |

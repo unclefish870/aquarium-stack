@@ -1,5 +1,6 @@
 """The slots: fair order and room for the next job, as pure decisions (DAT-10)."""
 
+from dataclasses import replace  # aquarium:part many-writers
 from datetime import UTC, datetime, timedelta
 
 from hypothesis import given
@@ -10,6 +11,7 @@ from app.modules.jobs.application.slots import (
     MAX_JOBS,
     MEMORY_SHARE,
     MIN_CORES,
+    MIN_JOBS,  # aquarium:part many-writers
     SCHEDULE_PATIENCE,
     Demand,
     Head,
@@ -88,18 +90,30 @@ def test_with_nothing_running_the_next_job_starts_unless_jobs_are_stopped() -> N
     assert admit(huge, [], short) is None
     assert admit(huge, [], Supply(1, stage=1)) is None
     assert admit(huge, [], Supply(1, stage=3)) == "emergency"
+    # aquarium:begin part many-writers
+    # A second one too, on a single core as well, unless the memory or a rule holds it back.
+    huge = Load(Demand(cores=64.0, memory=10))
+    busy = Supply(1, 10, 100, cpu_pressure=99.0, io_pressure=99.0, web_first=True)
+    assert admit(huge, [huge], busy) is None
+    assert admit(huge, [huge] * MIN_JOBS, busy) == "web_first"
+    assert admit(huge, [huge], replace(busy, memory_used=65)) == "memory"
+    assert admit(huge, [huge], replace(busy, stage=1)) == "emergency"
+    assert admit(huge, [huge], replace(busy, most_jobs=1)) == "limit"  # JOBS_MAX_PARALLEL=1
+    assert admit(replace(huge, exclusive=True), [huge], busy) == "exclusive"
+    # aquarium:end part many-writers
 
 
 def test_each_reason_keeps_a_job_waiting() -> None:
     one = Load(Demand(cores=1.0, memory=10))
-    running = [one]
+    running = [one] * MIN_JOBS  # aquarium:part many-writers
+    # aquarium:without many-writers running = [one]
     assert admit(one, running, Supply(4, stage=1)) == "emergency"
     assert admit(Load(Demand(), exclusive=True), running, Supply(4)) == "exclusive"
     assert admit(one, [Load(Demand(), exclusive=True)], Supply(4)) == "exclusive"
     assert admit(one, [one] * MAX_JOBS, Supply(64)) == "limit"
     assert admit(one, [one] * 2, Supply(64, most_jobs=2)) == "limit"  # JOBS_MAX_PARALLEL
     assert admit(one, [one] * 2, Supply(64, most_jobs=3)) is None
-    assert admit(one, [one] * MAX_JOBS, Supply(64, most_jobs=12)) == "limit"  # never above 8
+    assert admit(one, [one] * MAX_JOBS, Supply(64, most_jobs=99)) == "limit"  # never above it
     assert admit(one, running, Supply(4, web_first=True)) == "web_first"
     assert admit(one, [], Supply(4, web_first=True)) is None  # nothing runs: it starts anyway
     assert admit(Load(Demand(cores=3.5)), running, Supply(4)) == "cores"
@@ -110,7 +124,7 @@ def test_each_reason_keeps_a_job_waiting() -> None:
 
 
 def test_a_command_without_runs_counts_as_one_core_and_a_tenth_of_the_memory() -> None:
-    running = [Load(Demand(cores=1.0, memory=0))]
+    running = [Load(Demand(cores=0.5, memory=0))] * 2
     assert admit(Load(Demand()), running, Supply(2, memory_used=59, memory_limit=100)) is None
     assert admit(Load(Demand()), running, Supply(2, memory_used=61, memory_limit=100)) == "memory"
     assert admit(Load(Demand()), running, Supply(1)) == "cores"
@@ -141,14 +155,18 @@ _supplies = st.builds(
 )
 
 
-@given(_loads, st.lists(_loads, max_size=10), _supplies)
+@given(_loads, st.lists(_loads, max_size=MAX_JOBS + 2), _supplies)
 def test_a_job_started_next_to_others_never_overbooks_the_container(
     candidate: Load, running: list[Load], supply: Supply
 ) -> None:
     if not running or admit(candidate, running, supply) is not None:
         return
     loads = [*running, candidate]
-    assert sum(max(MIN_CORES, load.demand.cores) for load in loads) <= supply.cores
+    needed = sum(max(MIN_CORES, load.demand.cores) for load in loads)
+    # aquarium:begin part many-writers
+    assert needed <= supply.cores or len(loads) <= MIN_JOBS
+    # aquarium:end part many-writers
+    # aquarium:without many-writers assert needed <= supply.cores
     assert len(loads) <= MAX_JOBS
     assert not any(load.exclusive for load in loads)
     assert supply.stage == 0

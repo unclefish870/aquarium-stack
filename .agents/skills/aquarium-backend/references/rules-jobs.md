@@ -36,9 +36,12 @@ Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies w
   of the job process, as `os.wait4` reports them) fits what the container offers now (its cores, memory, and CPU and
   I/O pressure from its own cgroup, CTR-16); with nothing running the next job always starts. A command marked
   `exclusive` runs alone. Job processes run with a lower priority (`nice`), so that the web stays quick, and the jobs
-  get the cores the web does not use now (CTR-16). At most eight jobs run at a time; the optional variable
-  `JOBS_MAX_PARALLEL` (`jobs.max_parallel`, empty by default) lowers that number, never below one, and changes nothing
-  else. Thresholds are constants backed by the load test (QUA-14).
+  get the cores the web does not use now (CTR-16).
+  In Reef at most 16 jobs run at a time, and a second one starts beside the first on any machine. <!-- aquarium:variant reef -->
+  Only the memory, its emergency mode, an `exclusive` command and the cap below hold that one back. <!-- aquarium:variant reef -->
+  In Cove at most eight jobs run at a time. <!-- aquarium:variant cove -->
+  The optional variable `JOBS_MAX_PARALLEL` (`jobs.max_parallel`, empty by default) lowers that number, never below one,
+  and changes nothing else. Thresholds are constants backed by the load test (QUA-14).
 - **Fairness without a setting:** interactive jobs before scheduled ones (a schedule that waited 15 minutes counts as
   interactive), then the priority, then the share with the fewest running jobs, then the share that waited longest
   since its last start, then the oldest job; a share is an account, the terminal or the schedules, and one share alone

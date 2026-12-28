@@ -29,9 +29,7 @@ def test_the_watcher_reads_web_max_workers_as_settings_xml_defines_it(
 
 
 @pytest.mark.parametrize(
-    ("value", "most"), [("", MAX_JOBS), ("0", 1), ("1", 1), ("3", 3), ("12", 8)]
+    ("value", "most"), [("", MAX_JOBS), ("0", 1), ("1", 1), ("3", 3), ("99", MAX_JOBS)]
 )
-def test_jobs_max_parallel_caps_the_jobs_at_a_time_between_one_and_eight(
-    value: str, most: int
-) -> None:
+def test_jobs_max_parallel_only_lowers_the_most_jobs_at_a_time(value: str, most: int) -> None:
     assert most_jobs(value) == most

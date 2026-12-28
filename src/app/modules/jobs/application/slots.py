@@ -13,6 +13,9 @@ Two pure decisions the executor makes whenever it looks for work:
   beside those that run (the web first, platform/regulator.py). An empty executor always starts
   the next job, except in stage 3 of the emergency mode, so that a job larger than the container
   still runs, alone.
+  # aquarium:begin part many-writers
+  A second job starts beside it on any machine, as long as the memory has room for both.
+  # aquarium:end part many-writers
 
 The thresholds are constants, backed by the load test (QUA-14); there are no settings.
 """
@@ -27,7 +30,12 @@ from app.modules.jobs.domain.job import QueuedJob
 # A scheduled job that waited this long counts as interactive, so that it never starves.
 SCHEDULE_PATIENCE = timedelta(minutes=15)
 # Never more jobs at a time than this, whatever the container offers.
-MAX_JOBS = 8
+MAX_JOBS = 16  # aquarium:part many-writers
+# aquarium:without many-writers MAX_JOBS = 8
+# aquarium:begin part many-writers
+# So many start whatever the cores, the pressure and the web say, as long as the memory has room.
+MIN_JOBS = 2
+# aquarium:end part many-writers
 # A command without earlier runs is taken to need one core and this share of the memory limit.
 UNKNOWN_CORES = 1.0
 UNKNOWN_MEMORY_SHARE = 0.10
@@ -164,13 +172,17 @@ def admit(candidate: Load, running: Sequence[Load], supply: Supply) -> str | Non
 def _room(candidate: Load, running: Sequence[Load], supply: Supply) -> str | None:
     """Whether the web, the cores, the memory and the pressure leave room for one more job."""
     cores = sum(_cores(load.demand) for load in (*running, candidate))
-    checks = (
+    checks = [
         ("web_first", supply.web_first),
         ("cores", cores > supply.cores),
         ("memory", _memory_short(candidate.demand, supply)),
         ("cpu_pressure", supply.cpu_pressure >= CPU_PRESSURE),
         ("io_pressure", supply.io_pressure >= IO_PRESSURE),
-    )
+    ]
+    # aquarium:begin part many-writers
+    if len(running) < MIN_JOBS:
+        checks = [(reason, short) for reason, short in checks if reason == "memory"]
+    # aquarium:end part many-writers
     return next((reason for reason, short in checks if short), None)
 
 

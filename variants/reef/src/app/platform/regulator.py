@@ -43,8 +43,8 @@ processes, so that its rules are tested with readings alone.
   workers, and every step up waits for room in the memory. It steps down only once the memory
   regulator (platform/memory_regulator.py) has nothing left to take from the caches; what the
   caches hold above their least counts as room, since they give it back for a worker.
-- **The web first:** the jobs get the cores the web does not use now, and none beside those that
-  run while the web wants more workers and the CPU is full (`web_first`).
+- **The web first:** the jobs get the cores the web does not use now; while the web wants more
+  workers and the CPU is full (`web_first`), none starts beyond the two that always may run.
 """
 
 import math
@@ -194,8 +194,7 @@ class Step:
         emergency: The emergency mode's decision when its stage changed, else `None`.
         stage: The emergency mode's stage.
         job_cores: The cores the jobs may use now.
-        web_first: The web wants more workers and the CPU is full: no job starts beside those
-            that run.
+        web_first: The web wants more workers and the CPU is full: the jobs hold back.
     """
 
     target: int

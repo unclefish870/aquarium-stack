@@ -30,7 +30,7 @@ from app.modules.jobs import (
     Usage,
 )
 from app.modules.jobs.application.ports.output_store import Stream
-from app.modules.jobs.application.slots import Head, learned
+from app.modules.jobs.application.slots import MAX_JOBS, Head, learned
 from app.modules.jobs.domain.job import (
     OUTPUT_KEPT_LINES,
     ItemResult,
@@ -653,8 +653,8 @@ class FakeProcesses:
 class FakeCapacity:
     """What the container offers, as the test sets it in `offer`."""
 
-    def __init__(self, cores: int = 4) -> None:
-        self.offer = Supply(cores)
+    def __init__(self, cores: int = 4, most_jobs: int = MAX_JOBS) -> None:
+        self.offer = Supply(cores, most_jobs=most_jobs)
 
     def supply(self) -> Supply:
         return self.offer
