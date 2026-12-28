@@ -20,7 +20,7 @@ def program(tmp_path: Path) -> AppPaths:
     """A copy of the program with `backup.encrypt: true` and the password as a Docker secret."""
     folder = tmp_path / "app"
     for name in ("config", "reference"):
-        shutil.copytree(ROOT / name, folder / name, ignore=shutil.ignore_patterns("*.sqlite"))
+        shutil.copytree(ROOT / name, folder / name, ignore=shutil.ignore_patterns("*.sqlite", ".*"))
     shutil.copy(ROOT / "pyproject.toml", folder)
     (folder / ".git").mkdir()  # the dev container builds the reference database
     config = folder / "config" / "backend" / "app_config.yaml"

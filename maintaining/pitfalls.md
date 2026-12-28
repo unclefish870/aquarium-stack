@@ -157,6 +157,7 @@ it starts; add the lesson of every bug or failure whose cause was found, unless 
 - A file the tests read but Git does not hold, such as `reference/reference.sqlite`, is built by the tests' own setup
   (`tests/support/databases.py`), never as a side effect of another test: the order is random (QUA-09), and the CI
   starts from a fresh checkout. Locally the file from an earlier run hides the gap; delete it to see what the CI sees.
+  Several tests build it at once, each through hidden files beside it: a copy of `reference/` leaves those out.
 
 ## Build and toolchain
 

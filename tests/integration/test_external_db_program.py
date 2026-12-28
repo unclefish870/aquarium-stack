@@ -148,7 +148,9 @@ def _copy(folder: Path) -> AppPaths:
     """A copy of the program whose version and migrations a test can change."""
     program = folder / "app"
     for name in ("config", "reference"):
-        shutil.copytree(ROOT / name, program / name, ignore=shutil.ignore_patterns("*.sqlite"))
+        shutil.copytree(
+            ROOT / name, program / name, ignore=shutil.ignore_patterns("*.sqlite", ".*")
+        )
     shutil.copy(ROOT / "pyproject.toml", program)
     (program / ".git").mkdir()  # the dev container builds the reference database
     return volumes_in(folder, program)
