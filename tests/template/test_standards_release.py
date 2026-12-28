@@ -999,15 +999,17 @@ def test_gh_cli_takes_the_accounts_from_one_comparison(monkeypatch: pytest.Monke
     assert "repos/example/tpl/compare/v1.0.0...v1.1.0?per_page=100" in compares[0]
 
 
-def test_the_scripts_of_the_workflow_run_on_its_python() -> None:
-    """The workflow runs standards_release.py with the Python of setup-python, not the dev one."""
-    workflow = yaml.safe_load(
-        (ROOT / ".github/workflows/standards-release.yml").read_text(encoding="utf-8")
-    )
-    steps = workflow["jobs"]["check"]["steps"]
+@pytest.mark.parametrize(
+    ("file", "job", "script"),
+    [("standards-release.yml", "check", "standards_release"), ("ci.yml", "plan", "workflow")],
+)
+def test_the_scripts_of_the_workflow_run_on_its_python(file: str, job: str, script: str) -> None:
+    """The job runs its script and its imports with the Python of setup-python, not the dev one."""
+    workflow = yaml.safe_load((ROOT / ".github/workflows" / file).read_text(encoding="utf-8"))
+    steps = workflow["jobs"][job]["steps"]
     setup = next(s for s in steps if s.get("uses", "").startswith("actions/setup-python@"))
     major, minor = map(int, str(setup["with"]["python-version"]).split("."))
-    todo, seen = ["standards_release"], set()
+    todo, seen = [script], set()
     while todo:
         name = todo.pop()
         path = ROOT / "scripts" / f"{name}.py"
@@ -1024,7 +1026,8 @@ def test_the_scripts_of_the_workflow_run_on_its_python() -> None:
     targets = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     per_file = targets["tool"]["ruff"]["per-file-target-version"]
     for name in seen:
-        assert per_file.get(f"scripts/{name}.py") == f"py{major}{minor}", name
+        target = per_file[f"scripts/{name}.py"].removeprefix("py")
+        assert (int(target[0]), int(target[1:])) <= (major, minor), name
 
 
 def test_only_the_ci_check_and_the_notes_step_read_github_with_a_token() -> None:
