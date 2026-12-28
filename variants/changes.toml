@@ -91,5 +91,5 @@ files = [
     "src/app/modules/jobs/application/slots.py", "src/app/modules/system/domain/status.py",
     "src/app/platform/regulator.py", "src/app/platform/serve_state.py", "src/app/platform/watcher_state.py",
     "tests/fakes/jobs.py", "tests/unit/entrypoints/test_ceilings.py", "tests/unit/modules/jobs/test_executor.py",
-    "tests/unit/modules/jobs/test_slots.py",
+    "tests/unit/entrypoints/web/test_steward.py", "tests/unit/modules/jobs/test_slots.py",
 ]

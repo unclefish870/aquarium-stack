@@ -23,7 +23,8 @@ it starts; add the lesson of every bug or failure whose cause was found, unless 
   tasks, web, backup), run the integration tests that name the changed parts (`grep` in `tests/integration/`) at once.
 - **Time.** A test never derives "newer" from `time.time()` or file times without setting the order itself
   (`forward_clock` in `test_cache_backend.py`); clocks of virtual machines jump back. Ballast in an end-to-end memory
-  test adjusts to what it measures instead of being sized once.
+  test adjusts to what it measures instead of being sized once. A CI runner may stand still for a second: a limit a
+  file shortens for all its tests stays long in those that do not test that limit.
 - **Ballast and other processes.** Ballast that holds the memory of a whole container at a mark also follows every
   other process that comes and goes. Docker's health check (`python3 -m app health` every 30 s, some 70 MB) made it
   give room back; once the check ended, memory stayed below the mark until the ballast took the room again, and one
