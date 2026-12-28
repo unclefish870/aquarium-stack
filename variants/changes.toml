@@ -93,3 +93,8 @@ files = [
     "tests/unit/entrypoints/web/test_steward.py", "tests/unit/modules/jobs/test_executor.py",
     "tests/unit/modules/jobs/test_slots.py",
 ]
+
+[[change]]  # a test ends the writer thread it started
+issue = 171
+variants = ["reef"]
+files = ["tests/unit/kernel/test_background.py"]

@@ -123,12 +123,16 @@ def test_at_once_writes_right_after_each_add_never_in_the_adding_thread() -> Non
 
 def test_flush_gives_up_after_its_time() -> None:
     store = Store()
-    batches = Batches("test", store.write, seconds=60, size=100, paused=lambda: True).start()
+    restoring = threading.Event()
+    restoring.set()
+    batches = Batches("test", store.write, seconds=60, size=100, paused=restoring.is_set).start()
     batches.add(1)
     started = time.monotonic()
     batches.flush(0.2)
     assert 0.2 <= time.monotonic() - started < 2
     assert store.written == []
+    restoring.clear()
+    batches.stop()  # its thread would run on into the tests that follow
 
 
 def test_periodic_steps_at_intervals_once_more_at_the_end_and_never_during_a_restore() -> None:
