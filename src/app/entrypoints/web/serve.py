@@ -64,7 +64,6 @@ from app.platform import (
     database_engine,
     locks,
     restore_handover,
-    variant,
     watched,
 )
 from app.platform.audit import Way
@@ -108,6 +107,8 @@ WORKER_STOP_SECONDS = 40
 # A web worker and MCP's get two seconds once Granian asked them to end: whatever they still run,
 # their steward sends again with the same request ID, and the watcher sees the hard end (DAT-11).
 WORKER_KILL_SECONDS = 2
+# Granian restarts a web worker whose memory stays above this; the load test backs it.
+WORKER_MAX_RSS_MB = 1024
 # The most requests the web's steward holds at once; more wait in the kernel's queue of the port.
 # Each may have a whole body in memory, so it holds as many as fit into `STEWARD_MEMORY_SHARE` of
 # the container's memory, at least `STEWARD_REQUESTS_LEAST`; the memory regulator keeps that much
@@ -217,8 +218,8 @@ class WebServer:
         environ = children_environ(paths)
         environ[STEWARD_VARIABLE] = json.dumps(
             {
-                "threads": variant.THREADS,
-                "short": variant.SHORT_REQUESTS,
+                "threads": capacity.THREADS,
+                "short": capacity.SHORT_REQUESTS,
                 "log": asdict(app.settings.log),
                 "events": app.settings.modules.of(ConnectionsSettings).webhook_events,
             }
@@ -275,7 +276,7 @@ class WebServer:
         children.append(Child(SCRIBE, scribe_command, socket=scribe_socket(paths), database=True))
         # aquarium:end variant reef
         web = partial(web_child, paths)
-        children += [web(n) for n in range(1, variant.MIN_WORKERS + 1)]
+        children += [web(n) for n in range(1, capacity.MIN_WORKERS + 1)]
         children.append(Child("worker", worker_command, database=True))
         memory = self._memory()
         limit = None if memory is None else memory.limit
@@ -311,7 +312,7 @@ class WebServer:
                 cores=cores,
                 quota=quota,
                 workers_by_cores=most,
-                threads_limit=variant.THREADS,
+                threads_limit=capacity.THREADS,
                 # aquarium:begin part rack-cache
                 rack_most=rack_most(tmpfs),
                 cache_tmpfs=tmpfs,
@@ -332,9 +333,9 @@ class WebServer:
                 "mcp_port": self.mcp_port,  # aquarium:block external-access
                 "cores": cores,
                 "quota": quota or "none",
-                "workers": variant.MIN_WORKERS,
+                "workers": capacity.MIN_WORKERS,
                 "most_workers": most,
-                "threads": variant.THREADS,
+                "threads": capacity.THREADS,
                 "steward_requests": requests,
                 "mcp_steward_requests": mcp_requests,  # aquarium:block external-access
                 # aquarium:begin part rack-cache
@@ -543,18 +544,6 @@ def web_child(paths: AppPaths, number: int) -> Child:
     )
 
 
-def _max_rss() -> list[str]:
-    """Granian's own limit for the memory of a web worker, the last net behind the regulator's.
-
-    Granian starts the new worker beside the old one, on the same socket. Where only one may ever
-    run it gets no limit, and the regulator renews the worker at that size at once
-    (platform/regulator.py).
-    """
-    if variant.MOST_WORKERS == 1:
-        return []
-    return ["--workers-max-rss", str(variant.WORKER_MAX_RSS_MB)]
-
-
 def granian_command(socket: Path) -> list[str]:
     """Granian with Django: one worker on its socket, dynamic threads, no version in any header.
 
@@ -572,11 +561,11 @@ def granian_command(socket: Path) -> list[str]:
         "--uds", str(socket),
         "--uds-permissions", f"0{RUN_FOLDER_MODE & 0o660:o}",  # octal only with its 0
         "--workers", "1",
-        "--blocking-threads", str(variant.THREADS),
+        "--blocking-threads", str(capacity.THREADS),
         "--blocking-threads-idle-timeout", str(capacity.THREADS_IDLE_SECONDS),
-        "--backpressure", str(variant.THREADS),
+        "--backpressure", str(capacity.THREADS),
         "--respawn-failed-workers",
-        *_max_rss(),
+        "--workers-max-rss", str(WORKER_MAX_RSS_MB),  # aquarium:part many-workers
         "--workers-kill-timeout", str(WORKER_KILL_SECONDS),
         "--no-ws",
         "--no-access-log",
@@ -602,7 +591,7 @@ def mcp_command(socket: Path) -> list[str]:
         "--uds-permissions", f"0{RUN_FOLDER_MODE & 0o660:o}",  # octal only with its 0
         "--workers", "1",
         "--respawn-failed-workers",
-        "--workers-max-rss", str(variant.WORKER_MAX_RSS_MB),
+        "--workers-max-rss", str(WORKER_MAX_RSS_MB),
         "--workers-kill-timeout", str(WORKER_KILL_SECONDS),
         "--no-ws",
         "--no-access-log",

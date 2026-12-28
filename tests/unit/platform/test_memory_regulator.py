@@ -77,12 +77,9 @@ def test_above_80_percent_the_caches_shrink_at_once_down_to_the_aim() -> None:
 
 def test_the_order_is_own_documents_sqlite_and_the_shared_one_last() -> None:
     order = sorted(KINDS, key=lambda name: KINDS[name].priority)
-    assert order == [
-        BLADE,
-        DOCUMENTS,
-        SQLITE,  # aquarium:variant reef
-        RACK,  # aquarium:part rack-cache
-    ]
+    assert order[:3] == [BLADE, DOCUMENTS, SQLITE]  # aquarium:part many-writers
+    # aquarium:without many-writers assert order == [BLADE, DOCUMENTS]
+    assert order[3:] == [RACK]  # aquarium:part rack-cache
     # Just above the mark: only the first gives.
     need = int(0.80 * LIMIT) + MIB
     _, step = MemoryRegulator().observe(_reading(0.0, need))
@@ -171,8 +168,10 @@ def test_below_75_percent_full_caches_grow_slowly_by_their_hits_per_byte() -> No
     grown = {name: step.budget[name] - first.budget[name] for name in KINDS}
     assert grown[BLADE] > 0
     assert grown[BLADE] > grown[RACK] >= 0  # aquarium:part rack-cache
-    assert grown[DOCUMENTS] == 0  # no hits: no share of the room
-    assert grown[SQLITE] == 0  # aquarium:variant reef
+    # aquarium:begin part many-writers
+    assert grown[DOCUMENTS] == grown[SQLITE] == 0  # no hits: no share of the room
+    # aquarium:end part many-writers
+    # aquarium:without many-writers assert grown[DOCUMENTS] == 0  # no hits: no share of the room
     room = GROW_SHARE * LIMIT
     total = sum(grown[n] * _units(n) for n in KINDS)
     assert 0 < total <= room

@@ -310,7 +310,7 @@ from app.platform import (
     database_engine,
     database_owner,
     django_setup,
-    documents,
+    # aquarium:without scribe documents,
     host,
     locks,
     log,
@@ -319,13 +319,18 @@ from app.platform import (
     request_ids,
     restore_handover,
     scratch,
+    # aquarium:without many-writers variant,
     versions,
     watched,
 )
 from app.platform import reference as reference_db
 from app.platform.audit import AuditLog
 from app.platform.call_limit import CallLimit
-from app.platform.capacity import ceiling, measured_cores
+from app.platform.capacity import (
+    MIN_WORKERS,  # aquarium:part worker-limit
+    ceiling,
+    measured_cores,
+)
 from app.platform.config import AppConfig, load_app_config, resolve, usable_values
 from app.platform.config_files import MEGABYTE, ConfigFiles
 from app.platform.cron import LocalCron, local_zone
@@ -335,8 +340,13 @@ from app.platform.data_volume import (
     prepare_data_volume,
 )
 from app.platform.database import Database
-from app.platform.document_format import check_variant
-from app.platform.document_writer import DocumentFiles, switch_guards, writer_of
+
+# aquarium:without many-writers from app.platform.disk_repair import DiskProbe
+# aquarium:begin part scribe
+from app.platform.document_writer import DocumentFiles, writer_of, writers_lock
+
+# aquarium:end part scribe
+# aquarium:without scribe from app.platform.document_writer import DocumentFiles, writer_of
 from app.platform.encryption import AesGcmCipher  # aquarium:block backup-encryption
 from app.platform.event_table import (
     KEPT_EVENTS,
@@ -396,8 +406,7 @@ from app.platform.tools import (
     ToolWrapper,
 )
 from app.platform.update import ProgramUpdate
-from app.platform.variant import MIN_WORKERS  # aquarium:part worker-limit
-from app.platform.volumes import check_config_volume
+from app.platform.volumes import check_config_volume, check_variant, own_variant
 from app.platform.watcher_state import state_file as watcher_state_file
 from app.project_parts import ProjectParts
 from app.stewards import children_paths
@@ -538,30 +547,44 @@ class Bootstrap:
     def _check_before_the_databases(self, options: StartOptions) -> None:
         """Refuses an unsafe host or volume, and a missing or untested SQLite extension.
 
-        CTR-13 for the volume, DAT-07 for one another variant wrote, DAT-11 and DAT-08 for the
-        extensions, the room in `/dev/shm` and one container on the databases
-        (platform/host.py, platform/database_owner.py).
+        # aquarium:begin part many-writers
+        CTR-13 for the volume, DAT-11 and DAT-08 for the extensions, the room in `/dev/shm` and one
+        container on the databases (platform/host.py, platform/database_owner.py).
+        # aquarium:end part many-writers
+        # aquarium:without many-writers CTR-13 for the volume, DAT-11 for SQLite, DAT-08 for the
+        # aquarium:without many-writers extension, and one container on the databases (platform/
+        # aquarium:without many-writers host.py, platform/database_owner.py).
         # aquarium:begin part rack-cache
         Then the cache every process shares, DAT-18 (platform/cache_store.py).
         # aquarium:end part rack-cache
 
         Raises:
+            # aquarium:begin part many-writers
             ConfigError: The kernel is older than 5.3, the volume is not local or not writable,
-                another variant of Aquarium wrote it, the SQLite extension and SQLite are not the
-                pair that targets.toml names, the extension scratchvfs is missing or does not
-                load, or `/dev/shm` is too small.
+                the SQLite extension and SQLite are not the pair that targets.toml names, the
+                extension scratchvfs is missing or does not load, or `/dev/shm` is too small.
+            # aquarium:end part many-writers
+            # aquarium:without many-writers ConfigError: The kernel is older than 5.3, the volume
+            # aquarium:without many-writers     is not local, not writable or another variant's,
+            # aquarium:without many-writers     SQLite is too old, or the extension scratchvfs is
+            # aquarium:without many-writers     missing or does not load.
             BlockedError: Processes of another container work with the databases.
         """
+        targets = self._paths.program / "config" / "build" / "targets.toml"
         # Before anything is written to the volume, in every process.
         if not options.peek_settings:
             host.check_kernel()
             check_config_volume(self._paths.config)
-            check_variant(self._paths.documents, documents.SUFFIX)
+            own = own_variant(targets)
+            check_variant(self._paths.config, own)
+            # aquarium:without many-writers variant.claim(
+            # aquarium:without many-writers     self._paths.config, self._paths.core_db, own
+            # aquarium:without many-writers )
         # Before any database is opened, for every command.
-        database_engine.check(self._paths.program / "config" / "build" / "targets.toml")
+        database_engine.check(targets)
         scratch.check()
         if not options.peek_settings:
-            host.check_shared_memory()
+            host.check_shared_memory()  # aquarium:variant reef
             database_owner.claim(self._paths.locks)
         # aquarium:begin part rack-cache
         # Every process works with the rack cache or not at all, `serve` itself and `health`
@@ -744,6 +767,9 @@ class Bootstrap:
                 DataVolumeProbe(paths.data, paths.data_record),
                 SettingsProbe(paths.core_db),
                 DatabaseProbe("program_database", paths.program_db),
+                # aquarium:without many-writers DiskProbe(
+                # aquarium:without many-writers     "disk", (paths.core_db, paths.program_db)
+                # aquarium:without many-writers ),
                 ServeProbe(state_path(paths.config)),
                 # A web worker's own /health must not ask the web again.
                 *([] if parts.options.web_worker else [WebProbe(state_path(paths.config))]),
@@ -890,18 +916,20 @@ class Bootstrap:
             areas=parts.areas,
         )
         # The switch of a restore waits until no process has a database open (BAK-04).
-        # No document is read or written meanwhile either.
-        closed, held = switch_guards(paths.documents, paths.locks)
         switch = switching.RestoreSwitching(
             paths.config,
             paths.run,
             paths.instance_lock,
-            (paths.core_db, paths.program_db, *closed),
+            (paths.core_db, paths.program_db),  # aquarium:part scribe
+            # aquarium:without scribe # No document is read or written meanwhile either.
+            # aquarium:without scribe (paths.core_db, paths.program_db, paths.documents),
             close=django_setup.close_connections,
             encode=_restore_result,
             decode=_restore_report,
             job=parts.options.job,
-            held=held,
+            # aquarium:begin part scribe
+            held=(writers_lock(paths.locks),),  # no document is written meanwhile
+            # aquarium:end part scribe
         )
         data = local_data.LocalData(
             config_files,
@@ -964,8 +992,10 @@ class Bootstrap:
             key=signing_key,
             strict=settings.backup.signature == "strict",
             migrate=lambda: [step() for step in after_restore],
-            check=DjangoInterface.check_restored,
-            readable=documents.readable_from_backup,
+            check=DjangoInterface.check_restored,  # aquarium:part scribe
+            # aquarium:without scribe check=lambda folder: documents.check_backup(
+            # aquarium:without scribe     folder, DjangoInterface.check_restored
+            # aquarium:without scribe ),
             external=external,
             switching=switch,
             checks=parts.wired.restore_checks,

@@ -24,8 +24,3 @@ tests that matter. Never a check that only reads texts. -->
 - [ ] No dependency file and no part of the tech stack changed, unless an issue agreed it
 - [ ] A bug or failure whose cause was found left its lesson, as a test or in `maintaining/pitfalls.md`
 - [ ] A fundamental decision has its record in `docs/decisions/`, a new name its entry in `docs/terms.md`
-
-## AI tools
-
-- [ ] No AI tool wrote any part of this pull request
-- [ ] An AI tool wrote parts of it, and a person read, understood and checked every line

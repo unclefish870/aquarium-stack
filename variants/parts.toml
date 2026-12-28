@@ -17,13 +17,19 @@ reason = "the database product: how the program opens, checks, and writes its in
 reef = [
     "src/app/platform/database_engine.py", "src/app/platform/sqlite_backend/__init__.py",
     "src/app/platform/sqlite_backend/base.py", "config/build/patches/sqlite-multiwriter-0.7.0.patch",
-    "tests/unit/platform/test_database_engine.py",
+    "src/app/platform/database.py", "src/app/platform/once_run.py",
+    "tests/unit/platform/test_database.py", "tests/unit/platform/test_database_engine.py",
 ]
 cove = [
     "src/app/platform/database_engine.py", "src/app/platform/write_queue.py",
     "src/app/platform/sqlite_backend/__init__.py", "src/app/platform/sqlite_backend/base.py",
-    "tests/unit/platform/test_database_engine.py", "tests/unit/platform/test_sqlite_backend.py",
-    "tests/unit/platform/test_write_queue.py",
+    "src/app/platform/database.py", "src/app/platform/database_transactions.py", "src/app/platform/once_run.py",
+    "src/app/platform/lost_tries.py",
+    "src/app/platform/shared_sync.py", "src/app/platform/disk_repair.py",
+    "src/app/entrypoints/web/waiting_calls.py", "src/app/platform/variant.py",
+    "tests/unit/platform/test_database.py", "tests/unit/platform/test_database_engine.py",
+    "tests/unit/platform/test_once_run.py", "tests/unit/platform/test_sqlite_backend.py",
+    "tests/support/taking_turns.py", "tests/unit/platform/test_write_queue.py",
 ]
 
 [[part]]
@@ -37,7 +43,9 @@ reef = [
 ]
 cove = [
     "src/app/platform/documents.py", "src/app/platform/document_writer.py",
+    "src/app/platform/document_format.py", "src/app/platform/document_index.py",
     "tests/unit/platform/test_documents.py", "tests/unit/platform/test_document_writer.py",
+    "tests/unit/platform/test_document_format.py", "tests/unit/platform/test_document_index.py",
     "tests/structure/test_documents_writer.py",
 ]
 
@@ -45,15 +53,17 @@ cove = [
 name = "processes and capacity"
 reason = "how many processes and threads `serve` may run at the same time, and how large they may grow"
 reef = [
-    "src/app/platform/variant.py", "tests/unit/platform/test_regulator.py", "tests/unit/platform/test_variant.py",
+    "src/app/platform/regulator.py", "tests/unit/platform/test_regulator.py",
+    "tests/integration/test_capacity_program.py",
 ]
 cove = [
-    "src/app/platform/variant.py", "tests/unit/entrypoints/web/test_one_web_worker.py",
-    "tests/unit/platform/test_regulator.py",
+    "src/app/platform/regulator.py", "tests/unit/entrypoints/web/test_one_web_worker.py",
+    "tests/unit/entrypoints/web/test_one_worker_metrics.py", "tests/unit/platform/test_regulator.py",
+    "tests/integration/test_capacity_program.py",
 ]
 
 [[part]]
 name = "the variant's skill"
 reason = "what the agent of a project has to know about its variant alone"
 reef = [".agents/skills/aquarium-reef/SKILL.md", ".agents/skills/aquarium-reef/SHA256SUMS"]
-cove = [".agents/skills/aquarium-cove/SKILL.md", ".agents/skills/aquarium-cove/SHA256SUMS"]
+cove = [".agents/skills/aquarium-cove/SKILL.md", ".agents/skills/aquarium-cove/SHA256SUMS", ".claude/skills/aquarium-cove/SKILL.md"]

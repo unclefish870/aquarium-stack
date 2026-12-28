@@ -1,21 +1,17 @@
-"""The programs with the fewest parts pass their own checks (QUA-13).
+"""The program with the fewest parts passes its own checks, and all offer the same API (QUA-13).
 
-The first copy is the template settled on Reef as if Reef had none of the parts and blocks that
-`config/build/blocks.toml` gives to some variants alone, and without `example`, as every project.
-A part used in shared code without a mark leaves an import, a name or a test behind that the
-copy lacks: the static checks and the copy's own tests turn red. That no line names a part any more
-says `tests/template/test_variants.py`.
+The smallest program there is: the template settled on Cove, which has none of the parts
+`config/build/blocks.toml` gives to some variants alone, and without any building block. The other
+copies lack single blocks of Reef; this one shows that the files of Cove need none. Cove with its
+blocks runs every test of its own in the CI.
 
-The second one is the smallest program there is: the template settled on Cove without any building
-block. The other copies lack single blocks of Reef; this one shows that the files of Cove need none.
-
-The last test compares what the variants offer: apart from the parts only some of them have and
-the state of Reef's Scribe, their HTTP API is the same.
+The last test compares what the variants offer: apart from the blocks only some of them have and
+the state and the metrics of parts only Reef has, their HTTP API is the same.
 """
 
 import json
-import re
 from pathlib import Path
+from typing import Any  # Any (QUA-02): a JSON document as json.loads reads it
 
 import pytest
 
@@ -38,29 +34,40 @@ pytestmark = [
         not (ROOT / "frontend" / "node_modules").is_dir(), reason="needs the dev container"
     ),
 ]
-# What `status` says of the Scribe, a process only Reef has.
-_OF_THE_SCRIBE = ("scribe_queue", "scribe_failed")
+# What `status` and the metrics say of the parts `rack-cache`, `worker-limit` and `scribe`.
+_ONLY_REEF = {
+    *("cache_entries", "cache_rack", "cache_tmpfs", "rack_most", "shm_size", "shm_used"),
+    *("cache_wait", "cache_refused"),
+    *("workers_by_cores", "workers_ceiling", "workers_min", "workers_most"),
+    *("scribe_queue", "scribe_failed"),
+}
 _GATES = "tests/unit/scripts/test_gate"
 _OF_THE_TEMPLATE = (
     f"{_GATES}_parts.py::test_every_part_is_known_and_leaves_out_only_files_there_are",
     f"{_GATES}s.py::test_a_changed_helper_reaches_every_part_whose_tests_take_it",
 )
-_SOME_VARIANTS = re.compile(r"^variants = \[.*\]$", re.MULTILINE)
 
 
-def _copy(tmp_path: Path, variant: str = "reef") -> Path:
-    """The program without the parts and without `example`, its generated documents anew."""
+def _program(tmp_path: Path, variant: str) -> Path:
+    """The variant with what every variant offers and without `example`, its documents anew."""
     root = copied(tmp_path / variant)
-    register = root / prune.MANIFEST_PATH
-    text = register.read_text(encoding="utf-8")
-    register.write_text(_SOME_VARIANTS.sub('variants = ["another"]', text), encoding="utf-8")
     prune.choose_variant(root, variant)
-    own = prune.load_manifest(root)
-    assert "part" not in own
-    assert "external-access" not in own["block"]
-    example = prune.Selection(blocks=frozenset(with_dependents({"example"}) & set(own["block"])))
-    prune.prune_repository(root, example, dry_run=False, relock=False, regenerate_docs=False)
+    blocks = prune.load_manifest(root)["block"]
+    offered = prune.load_manifest(ROOT)["block"]
+    away = {"example", *(name for name, block in offered.items() if "variants" in block)}
+    chosen = prune.Selection(blocks=frozenset(with_dependents(away) & set(blocks)))
+    prune.prune_repository(root, chosen, dry_run=False, relock=False, regenerate_docs=False)
     return as_a_program(root)
+
+
+def _shared(document: Any) -> Any:
+    """The document without the fields and the choices of the parts only Reef has."""
+    if isinstance(document, dict):
+        return {key: _shared(value) for key, value in document.items() if key not in _ONLY_REEF}
+    if isinstance(document, list):
+        kept = (one for one in document if not isinstance(one, str) or one not in _ONLY_REEF)
+        return [_shared(one) for one in kept]
+    return document
 
 
 def _smallest(tmp_path: Path) -> Path:
@@ -71,29 +78,6 @@ def _smallest(tmp_path: Path) -> Path:
     prune.prune_repository(root, every, dry_run=False, relock=False, regenerate_docs=False)
     assert not prune.load_manifest(root).get("block")
     return as_a_program(root)
-
-
-def test_a_program_without_the_parts_passes_the_static_checks(tmp_path: Path) -> None:
-    check_statically(_copy(tmp_path))
-
-
-def test_the_interface_of_a_program_without_the_parts_stays_green(tmp_path: Path) -> None:
-    passes_the_checks_of_its_interface(_copy(tmp_path))
-
-
-def test_a_program_without_the_parts_passes_its_own_tests(tmp_path: Path) -> None:
-    passes_its_own_tests(_copy(tmp_path), "tests/unit", "tests/contract", "tests/structure")
-
-
-@pytest.mark.parametrize("half", [1, 2])
-def test_a_program_without_the_parts_passes_its_integration_tests(
-    tmp_path: Path, half: int
-) -> None:
-    """The databases, the commands and the web interface, as a program without them wires them.
-
-    In two halves, each with a time limit of its own: together they came near it in the CI.
-    """
-    passes_its_own_tests(_copy(tmp_path), f"--slice={half}/2", "tests/integration")
 
 
 def test_the_smallest_program_passes_the_static_checks(tmp_path: Path) -> None:
@@ -123,12 +107,9 @@ def test_the_smallest_program_passes_its_integration_tests(tmp_path: Path, half:
 def test_the_variants_offer_the_same_api(tmp_path: Path) -> None:
     """A path, a field or an answer that one of them lacks is a part, and marked as one."""
     cove, reef = (
-        json.loads((_copy(tmp_path, name) / "docs/openapi.json").read_text(encoding="utf-8"))
+        json.loads((_program(tmp_path, name) / "docs/openapi.json").read_text(encoding="utf-8"))
         for name in ("cove", "reef")
     )
     assert cove["paths"]
-    server = reef["components"]["schemas"]["StatusReport"]["properties"]["server"]
-    for field in _OF_THE_SCRIBE:
-        del server["properties"][field]
-        server["required"].remove(field)
-    assert cove == reef
+    assert _shared(cove) == cove  # nothing of these parts is left in Cove
+    assert cove == _shared(reef)

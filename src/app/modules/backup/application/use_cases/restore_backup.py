@@ -8,13 +8,7 @@ from contextlib import ExitStack
 from pathlib import Path
 from typing import BinaryIO
 
-from app.kernel.errors import (
-    BlockedError,
-    ConfigError,
-    DomainError,
-    InvocationError,
-    new_error_id,
-)
+from app.kernel.errors import BlockedError, ConfigError, InvocationError, new_error_id
 from app.kernel.events import Event
 from app.kernel.program import ProgramInfo
 from app.modules.backup.application.ports.backup_ports import (
@@ -89,7 +83,6 @@ class RestoreBackup:
         migrate: Applies the migrations of an older backup afterward (DAT-04).
         check: Checks the extracted files before anything changes, for databases whose version
             the manifest cannot tell, such as Django's; raises like `check_restorable`.
-        readable: Whether this variant of the program reads a file of a backup, by its path.
         external: The program's own external database; `None` without the relational database
         gateway.
         switching: Who switches the databases, and how they stay closed meanwhile.
@@ -112,7 +105,6 @@ class RestoreBackup:
         strict: bool = False,
         migrate: Callable[[], object],
         check: Callable[[Path], object] = lambda _folder: None,
-        readable: Callable[[str], bool] = lambda _path: True,
         external: ExternalData | None = None,
         switching: Switching,
         checks: Sequence[RestoreCheck] = (),
@@ -129,7 +121,6 @@ class RestoreBackup:
         self._key = key
         self._strict = strict
         self._check = check
-        self._readable = readable
         self._migrate = migrate
         self._external = external
         self._switching = switching
@@ -170,8 +161,6 @@ class RestoreBackup:
             BackupOtherKeyError: With `strict`, another key signed it, and its fingerprint is
                 not confirmed.
             UnsupportedVersionError: It comes from a newer program version (exit code 6).
-            DomainError: It belongs to another program, or to a variant whose files this one does
-                not read.
             BlockedError: A job runs (exit code 7); not for a dry run without `verify`, which
                 only reads the archive's head.
             ConfigError: It holds an external database, but this installation has none.
@@ -182,7 +171,7 @@ class RestoreBackup:
         self._source.recover()
         header = self._archives.header(name)
         manifest = header.manifest
-        self._refuse_foreign(manifest)
+        check_restorable(manifest, self._program.name, self._supported)
         missing = self._external_missing(manifest, internal_only=internal_only)
         if missing and not dry_run:
             raise ConfigError("backup_external_missing", name=name)
@@ -469,12 +458,6 @@ class RestoreBackup:
             The archive's name.
         """
         return self._archives.receive(stream)
-
-    def _refuse_foreign(self, manifest: Manifest) -> None:
-        """Refuses a backup of another program, a newer version or a variant it cannot read."""
-        check_restorable(manifest, self._program.name, self._supported)
-        if other := next((f.path for f in manifest.files if not self._readable(f.path)), None):
-            raise DomainError("backup_other_variant", file=other)
 
     def _refuse_while_jobs_run(self, *, always: bool = False) -> None:
         running = self._jobs.running()

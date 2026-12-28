@@ -11,6 +11,7 @@ from hypothesis import strategies as st
 from app.platform.capacity import (
     CHANGE_SECONDS,
     HOLD_SECONDS,
+    MIN_WORKERS,
     RELIEF_SECONDS,  # aquarium:variant reef
     Cpu,
     EmergencyMode,
@@ -28,7 +29,6 @@ from app.platform.capacity import (
     usable_cores,
     web_threads,
 )
-from app.platform.variant import MIN_WORKERS, MOST_WORKERS
 
 
 @pytest.mark.parametrize(
@@ -48,12 +48,17 @@ def test_the_usable_cores_are_the_smaller_of_affinity_and_quota(
     assert usable_cores(affinity, cpu_max) == cores
 
 
-@pytest.mark.parametrize("cores", [1, 2, 3, 4, 16, 64])
-def test_the_most_web_workers_are_one_per_core_or_the_variant_s_number_and_never_below_the_least(
-    cores: int,
+# aquarium:without many-workers @pytest.mark.parametrize(("cores", "workers"), [(1, 1), (64, 1)])
+# aquarium:without many-workers def test_one_web_worker_is_the_most_however_many_cores_there_are(
+# aquarium:without many-workers     cores: int, workers: int
+# aquarium:without many-workers ) -> None:
+# aquarium:begin part many-workers
+@pytest.mark.parametrize(("cores", "workers"), [(1, 2), (2, 2), (3, 3), (4, 4), (16, 16), (64, 64)])
+def test_the_most_web_workers_are_one_per_core_and_never_fewer_than_two(
+    cores: int, workers: int
 ) -> None:
-    most = cores if MOST_WORKERS is None else MOST_WORKERS
-    assert most_workers(cores) == max(MIN_WORKERS, most)
+    # aquarium:end part many-workers
+    assert most_workers(cores) == workers
 
 
 @pytest.mark.parametrize(

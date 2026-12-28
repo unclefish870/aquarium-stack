@@ -66,7 +66,8 @@ describe("the status page", () => {
     server.use(answers.jobs([job()]));
     const { wrapper } = await mountApp("/");
     const text = wrapper.text();
-    expect(text).toContain("4 of 4 workers, up to 32 threads each, 9 threads now");
+    // aquarium:without many-workers expect(text).toContain("up to 32 threads, 9 threads now");
+    expect(text).toContain("4 of 4 workers, up to 32 threads each, 9 threads now"); // aquarium:part many-workers
     expect(text).toContain("Emergency mode");
     expect(text).toContain("off");
     expect(text).toContain("Job 7: scan");
@@ -154,7 +155,10 @@ describe("the status page", () => {
     );
   });
 
+  // aquarium:without scribe it("shows how the program runs: its caps, the stewards and the watcher", async () => {
+  // aquarium:begin part scribe
   it("shows how the program runs: the caps with their source, the stewards, shared memory and the watcher", async () => {
+    // aquarium:end part scribe
     const { wrapper } = await mountApp("/");
     const card = wrapper.find("#operation-title").element.closest(".card");
     const text = card?.textContent ?? "";
@@ -162,7 +166,7 @@ describe("the status page", () => {
     expect(text).toContain("at most 8 at a time (the program's limit)");
     expect(text).toContain("at most 51 requests at once");
     expect(text).toContain("at most 12 requests at once");
-    expect(text).toContain("2 MB of 1,074 MB");
+    expect(text).toContain("2 MB of 1,074 MB"); // aquarium:variant reef
     expect(text).toContain("8 MB, 120 entries, at most 512 MB"); // aquarium:part rack-cache
     expect(text).toContain("0 changes waiting, 0 failed"); // aquarium:variant reef
     expect(text).toContain("7 processes");
@@ -175,7 +179,7 @@ describe("the status page", () => {
         server: {
           ...STATUS.server,
           workers_ceiling: null, // aquarium:part worker-limit
-          workers_most: 4,
+          workers_most: 4, // aquarium:part many-workers
           watched: null,
           scribe_queue: null, // aquarium:variant reef
         },
@@ -183,7 +187,8 @@ describe("the status page", () => {
     );
     const { wrapper } = await mountApp("/");
     const text = wrapper.find("#operation-title").element.closest(".card")?.textContent ?? "";
-    expect(text).toContain("at most 4 (one per core)");
+    // aquarium:without many-workers expect(text).not.toContain("Web workers");
+    expect(text).toContain("at most 4 (one per core)"); // aquarium:part many-workers
     expect(text).not.toContain("Watcher");
     expect(text).not.toContain("Scribe"); // aquarium:variant reef
   });
@@ -204,15 +209,18 @@ describe("the status page", () => {
           rack_most: null,
           cache_entries: null,
           // aquarium:end part rack-cache
+          // aquarium:begin variant reef
           shm_size: null,
           shm_used: null,
+          // aquarium:end variant reef
         },
       }),
     );
     const { wrapper } = await mountApp("/");
     const text = wrapper.text();
     expect(text).not.toContain("?");
-    expect(text).toContain("4 of 4 workers, up to 32 threads each");
+    // aquarium:without many-workers expect(text).toContain("up to 32 threads");
+    expect(text).toContain("4 of 4 workers, up to 32 threads each"); // aquarium:part many-workers
     expect(text).not.toContain("threads now");
     expect(text).toContain("missing, NOT writable");
     const card = wrapper.find("#operation-title").element.closest(".card")?.textContent ?? "";

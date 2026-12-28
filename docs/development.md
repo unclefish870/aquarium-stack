@@ -166,24 +166,42 @@ python3 scripts/maintain/in_variant.py cove -- scripts/gates check --part image-
 The first line runs in the dev container, which all variants share; the second on the host, for what needs Docker, with
 an image of its own. With `--locked` the lock files, the notices and the chat package follow the variant as well.
 
-**Shared or per variant?** Shared, as long as that takes little work and little risk: as it is, or with a few marked
-lines. Where files would have to be taken apart for it, each variant has its own.
+**Shared or per variant?** Shared, as long as no variant gives anything up for it: as it is, or with a few marked lines.
+Where one would get slower, larger or harder to read, or would carry code it does not use, each variant has its own.
 
 **A variant without a function.** What a variant does not have is a part: today the rack cache, the cap on the web
-workers and the database servers of `external-db`, which Reef and Atoll have, as they alone offer the building block
-`external-access`. Nobody is asked about a part; it comes and goes with the variant, or with its block. A part ends at
-the files and lines that need it, and what a program without it still needs stays shared, such as a SQLite file as the
-external database or the document at `/api/openapi.json`.
+workers, several web workers, several writers of a database and the database servers of `external-db`, which Reef and
+Atoll have, as they alone offer the building block `external-access`; and the scribe, which only Reef has. Nobody is
+asked about a part; it comes and goes with the variant, or with its block. A part ends at the files and lines that need
+it, and what a program without it still needs stays shared, such as a SQLite file as the external database or the
+document at `/api/openapi.json`.
 
-**A change reaches every variant.** `scripts/maintain/variant_parts.py check` runs with the tests of the template, so
-before every push and every merge. As soon as two variants have a part, a change to one of them fails until the others
-have it too, or until it is confirmed as that variant's alone, with the reason:
+**A change reaches every variant.** An issue often names one place and seldom all of them, so the search starts at the
+code, not at the issue. Before the work, the first command lists every place that names a function, a file or the text
+of an error, for a comment in the issue. Before the push, the second one starts at the changed code:
 
 ```bash
-scripts/dev python3 scripts/maintain/variant_parts.py confirm "database access" --why "Cove has no log to fold"
+python3 scripts/maintain/affected_places.py find is_busy "database is locked"
+python3 scripts/maintain/affected_places.py changed
 ```
 
-A file that is the same in every variant fails too: it belongs to what they share.
+The second fails while the function of the same name in another variant, a line for another variant inside a changed
+function, or the old code elsewhere is as it was. `scripts/maintain/variant_parts.py check` runs with the tests of the
+template, so before every commit, push and merge: a change to what one variant has for itself, or to the marked lines
+of a shared file, fails until the others have it too. A function two variants had alike stays alike. A file that is the
+same in every variant fails as well: it belongs to what they share.
+
+Only the maintainer decides that a change is one variant's alone, and enters the reason; an agent is refused the
+command:
+
+```bash
+python3 scripts/maintain/variant_parts.py confirm "database access" --why "Cove has no log to fold"
+```
+
+**A released variant changes only with an issue.** People build with it. `scripts/maintain/released_variants.py check`
+lays it out as a project has it, from the last release and as it is now, and compares every file. Each difference
+stands in `variants/changes.toml` with its issue; without one the check before the push fails. The first change after a
+release empties the file. A variant that is not released yet is free.
 
 The pull request says the same for its reader in the section `## Variants`, which `check_pr.py` asks for from the second
 variant on.
@@ -196,8 +214,8 @@ nothing: that the register is complete, the template proves once for every progr
 
 - `tests/template/test_variants.py` settles a copy on a made-up second variant that has none of the parts and fails when
   a line of the code, the tests, the documents or the rules still names a part or something of Reef.
-- `tests/template/test_pruned_variant.py` runs the static checks and the tests of a program without the parts, so a part
-  used in shared code without a mark turns red there.
+- The CI runs every check of Cove, which has none of the parts, and `tests/template/test_pruned_variant.py` those of
+  Cove without any building block, so a part used in shared code without a mark turns red there.
 
 Every document and every rule speaks of every variant or marks its lines. Where the variants differ in how, the shared
 text names what they have in common, such as "the writer of the documents", and the marked lines say how each does it. A
@@ -210,10 +228,10 @@ about one variant alone is in its skill, `.agents/skills/aquarium-<variant>/`, w
    its files to every entry of `variants/parts.toml`; an entry it does not have gets an empty list. The tests of the
    register name what is missing.
 2. Write its own files below `variants/<name>/`, with the same functions and classes the shared code calls in the others.
-   Its fixed numbers, such as processes, threads and limits, are in its `platform/variant.py`.
-3. Mark the lines of the shared files that are not for it with the variants they are for. In shared Python code nothing
-   is marked for the new variant: what differs is a function every variant offers, so that the code reads the same in
-   all. Registers, documents and the Dockerfile may carry its own marked lines.
+3. Mark the lines of the shared files that are not for it with the part they belong to, and write its own line beside
+   them as `aquarium:without <part> <line>`. What the other variants have stays word for word as it is: a program of
+   theirs never changes because a variant was added. Lines marked with the variant itself stand only where nothing runs
+   them in the folder as it lies here, such as in registers and documents.
 4. Where a document or a rule has marked lines of another variant, write its own beside them, with its own marker; and
    write its skill.
 5. Run every check in its copy (`in_variant.py`, above) until each is green. A test that names what another variant has

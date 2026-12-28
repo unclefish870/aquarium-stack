@@ -2,6 +2,7 @@
 
 import dbm.sqlite3
 import json
+import random
 import sqlite3
 import threading
 from collections.abc import Iterator
@@ -10,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from app.kernel.errors import DomainError
 from app.platform import database_engine, documents, memory_share
 from app.platform.config_files import ConfigFiles
 from app.platform.document_format import DocumentsError, Tables, encode
@@ -137,6 +139,29 @@ def test_a_table_is_read_again_only_after_a_change(
     assert [dict(d) for d in reader.all("t")] == [{"v": 2}]
 
 
+def test_reading_only_what_changed_gives_the_same_as_reading_everything(tmp_path: Path) -> None:
+    """Whatever is set, deleted and made anew, also once `VACUUM` numbered every entry anew."""
+    chance = random.Random(4)  # noqa: S311 - the same steps in every run, no secret
+    path = _write(tmp_path, {"t": {str(n): {"v": n % 5} for n in range(1, 60)}, "u": {"1": {}}})
+    reader, files = Documents.of(path), _files(tmp_path)
+    for step in range(200):
+        changes: list[Operation] = []
+        for _ in range(chance.randint(1, 4)):
+            number, table = chance.randrange(1, 80), chance.choice("tttu")
+            gone = chance.random() < 0.45
+            document = {"v": chance.randrange(5)}
+            changes.append(Delete(table, number) if gone else Put(table, number, document))
+        files.write_one(GROUP, Changeset(changes))
+        if step % 50 == 49:
+            with closing(sqlite3.connect(path)) as connection:
+                connection.execute("VACUUM")
+        if chance.random() < 0.6:
+            whole = {int(n): d for n, d in documents.read_tables(path).get("t", {}).items()}
+            assert {d.doc_id: dict(d) for d in reader.all("t")} == whole
+            found = [d.doc_id for d in reader.equal("t", "v", 3)]
+            assert found == sorted(n for n, d in whole.items() if d["v"] == 3)
+
+
 def test_what_a_reader_returns_is_a_copy(tmp_path: Path) -> None:
     reader = Documents.of(_write(tmp_path, {"t": {"1": {"v": 1}}}))
     for found in (reader.all("t")[0], reader.equal("t", "v", 1)[0]):
@@ -232,6 +257,7 @@ def test_the_disk_gets_back_what_deleted_documents_held(tmp_path: Path) -> None:
 
 def test_the_connections_of_a_thread_that_ended_are_gone(tmp_path: Path) -> None:
     path = _write(tmp_path, {"t": {"1": {"v": 1}}})
+    documents.close_connections()
     thread = threading.Thread(target=lambda: Documents.of(path).all("t"))
     thread.start()
     thread.join(10)
@@ -246,8 +272,8 @@ def test_a_backup_holds_the_documents_as_json_and_gives_them_back(tmp_path: Path
     """BAK-04: one format in every variant, so that a backup from here is valid in Reef."""
     tables: Tables = {"t": {"1": {"v": "ä"}, "12": {"v": [1, {"x": None}]}}, "u": {"3": {"v": 0.5}}}
     path = _write(tmp_path, tables)
-    assert documents.backup_name("documents/system.dbm") == "documents/system.json"
-    assert documents.backup_name("program/x.dbm") == "program/x.dbm"
+    assert documents.backup_name(tmp_path, path) == "documents/system.json"
+    assert documents.backup_name(tmp_path, tmp_path / "program/x.dbm") == "program/x.dbm"
     unpacked = tmp_path / "unpacked"
     (unpacked / "documents").mkdir(parents=True)
     copy = unpacked / "documents" / "system.json"
@@ -259,11 +285,18 @@ def test_a_backup_holds_the_documents_as_json_and_gives_them_back(tmp_path: Path
     assert documents.read_tables(unpacked / "documents" / "system.dbm") == tables
 
 
-def test_a_backup_of_a_larger_variant_is_not_readable_here() -> None:
+def test_a_backup_of_a_larger_variant_is_refused(tmp_path: Path) -> None:
     """BAK-04: a program moves up only; the documents would be missing without a word."""
-    assert documents.readable_from_backup("documents/system.json")
-    assert documents.readable_from_backup("core.sqlite")
-    assert not documents.readable_from_backup("documents/system.other")
+    (tmp_path / "documents").mkdir()
+    (tmp_path / "documents" / "system.json").touch()
+    checked: list[Path] = []
+    documents.check_backup(tmp_path, checked.append)
+    assert checked == [tmp_path]
+    (tmp_path / "documents" / "system.other").touch()
+    with pytest.raises(DomainError) as refused:
+        documents.check_backup(tmp_path, checked.append)
+    assert refused.value.message_key == "backup_other_variant"
+    assert len(checked) == 1
 
 
 def test_a_restore_keeps_documents_with_what_is_still_in_their_log(tmp_path: Path) -> None:
@@ -271,12 +304,14 @@ def test_a_restore_keeps_documents_with_what_is_still_in_their_log(tmp_path: Pat
     with closing(sqlite3.connect(current)) as open_still:  # so that the log is not folded in
         open_still.execute("SELECT count(*) FROM Dict").fetchone()
         _write(tmp_path, {"t": {"2": {"v": 2}}})
-        restored = tmp_path / "restored" / "documents" / "system.dbm"
-        assert documents.keep(current, restored)
+        kept_out = ("web/secret_key", "documents/system.dbm")
+        assert [*documents.keep(tmp_path, tmp_path / "new", kept_out)] == ["web/secret_key"]
+    restored = tmp_path / "new" / "documents" / "system.dbm"
     assert documents.read_tables(restored) == {"t": {"1": {"v": 1}, "2": {"v": 2}}}
-    assert not documents.keep(tmp_path / "web" / "secret_key", restored)
+    documents.close_connections()
     current.write_bytes(b"damaged" * 1000)
-    assert documents.keep(current, tmp_path / "again" / "documents" / "system.dbm")
+    assert [*documents.keep(tmp_path, tmp_path / "again", kept_out)] == ["web/secret_key"]
+    assert not (tmp_path / "again" / "documents" / "system.dbm").exists()
 
 
 def test_the_shipped_documents_are_built_from_their_text(tmp_path: Path) -> None:

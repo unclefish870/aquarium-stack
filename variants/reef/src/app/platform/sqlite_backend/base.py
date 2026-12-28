@@ -35,7 +35,7 @@
   of a process, and the switch waits until no connection holds it. While the file is missing,
   for the moment of the switch, the connection stays; a file this process opened once is never
   created anew (`mode=rw`), and a new one is never made next to multiwriter's files of an
-  earlier one (`database_engine.check_beside`).
+  earlier one (`database.check_sidecars`).
 - Write transactions are counted for `/metrics` as `sqlite_commit` (from `BEGIN` to the commit)
   and `sqlite_retry` (each lost try, with what it cost), unless the block runs `unmeasured()`
   (LOG-13).
@@ -59,8 +59,13 @@ from typing import Any
 from django.db.backends.sqlite3 import base
 
 from app.platform import database_engine, memory_share
-from app.platform.database import read_only_uri, run_again, shared_file
-from app.platform.database_engine import WRITING, check_beside, uri
+from app.platform.database import (
+    check_sidecars,
+    read_only_uri,
+    run_again,
+    shared_file,
+    uri,
+)
 from app.platform.memory_regulator import SQLITE
 from app.platform.meter import Meter, labels, measured
 
@@ -68,6 +73,12 @@ from app.platform.meter import Meter, labels, measured
 EVERY = ("PRAGMA temp_store = MEMORY",)
 # Of a database the program reads only, through plain SQLite.
 READING = ("PRAGMA mmap_size = 268435456",)
+# Of one the program writes, through multiwriter.
+WRITING = (
+    "PRAGMA journal_mode = WAL",
+    # Every commit on disk when it returns (DAT-14).
+    "PRAGMA synchronous = FULL",
+)
 # How long a connection waits for a lock of SQLite, such as a schema change, before it fails.
 BUSY_TIMEOUT_SECONDS = 30.0
 # The database files this process has opened; they are never created anew.
@@ -104,7 +115,8 @@ def release_everywhere() -> int:
         raw = wrapper.connection
         if raw is None or wrapper.plain:
             continue
-        if wrapper.in_atomic_block:
+        # Django leaves the block before it commits, and autocommit off until its hooks may run.
+        if wrapper.in_atomic_block or not wrapper.autocommit:
             left += 1
             continue
         wrapper._identity = _RELEASED
@@ -279,7 +291,7 @@ class DatabaseWrapper(base.DatabaseWrapper):
         with database_engine.opening(path):  # until its identity is known, the file stays (BAK-04)
             if str(path) not in _OPENED:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                check_beside(path)
+                check_sidecars(path)
                 shared_file(path)  # any user ID of group 0 writes it (CTR-13)
             name = uri(path, created=str(path) in _OPENED)
             return self._prepared(path, {**conn_params, "database": name})

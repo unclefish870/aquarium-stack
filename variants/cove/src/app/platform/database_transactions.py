@@ -36,6 +36,13 @@ class DatabaseBusyError(DatabaseError):
     """A transaction lost against other writers until its time to try or to wait passed."""
 
 
+class LostTurn(BaseException):
+    """A call that read first may not write: someone else committed since (platform/once_run.py).
+
+    No `Exception`, so that nothing between the statement and `run_once` answers or logs it.
+    """
+
+
 def is_busy(error: BaseException) -> bool:
     """Whether an error, or one it was raised from, is SQLite's `SQLITE_BUSY` of any kind.
 

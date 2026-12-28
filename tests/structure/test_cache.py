@@ -42,7 +42,11 @@ def test_the_process_s_cache_is_cachetools_with_json_and_never_pickles() -> None
         for node in ast.walk(ast.parse(text)):
             if any(m.split(".")[0] == "cachetools" for m in _imported(node)):
                 cachetools.append(path.name)
+    # aquarium:begin part many-writers
     assert sorted(set(cachetools)) == ["cache_blade.py"]
+    # aquarium:end part many-writers
+    # aquarium:without many-writers # once_run.py keeps no data in it, only who gets the turn first
+    # aquarium:without many-writers assert set(cachetools) == {"cache_blade.py", "once_run.py"}
     local = _tree(_PLATFORM / "cache_blade.py")
     imported = {m.split(".")[0] for node in ast.walk(local) for m in _imported(node)}
     assert not imported & _PICKLERS

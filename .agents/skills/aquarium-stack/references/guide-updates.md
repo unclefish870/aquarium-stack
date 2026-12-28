@@ -187,7 +187,8 @@ instead of answering it.
 
 - **Self-provided packages** (`[tool.uv.sources]`, the table in `docs/build.md`): every update round checks the exit
   condition of each; when it is met, the package returns to its registry with the user's yes, and the archive entry,
-  the source and the table row go.
+  the source and the table row go. A package the program changed or provides itself from an earlier time stays: the
+  agent names it and proposes the way back (STK-08).
 - **The traps in the skills** name what an agent may know from older versions. When an update makes one of them wrong,
   the skill is not edited in the project (it is template-owned and replaced by every standards update): the finding
   goes into `records/standards-feedback.md`, sent to Aquarium only with the user's consent (`aquarium-main`).

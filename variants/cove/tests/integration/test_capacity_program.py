@@ -1,13 +1,8 @@
-"""The capacity regulator in the real program (CTR-16, UI-02): more web workers under load.
+"""The renewal of the only web worker in the real program (CTR-16, UI-02).
 
 `serve` runs on temporary volumes (tests/support/serving.py) with its real watcher, stewards and
-Granians. Many callers at once fill the steward's queue: the watcher's regulator asks for a third
-worker, `serve` starts it. Once the load is low for a minute, the regulator drains the oldest
-worker: the steward sends it nothing new, `serve` ends it once nothing is open at it. A light load
-runs on meanwhile, and every one of its requests gets an answer of the program.
-
-In a variant with exactly one web worker the regulator only ever renews it: the old one ends before
-the new one starts, and the steward holds the requests of a load that goes on meanwhile.
+Granian. The regulator renews the web worker while requests go on: the old one ends before the new
+one starts, and the steward holds the requests meanwhile, so that every one gets its answer.
 """
 
 import json
@@ -29,18 +24,10 @@ from app.bootstrap import paths_from
 from app.entrypoints.web.steward_state import WEB, places_of, read_counts
 from app.kernel.paths import PATHS_VARIABLE, AppPaths
 from app.platform.serve_state import ServeState, read_state, state_path
-from app.platform.variant import MOST_WORKERS
 from app.platform.watcher_state import read_watcher_state, state_file
 from conftest import ROOT
 from load_test import Browser
 from ports import free_port
-
-# Callers at once: more than the 64 threads of two workers, so that requests wait in the steward.
-CALLERS = 160
-# How long the load may take to bring a third worker, and the regulator to take one away after:
-# a minute of low load, its drain and the end of the worker.
-UP_SECONDS = 90.0
-DOWN_SECONDS = 150.0
 
 pytestmark = [
     pytest.mark.serial,  # under load, with times that count
@@ -50,9 +37,8 @@ pytestmark = [
 # worker is over its limit from the start, and its renewal waits for no quiet moment longer than
 # this.
 RENEW_SOON = """
-from app.platform import variant
-variant.RENEW_BYTES = 1
 from app.platform import regulator
+regulator.RENEW_BYTES = 1
 regulator.QUIET_MOST_SECONDS = 2.0
 """
 RENEWAL_SECONDS = 90.0
@@ -115,9 +101,8 @@ def _answers(serving: Serving) -> bool:
 class Load:
     """Callers that ask the program again and again until stopped; every answer is counted."""
 
-    def __init__(self, browser: Browser, callers: int, pause: float = 0.0) -> None:
+    def __init__(self, browser: Browser, callers: int) -> None:
         self._browser = browser
-        self._pause = pause
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self.statuses: dict[int, int] = {}
@@ -132,7 +117,6 @@ class Load:
             with self._lock:
                 self.longest = max(self.longest, time.monotonic() - started)
                 self.statuses[status] = self.statuses.get(status, 0) + 1
-            self._stop.wait(self._pause)
 
     def stop(self) -> dict[int, int]:
         self._stop.set()
@@ -142,60 +126,6 @@ class Load:
         return self.statuses
 
 
-def _until(seconds: float, done: object) -> None:
-    deadline = time.monotonic() + seconds
-    while not done():  # type: ignore[operator]  # the caller passes a function
-        assert time.monotonic() < deadline
-        time.sleep(0.5)
-
-
-@pytest.fixture
-def serving(tmp_path: Path) -> Iterator[Serving]:
-    with _serve(tmp_path) as running:
-        yield running
-
-
-@pytest.mark.skipif(MOST_WORKERS == 1, reason="this variant has exactly one web worker")
-@pytest.mark.skipif(
-    (os.process_cpu_count() or 1) < 4, reason="a third worker needs a third core, and load"
-)
-def test_load_adds_a_web_worker_and_a_low_load_drains_one_without_losing_a_request(
-    serving: Serving,
-) -> None:
-    admin = Browser(serving.base)
-    admin.set_up(serving.code())
-    assert serving.state().workers == 2  # the start: two
-    heavy = Load(admin, CALLERS)
-    try:
-        _until(UP_SECONDS, lambda: serving.state().workers >= 3)  # a third
-    finally:
-        statuses = heavy.stop()
-    assert set(statuses) == {200}, statuses
-    grown = serving.state()
-    watcher = read_watcher_state(state_file(serving.paths.watcher))
-    assert watcher is not None
-    assert watcher.capacity.steps.get("up", 0) >= 1
-    assert watcher.capacity.last["reason"] in {"queue", "threads", "cpu"}
-    names = {name for name in grown.pids if name.startswith("web-")}
-    # A light load goes on while the regulator takes a worker away again: light for the places and
-    # for the CPU alike, a caller that pauses (two without a pause keep two cores busy).
-    light = Load(admin, 2, pause=0.2)
-    try:
-        _until(DOWN_SECONDS, lambda: serving.state().workers < grown.workers)
-        _until(30.0, lambda: not serving.state().draining)
-    finally:
-        statuses = light.stop()
-    assert set(statuses) == {200}, statuses  # none lost while one was drained
-    after = serving.state()
-    ended = names - set(after.pids)
-    assert len(ended) == 1  # the drained one ended, and none was started in its place
-    watcher = read_watcher_state(state_file(serving.paths.watcher))
-    assert watcher is not None
-    assert watcher.capacity.steps.get("down", 0) >= 1
-    assert after.workers >= 2  # never below two
-
-
-@pytest.mark.skipif(MOST_WORKERS != 1, reason="this variant has several web workers")
 def test_the_only_web_worker_is_renewed_under_load_without_losing_a_request(tmp_path: Path) -> None:
     patches = tmp_path / "patches"
     patches.mkdir()

@@ -12,20 +12,14 @@ import pytest
 
 from app.platform.database_transactions import DatabaseBusyError
 from app.platform.write_queue import PATIENCE_SECONDS, WriteQueue, patience, queue_at
+from taking_turns import hold, write
 
-_CONTEXT = multiprocessing.get_context("fork")
-
-
-def _holds(path: Path, has: Event, ends: Event) -> None:
-    """Another process that has the turn until it is told, or killed."""
-    with WriteQueue(path, "core.sqlite").turn():
-        has.set()
-        ends.wait(30)
+_CONTEXT = multiprocessing.get_context("forkserver")
 
 
 def _elsewhere(path: Path) -> tuple[multiprocessing.process.BaseProcess, Event]:
     has, ends = _CONTEXT.Event(), _CONTEXT.Event()
-    process = _CONTEXT.Process(target=_holds, args=(path, has, ends))
+    process = _CONTEXT.Process(target=hold, args=(path, has, ends))
     process.start()
     assert has.wait(10)
     return process, ends
@@ -86,20 +80,11 @@ def test_a_killed_process_gives_its_turn_back(tmp_path: Path) -> None:
     process.join(10)
 
 
-def _writes(path: Path, counts: Path, name: str, until: float) -> None:
-    queue, done = WriteQueue(path, "core.sqlite"), 0
-    while time.monotonic() < until:
-        with queue.turn(10):
-            time.sleep(0.001)
-        done += 1
-    (counts / name).write_text(str(done))
-
-
 def test_the_processes_share_the_turns_evenly(tmp_path: Path) -> None:
     """Without the gate, the one that just wrote takes the turn again before the others wake."""
-    until = time.monotonic() + 1.0
+    begin = _CONTEXT.Barrier(3)
     processes = [
-        _CONTEXT.Process(target=_writes, args=(tmp_path / "queue", tmp_path, f"n{n}", until))
+        _CONTEXT.Process(target=write, args=(tmp_path / "queue", tmp_path, f"n{n}", begin))
         for n in range(3)
     ]
     for process in processes:

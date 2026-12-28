@@ -66,18 +66,19 @@ table "Purpose table" of `docs/architecture.md`, each with its ADR.
 3. **A pruned building block?** Restore it (BLK-05).
 4. **A blocked tool?** Never (STK-07, `config/build/blocked.toml`); also not through a dependency the program
    imports.
-5. **Otherwise extend (STK-06, STK-08):** search widely for finished tools (registries, code hosts, the
-   distributions); weigh at least two candidates by the selection rules (native first, license, maintenance, both
-   architectures and the image's Python, CSP, offline, size, accessibility, overlap, data). The best one is taken and
-   made to fit with a wrapper, glue and translation, even at considerable effort; a weakness is closed around it
-   first; where that does not work, costs far more or is impossible, the package itself is changed, if its license
-   allows it (isolated patch, provided through the program's own release, recorded, offered upstream). A
+5. **Otherwise extend (STK-06, STK-08):** search widely for finished tools (registries, code hosts, the distributions);
+   weigh at least two candidates by the selection rules (native first, license, maintenance, both architectures and the
+   image's Python, CSP, offline, size, accessibility, overlap, data). The best one is taken and made to fit with a
+   wrapper, glue and translation, even at considerable effort; a weakness is closed with code around it. Only
+   maintained packages that work, from an official source: PyPI, npm, the Debian snapshot or the maker's own release,
+   preferably with a checksum. Changing a package inside, another source, an unmaintained package or providing one
+   yourself happens only on the user's own instruction for one named package, never as your suggestion (STK-08). A
    detour that keeps a package beats a shortcut with custom code, and a tie goes to the package. Custom code only where
-   a limit is proven: none exists; unsuitable (misses the core even with a change inside); out of proportion (the glue
-   does the core and leaves an empty shell, fragile private internals, or an extreme dependency weight); harm elsewhere
-   (security, architecture, a second tool, a blocked one); or excluded by license or rule. The ADR holds the evidence;
-   the agent decides and records it, and asks only in expert mode (AUT-01). Existing custom code is examined again only
-   when it must change anyway, causes problems, or a major upgrade is due.
+   a limit is proven: none exists; unsuitable (misses the core, and nothing around it can add it); out of proportion
+   (the glue does the core and leaves an empty shell, fragile private internals, or an extreme dependency weight); harm
+   elsewhere (security, architecture, a second tool, a blocked one); or excluded by license or rule. The ADR holds the
+   evidence; the agent decides and records it, and asks only in expert mode (AUT-01). Existing custom code is examined
+   again only when it must change anyway, causes problems, or a major upgrade is due.
 6. **Integrate once:** one component or composable in the interface, one adapter behind a port in the backend, one
    wrapper of the tool runner for an external program; tokens, i18n texts, a workbench section for a visible part,
    tests.
@@ -86,7 +87,7 @@ table "Purpose table" of `docs/architecture.md`, each with its ADR.
    of `docs/architecture.md`.
 
 The agent chooses the tool; that is an expert question with a rule. In autonomous and guided mode the agent decides
-packages, fixes, changes inside a package and custom code itself and records them (ADR, `records/decisions.md`, the
+packages, the code around them and custom code itself and records them (ADR, `records/decisions.md`, the
 report); only in expert mode it asks, with purpose, tool, license class, weight and its recommendation (AUT-01). A
 license question is W3 in every mode; a package that changes the plan or the image significantly is W5. In planning, every dependency is in the
 plan's `dependencies` with purpose and license class (PRI-12). Details, how to check each point and the ADR:
@@ -192,7 +193,7 @@ The procedure with the checks before and after, TypeScript and Python updates, D
 | STK-05 | No alternative to a package tool, not even on request; the rule cannot be loosened |
 | STK-06 | Extending beyond the package: base first, search, nothing twice, one wrapper, an ADR; the selection rules |
 | STK-07 | The blocked tools in `config/build/blocked.toml`, checked by a structural test |
-| STK-08 | Packages before custom code: made to fit even at effort, a tie goes to the package; custom code only under a proven limit (none exists, unsuitable, out of proportion by three criteria, harm elsewhere, excluded); a package is changed inside, if its license allows it, where a fix around it does not work, costs far more or is impossible; existing custom code left alone unless an occasion comes |
+| STK-08 | Packages before custom code: made to fit even at effort, a tie goes to the package; custom code only under a proven limit (none exists, unsuitable, out of proportion by three criteria, harm elsewhere, excluded); only maintained packages from official sources, never changed inside, unless the user asks for it with one named package; existing custom code left alone unless an occasion comes |
 | LIC-01 | The program's license is the user's choice; the Aquarium notice stays visible |
 | LIC-02 | The class matrix decides what may be imported, linked or called |
 | LIC-03 | Calling a program is aggregation; its license does not reach the program's code |
@@ -220,7 +221,7 @@ QUA-01 (in `aquarium-code-quality`); SEC-02, SEC-13 (in `aquarium-security`); UI
 | a protocol library's own `requests` or `httpx` imported in an adapter | `RequestsAdapter`, `HttpxTransport` or `httpx2_transport` of `outgoing` (STK-06 item 3) |
 | a GPL library imported "because it is only used internally" | never in the program; the program as a separate tool through the tool runner (LIC-03) |
 | `license-checker`, `pip-licenses`, a hand-written notices file | `scripts/licenses generate` and `audit` |
-| building a wheel from source because ARM64 or the image's Python has none | uv builds nothing; another package, the previous Python (W5), or a self-provided package with the user's approval (REL-03) |
+| building a wheel from source because ARM64 or the image's Python has none | uv builds nothing; another package, or the previous Python (W5); a self-provided package only on the user's own instruction (STK-08) |
 | npm `overrides` to force a fixed version under a tool | an update of the tool, or the exception path of SEC-13 for a development-only package |
 | `ignoreDeprecations`, `// @ts-ignore`, `any` or a weaker `tsconfig` to get through an update | fix the code; a check is never loosened for an update |
 | TypeScript 7, plainly or beside 6 | the tools load the TypeScript API of 6.0, which 7 no longer ships: TypeScript stays on 6 until every tool works with 7 alone ([guide-updates.md](references/guide-updates.md) §5) |
@@ -237,8 +238,9 @@ QUA-01 (in `aquarium-code-quality`); SEC-02, SEC-13 (in `aquarium-security`); UI
   the purpose table.
 - Custom code for a general task without a proven limit of STK-08 and its ADR; "fewer lines", "fewer dependencies" or
   "custom code would be just as good" as the reason.
-- A change inside a package without the reasons and conditions of STK-08: edits in an installed package, a copy of its
-  code in the program, a patch without its ADR.
+- A change inside a package, a package from an unofficial source, an unmaintained or a self-provided one, done or
+  suggested without the user's own instruction (STK-08); with it, never edits in an installed package, a copy of its
+  code in the program, or a patch without its ADR.
 - Replacing an Aquarium part (base, building block, Aquarium Core) with another package (STK-05).
 - `pip`, a hand-edited lock file, a range instead of an exact pin, a package younger than 5 days without a recorded
   reason.

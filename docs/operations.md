@@ -151,6 +151,9 @@ message explains what to change, without an ID.
 | `tools_not_recorded` | warning | the tool directory could not be written, for example because its file in `/config/documents/` is damaged; `status` shows the last record: `error` | |
 | `documents_not_written` | warning | the writer of the documents could not write a file, for example because it is damaged or `/config` is full; the processes whose changes it held get the error; an error of the writer itself is logged as error with its stack: `group`, `error`, `changes` | | <!-- aquarium:variant reef -->
 | `scribe_started` | info | the Scribe, the one writer of the program's documents, takes changes on its socket: `socket` | | <!-- aquarium:variant reef -->
+| `database_disk_failed` | error | the disk could not keep a change of a database; from now on every change is refused and `health` is unhealthy, reading goes on: `file`, `detail` | the worker process repairs the database itself; make room on `/config` or look at the disk | <!-- aquarium:variant cove -->
+| `database_disk_repaired` | warning | the database is written to the disk anew and checked, and changes are taken again: `file` | | <!-- aquarium:variant cove -->
+| `database_repair_failed` | error | a try to repair the database failed; the next one follows within a minute, and a lasting failure is logged once: `file`, `detail` | look at the disk; if it is broken, replace it and restore a backup | <!-- aquarium:variant cove -->
 | `backup_created` | info | a backup was created: `backup`, `reason`, `files`, `size`, `removed`, `waiting` (it waits on `/config` for `/data`) | |
 | `backup_failed` | error | a backup failed: `backup`, `reason`, `error` | |
 | `backup_dropped` | warning | a backup that waited on `/config` for `/data` was removed, because more than `backup.keep` waited and it was the oldest: `backup`, `keep` | |
@@ -342,7 +345,8 @@ Every name starts with the program's name (`<program>_`):
 | jobs waiting and running, the finished runs per command with their time, the jobs at most and the cores the web leaves them | `jobs`, `job_run*`, `jobs_most`, `jobs_ceiling`, `job_cores` | `state`, `command` |
 | the Stewards: requests taken, sent again, held for a free worker, given up after a minute, poison requests, too large ones, answers continued on a worker that runs, their waits and the places busy | `steward_*` | `door` (`web`, `mcp`) |
 | the Watcher: processes watched, ends without a clean exit, crashes, freezes and recoveries, stuck requests, workers that answered no more or ran 25 hours | `watcher_*` | |
-| the Regulator: cores, CPU quota and throttling, CPU pressure, web workers now, least, most, wanted, draining and capped, threads | `cores`, `cpu_*`, `web_workers*`, `web_threads*`, `regulator_*` | |
+| the Regulator: cores, CPU quota and throttling, CPU pressure, web workers now, least, most, wanted, draining and capped, threads | `cores`, `cpu_*`, `web_workers*`, `web_threads*`, `regulator_*` | | <!-- aquarium:part many-workers -->
+| the Regulator in Cove: cores, CPU quota and throttling, CPU pressure, the web worker now, wanted, draining and capped, threads | `cores`, `cpu_*`, `web_workers*`, `web_threads*`, `regulator_*` | | <!-- aquarium:variant cove -->
 | memory: in use, the limit, the aim, what is kept free for the Stewards, the pressure, the stage of the emergency mode; per kind of cache what it holds, its budget, its hits and misses | `memory_*` | `cache`, and `halo` (`1`, `2`) for Aquarium Halo |
 | the shared memory `/dev/shm` | `shm_*` | |
 | the tmpfs of the rack cache and its entries | `cache_tmpfs_bytes`, `cache_rack_*` | | <!-- aquarium:part rack-cache -->
@@ -463,7 +467,7 @@ ceilings and reserve nothing:
 | `/run/aquarium` (tmpfs) | `size=33%`, a third of the host's memory, at least 64 MiB | the sockets, the marks of running requests, the state files of `serve` and the Watcher |
 | `/run/aquarium/cache` | at most half of `/run/aquarium` | the cache the processes share | <!-- aquarium:part rack-cache -->
 | `/dev/shm` (`shm_size`) in Reef | `1g` | the files the processes of a database share; every process checks at its start that those of three databases fit whole | <!-- aquarium:variant reef -->
-| `/dev/shm` (`shm_size`) in Cove | `1g` | the lock files of the databases and the documents, empty files that need almost nothing | <!-- aquarium:variant cove -->
+| `/dev/shm` in Cove | Docker's own 64 MiB | the lock files of the databases and the documents, empty files that need almost nothing | <!-- aquarium:variant cove -->
 | `/tmp` (tmpfs) | `128m` | the temporary files of the tools, and in `aquarium-work/` the temporary databases of large intermediate data and the local copies of remote files for a tool, which leave three quarters of it free (DAT-08, SEC-02) |
 
 ## Emergency modes
@@ -494,6 +498,13 @@ of running twice. The Watcher ends a process that froze within about ten seconds
 that found no worker that answered within a minute gets 503 with `Retry-After`; one that ended a worker twice is a
 poison request and gets 500 with its request ID (`steward_poison_request`), and is not sent again.
 
+<!-- aquarium:begin variant cove -->
+**A disk that fails, in Cove.** When the disk cannot keep a change, nobody gets an answer that says otherwise: the
+change fails, and every further one is refused at once with `database_disk_failed`, in every process. Reading goes on,
+and `health` is unhealthy. The worker process tries every 30 seconds to write everything the program sees to the disk
+anew and checks the database; once both went well, changes are taken again, without a restart.
+
+<!-- aquarium:end variant cove -->
 **A failed update.** Every request gets 503 with a page that names both versions and the backup
 ([installation.md](installation.md#updates)).
 

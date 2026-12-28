@@ -1,9 +1,14 @@
 """Threads of the program, which may use the database (DAT-11).
 
 Every thread of `src/` is a `ProgramThread`, or its line says `# no database` (a structural test
+# aquarium:begin part many-writers
 checks it). Django keeps one connection per thread and keeps it open (DAT-14), and a thread of
 a web worker a second one for the requests that change data (platform/change_connections.py); a
 thread that ends without closing them leaves them open for the rest of the process.
+# aquarium:end part many-writers
+# aquarium:without many-writers checks it). Django keeps one connection per thread and keeps it open
+# aquarium:without many-writers (DAT-14); a thread that ends without closing it leaves it open for
+# aquarium:without many-writers the rest of the process.
 `ProgramThread` closes its connections when it ends, and a loop calls `unit()` before each round
 of work, so that a connection to a file a restore replaced is opened anew. The threads of the
 item pool (platform/parallel.py) run each item as such a unit and call `ending()` when they end.

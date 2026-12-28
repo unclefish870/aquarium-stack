@@ -155,6 +155,7 @@ def render_settings() -> str:
 def render_data() -> str:
     """Returns docs/data.md with the tables of the data map (DAT-01, DAT-17)."""
     places = data_map.load(ROOT)
+    places = data_map.every(ROOT)  # aquarium:variant layout
     content = DATA.read_text(encoding="utf-8")
     source = data_map.PATH.as_posix()
     intro = f"Generated from `{source}` (`scripts/generate_docs.py`); do not edit.\n\n"

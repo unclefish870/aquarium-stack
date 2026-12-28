@@ -25,6 +25,7 @@ from app.modules.transfer.domain.exports import (
     defused,
     dialect,
 )
+from app.platform import once
 from app.platform.config_files import ConfigFiles
 
 MOMENT = datetime(2026, 11, 10, 17, 30, 5, tzinfo=UTC)
@@ -223,6 +224,20 @@ def test_the_terminal_takes_its_file_once(tmp_path: Path) -> None:
     assert target.getvalue().startswith(b"\xef\xbb\xbfid,")
     with pytest.raises(NotFoundError):
         export.hand_over(report, io.BytesIO())
+
+
+def test_a_request_that_lost_its_commit_finds_the_file_again(tmp_path: Path) -> None:
+    """The settings of an import roll back with the commit, so its file must still be there."""
+    report = _export(tmp_path, [RowList(_rows("a"))])(requester=TERMINAL)
+    exports = ConfigExports(ConfigFiles(tmp_path))
+    for committed in (False, True):
+        with once.scope() as current:
+            with exports.take(None, str(report.file)) as file:
+                assert file.read()
+            if committed:
+                once.follow(current)
+    with pytest.raises(NotFoundError), exports.take(None, str(report.file)):
+        pass
 
 
 def test_a_file_nobody_fetched_goes_after_five_minutes(tmp_path: Path) -> None:

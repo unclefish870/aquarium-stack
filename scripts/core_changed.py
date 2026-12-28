@@ -56,7 +56,9 @@ NOT_COUNTED = (
     "docs/openapi.json",
     "frontend/src/api/generated.ts",
     "THIRD_PARTY_NOTICES.md",
-    "reference/seed/reference.json",
+    "reference/seed/reference.tinydb",  # aquarium:variant reef
+    "reference/seed/reference.json",  # aquarium:variant layout
+    # aquarium:without scribe "reference/seed/reference.json",
 )
 # The tests of Aquarium Core that a change of these paths runs even while Core is unchanged: the
 # pages of the project pass the checks of every page (CSP, axe, labels; UI-03, UI-07).

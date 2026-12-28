@@ -73,7 +73,8 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
    exception: it is declined. (PRI-04, PRI-05, STK-05)
 4. The package: for every purpose exactly one tool from `aquarium-stack`, used by its rule of use; never a second tool for
    the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages before custom
-   code: a finished package is made to fit even at effort; custom code only under a proven limit. (STK-01–STK-08)
+   code: a finished, maintained package from an official source is made to fit even at effort, and changed inside only
+   when the user asks for it; custom code only under a proven limit. (STK-01–STK-08)
 5. Ask by the kind of question: recommend on expert questions, present preferences as equal options, help find out
    facts; never ask twice. At most three questions per round, an answer in the user's own words always possible.
    (PRI-09, PLN-07)
@@ -618,10 +619,10 @@ unused code still has to be tested, understood and updated.
 ## PRI-12 Dependency quality
 
 **Rule.** Packages come before custom code (STK-08); the standard library, Django and Vue come first among them and
-count as prescribed means. Every dependency must fit the license
-matrix (LIC-02), be actively maintained and have few transitive dependencies. Every dependency appears in the plan
-with purpose, license class and reason; a new one during the build is asked as W3 (license) or W5 (changes the plan
-or the image significantly), otherwise in expert mode only (AUT-01, AUT-02).
+count as prescribed means. Every dependency must fit the license matrix (LIC-02) and be actively maintained. Few
+transitive dependencies are best, but many are no reason against a package that fits (STK-08). Every dependency appears
+in the plan with purpose, license class and reason; a new one during the build is asked as W3 (license) or W5 (changes
+the plan or the image significantly), otherwise in expert mode only (AUT-01, AUT-02).
 
 Choose the kind of dependency by these criteria:
 
@@ -800,9 +801,10 @@ fits without bending the architecture:
    application or adapter, ARC-02).
 3. **The package does it.** The standard library, Django, Vue, Pinia Colada, the database or another package tool
    (STK-01) already offers it: use it as its rule of use says.
-4. **A finished package does it.** For a general task (a format, a protocol, an algorithm, a widget) search widely
-   and take a finished package, made to fit with a wrapper, glue and translation, also at considerable effort
-   (STK-08). A detour that keeps a package beats a shortcut with custom code.
+4. **A finished package does it.** For a general task (a format, a protocol, an algorithm, a widget) search widely and
+   take a finished, maintained package from an official source, made to fit with a wrapper, glue and translation, also
+   at considerable effort, never changed inside on your own (STK-08). A detour that keeps a package beats a shortcut
+   with custom code.
 5. **A small new piece.** The program's own business rule, or custom code under a proven limit of STK-08: write it where
    its invariant belongs, as a use case with its catalog command (ARC-13).
 6. **The structure hides the owner.** Refactor first, as a step of its own that changes no behavior (QUA-15), then
@@ -4728,7 +4730,7 @@ Every part in detail: [guide-step.md](references/guide-step.md).
 | Kind | Autonomous | Guided | Expert |
 | --- | --- | --- | --- |
 | fixed by the rules | agent | agent | agent |
-| technical and open: package, patch or custom code, module cut, interface | agent, recorded | agent, recorded | user, bundled, with a recommendation |
+| technical and open: package, code around it or custom code, module cut, interface | agent, recorded | agent, recorded | user, bundled, with a recommendation |
 | content, structure, facts, preferences | provisional, asked at the end (AUT-10) | user | user |
 | important, W1–W7 (AUT-02) | never crossed: block list, collected (AUT-08, AUT-10) | user | user |
 
@@ -4926,8 +4928,8 @@ whatever the mode (PLN-01).
 | Mode | The agent decides itself (by the skills, recorded) | The agent asks |
 | --- | --- | --- |
 | Autonomous | everything within the approved plan, with the deviation authority under fixed criteria (AUT-05) | nothing during the build; what cannot wait for an answer gets a provisional choice and is asked in the closing milestone (AUT-10) |
-| Guided (half autonomous) | everything technical: which package, a fix, a change inside a package, custom code, the structure of the code, by the rules and with an ADR (STK-08) | facts and preferences (PRI-09); questions of content and structure where several ways lead to the goal ("this way or that?", "from this source or that one?", which flow, what comes when); the important decisions W1–W7 as AUT-02 defines them; and whenever it is in real doubt. It reports more often: a short report after every step, without stopping. |
-| Expert | only what the rules fix unambiguously | in addition to guided: the technical questions, such as a package or custom code, a change inside a package, the choice of a library, the cut of the modules and the shape of an interface; coarser than a code review, bundled in rounds of at most three (PLN-07), each with a clear recommendation based on the skills |
+| Guided (half autonomous) | everything technical: which package, the code around it, custom code, the structure of the code, by the rules and with an ADR (STK-08) | facts and preferences (PRI-09); questions of content and structure where several ways lead to the goal ("this way or that?", "from this source or that one?", which flow, what comes when); the important decisions W1–W7 as AUT-02 defines them; and whenever it is in real doubt. It reports more often: a short report after every step, without stopping. |
+| Expert | only what the rules fix unambiguously | in addition to guided: the technical questions, such as a package or custom code, the choice of a library, the cut of the modules and the shape of an interface; coarser than a code review, bundled in rounds of at most three (PLN-07), each with a clear recommendation based on the skills |
 
 **Explaining the choice.** `autonomy_level` is a preference (PRI-09): the agent presents the three modes as equals and
 marks none. For each it says, in the user's working language and without jargon, what the mode means for the user:
@@ -4970,9 +4972,10 @@ chooses without knowing how often the build will stop and how long it takes.
 | W6 | choice between fundamentally different solutions of content or structure | a different source of data, a different storage concept, a different process model, a different order of the flow; never the choice of a package, a fix or custom code, which is technical (STK-08) |
 | W7 | contradictory requirements | two acceptance criteria that cannot both be met |
 
-Technical choices (a package, a fix, a change inside a package, custom code, the structure of the code) are no important
-decision by themselves; the agent decides them by the rules and records them, and asks them only in expert mode
-(AUT-01). A license question stays W3 in every mode.
+Technical choices (a package, the code around it, custom code, the structure of the code) are no important decision by
+themselves; the agent decides them by the rules and records them, and asks them only in expert mode (AUT-01). A license
+question stays W3 in every mode. No mode lets the agent change a package inside, or take one that is unmaintained or
+from an unofficial source: that comes only from the user (STK-08).
 
 **Why.** A short, fixed list lets every agent recognize the same decisions as important, so that "guided" means the
 same thing in every project.
@@ -6143,7 +6146,7 @@ Every decision the step needs is one of three kinds, and the mode says who takes
 | Kind | Examples | Autonomous | Guided | Expert |
 | --- | --- | --- | --- | --- |
 | technical, the rules fix it | the canonical pattern, the package's tool for the purpose, a test level | agent | agent | agent |
-| technical, open | which package for a general task, a fix inside a package or custom code, the cut of a module, the shape of an interface | agent | agent | user, bundled, with a recommendation |
+| technical, open | which package for a general task, code around a package or custom code, the cut of a module, the shape of an interface | agent | agent | user, bundled, with a recommendation |
 | content, structure, facts, preferences | another source of data, the order of a flow, a wording the user will read, a look | provisional choice, asked at the end (AUT-10) | user | user |
 | important (W1–W7) | deleting data, a license, publishing, a much larger plan | the block list and the collected questions (AUT-08, AUT-10) | user | user |
 

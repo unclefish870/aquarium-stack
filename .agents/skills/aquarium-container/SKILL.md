@@ -225,7 +225,7 @@ CTR-15, CTR-16, LOG (in `aquarium-operations`); DAT-05, DAT-11, DAT-18 (in `aqua
 | `npm install` in the Dockerfile | `npm ci` from `package-lock.json` in `fetch`, without install scripts |
 | `ADD https://…`, `curl` in a later stage, a model loaded at start | `scripts/update_toolchain add`, loaded and checked in `fetch` |
 | a `.dockerignore` that lists what to leave out | an allow list: `*`, then only the paths the Dockerfile takes |
-| `ARG TOKEN`, `ENV API_KEY`, `--mount=type=secret` for a private index | the build needs no credentials: PyPI and npm only; a package without a public source is self-provided (REL-03) |
+| `ARG TOKEN`, `ENV API_KEY`, `--mount=type=secret` for a private index | the build needs no credentials: PyPI and npm only; a package without a public source is taken only on the user's own instruction (STK-08) |
 | `RUN useradd app` and `USER app` | `USER 10001:0`; any user ID the platform sets works |
 | an entry point with `chown` and `gosu` | owners are set on the host; the program stops with a message that names `--user` |
 | `image: myprog:latest`, `restart: always` | a fixed version (`X.Y.Z` or `X`), `unless-stopped` |

@@ -146,7 +146,7 @@ line-length = 100
 target-version = "py315"
 src = [
     "src", "scripts", "tests", "tests/support",
-    "variants/reef/src", "variants/cove/src",  # aquarium:variant layout
+    "variants/reef/src", "variants/cove/src", "variants/cove/tests/support",  # aquarium:variant layout
 ]
 extend-exclude = ["playground", "toolchain"]
 # Run with the host's python3 (FIN-08, agent hooks): formatted and checked for the oldest one a host may bring. The
@@ -215,16 +215,18 @@ warn_unreachable = true
 module = ["diskcache", "diskcache.*"]
 ignore_missing_imports = true
 # aquarium:end part rack-cache
+# aquarium:begin variant cove
 
 # sortedcontainers brings no types (DAT-07): platform/document_index.py takes it as Any.
 [[tool.mypy.overrides]]
 module = ["sortedcontainers", "sortedcontainers.*"]
 ignore_missing_imports = true
+# aquarium:end variant cove
 
 # aquarium:begin variant reef
-# Nor does tinydb-smartcache: platform/documents.py takes it as Any.
+# sortedcontainers and tinydb-smartcache bring no types (DAT-07): platform/documents.py takes them as Any.
 [[tool.mypy.overrides]]
-module = ["tinydb_smartcache", "tinydb_smartcache.*"]
+module = ["sortedcontainers", "sortedcontainers.*", "tinydb_smartcache", "tinydb_smartcache.*"]
 ignore_missing_imports = true
 # aquarium:end variant reef
 
@@ -313,6 +315,7 @@ ignore_names = [
     "supports_async_task", "supports_defer", "supports_get_result", "supports_priority",
     # Django's database backend: the suffix of each key column's type, and the factory of its cursors
     "data_types_suffix", "create_cursor",
+    "run_on_commit",  # aquarium:variant cove
     # Django calls these by name: the sessions' asynchronous calls, the key it reads after an ended one, and `decr`
     "decr", "aload", "asave", "adelete", "_session_key",
     # aquarium:begin part rack-cache
@@ -403,7 +406,9 @@ extend-exclude = [
     "config/frontend/i18n/de.json",  # aquarium:language de
     "docs/reference/",
     "frontend/package-lock.json",
-    "reference/seed/reference.json",
+    "reference/seed/reference.tinydb",  # aquarium:variant reef
+    "reference/seed/reference.json",  # aquarium:variant layout
+    # aquarium:without scribe "reference/seed/reference.json",
     "src/app/entrypoints/web/static/vendor/",
     "uv.lock",
 ]

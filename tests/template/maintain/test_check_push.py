@@ -94,7 +94,7 @@ class Clone:
         self.git("commit", "-q", "-m", subject, "-m", body)
         return self.git("rev-parse", "HEAD")
 
-    def green(self, name: str = "green") -> None:
+    def green(self, name: str = "push-green") -> None:
         """The state of now is recorded as green."""
         folder = self.path / ".git" / "aquarium"
         folder.mkdir(exist_ok=True)
@@ -147,7 +147,9 @@ def clone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Clone:
 
 def test_only_the_state_that_was_green_here_goes_out(clone: Clone) -> None:
     assert "check_push.py ready" in clone.push()
-    clone.green("push-green")
+    clone.green("green")
+    assert "check_push.py ready` checks just that" in clone.push()
+    clone.green()
     assert clone.push() == ""
     clone.commit("feat: one more", "After the gates.")
     assert "was not green here" in clone.push()

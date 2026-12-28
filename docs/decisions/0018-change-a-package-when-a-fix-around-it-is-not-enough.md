@@ -1,6 +1,7 @@
 # ADR 0018: Change a package when a fix around it is not enough
 
-Status: accepted · Decided by: owner · Related: STK-08, REL-03, LIC-02, ADR 0011
+Status: accepted, for programs superseded by [ADR 0021](0021-a-program-takes-packages-as-they-come.md) · Decided by:
+owner · Related: STK-08, REL-03, LIC-02, ADR 0011
 
 ## Context
 

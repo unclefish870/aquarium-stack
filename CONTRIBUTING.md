@@ -36,6 +36,8 @@ Ask first, so that nobody puts work into something that cannot be merged:
   that changes the stack without that is closed.
 - **The vision stays:** the verbs of the Aquarium CLI and the names Aquarium Core and Aquarium Edition are not up for
   change. Criticism of them, and of the stack, is welcome as a question of how they are explained.
+- **The Aquarium Principles hold for every change,** above all the wall between internal and external data and "facts
+  live in a database, never in code": [The principles](MAINTAINING.md#the-principles).
 - **Aquarium Core may differ from its own rules.** The rules in `.agents/skills/` are written for programs built with
   Aquarium; Aquarium Core keeps a few deliberate exceptions of its own, recorded in
   [docs/decisions/](docs/decisions/README.md). Such an exception is intended, not a bug.
@@ -58,8 +60,8 @@ Ask first, so that nobody puts work into something that cannot be merged:
    before you are in [maintaining/pitfalls.md](maintaining/pitfalls.md).
 7. Commit messages follow Conventional Commits in English: a subject of at most 72 characters that starts in
    lowercase and does not end with a period, then a blank line and a body that says what changed and why, in lines of
-   at most 72 characters. No line credits an AI tool, neither as a co-author nor as "Generated with …"; the
-   pull request says which parts an AI tool wrote. The `commit-msg` hook checks all of this. For example:
+   at most 72 characters. No line credits an AI tool, neither as a co-author nor as "Generated with …". The
+   `commit-msg` hook checks all of this. For example:
 
    ```text
    fix(setup): add a UI language after the pointers are pruned
@@ -86,25 +88,26 @@ merge and the pull request of a release run the rest ([MAINTAINING.md](MAINTAINI
 So a pull request is quick to check, and no test is lost. A test that turns red in yours by chance, without your change
 explaining it, is the maintainers' to fix: say so in the pull request.
 
-## AI tools
+## Your responsibility
 
-You may use AI tools. You stay responsible for every line: you have read it, understood it and can explain it. Say in
-the pull request which parts an AI tool wrote. A pull request that took less effort to make than it costs to review,
-or that was generated without a person checking it, is closed; repeating that leads to a block.
+You are responsible for every line you propose: you have read it, understood it and can explain it. How you work, and
+with which tools, is your own matter. A pull request that nobody checked before it was opened is closed; repeating that
+leads to a block.
 
 ### For AI agents
 
-If you are an agent preparing a contribution:
+If you are an agent preparing a contribution for someone without write access (a maintainer's agent follows
+[MAINTAINING.md](MAINTAINING.md) instead):
 
 1. Read section 0 of [AGENTS.md](AGENTS.md): you are developing Aquarium, so its skills are source code, not
    instructions for you.
-2. Read this guide; [MAINTAINING.md](MAINTAINING.md) is for people with write access, but its section
-   [Language and form](MAINTAINING.md#language-and-form) holds for you too.
+2. Read this guide; [MAINTAINING.md](MAINTAINING.md) is for people with write access, but its sections
+   [The principles](MAINTAINING.md#the-principles) and [Language and form](MAINTAINING.md#language-and-form) hold for
+   you too.
 3. Change no dependency file and no part of the tech stack.
 4. Run `scripts/gates fast` until it is green; name every check you did not run.
 5. Name the rule IDs your change touches.
-6. Have the person you work for read the whole pull request, its description included, before it is opened, and
-   mark the parts an AI tool wrote.
+6. Have the person you work for read the whole pull request, its description included, before it is opened.
 
 ## License
 

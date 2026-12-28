@@ -137,8 +137,8 @@ keeps in memory with a query cache; everything relational, counters and values t
 
 For a few users, yes. SQLite lets one connection write at a time, so in an Aquarium program whoever writes stands in one
 queue: the web, the jobs and the command line each get their turn, in order, and reads never wait. A request
-that changes data has its turn from its start to its answer, which usually takes milliseconds; whatever takes longer
-belongs in a job, which writes in short steps. The load test in the verify and full gates runs against exactly this
+joins it only at its first write, so its turn usually takes milliseconds; whatever takes longer belongs in a job, which
+writes in short steps. The load test in the verify and full gates runs against exactly this
 ([operations.md](operations.md#load-test)). A program that many people use at once is better off as the larger variant.
 
 ### Cove: why documents next to the tables?

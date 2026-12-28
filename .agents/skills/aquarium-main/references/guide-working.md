@@ -36,9 +36,10 @@ fits without bending the architecture:
    application or adapter, ARC-02).
 3. **The package does it.** The standard library, Django, Vue, Pinia Colada, the database or another package tool
    (STK-01) already offers it: use it as its rule of use says.
-4. **A finished package does it.** For a general task (a format, a protocol, an algorithm, a widget) search widely
-   and take a finished package, made to fit with a wrapper, glue and translation, also at considerable effort
-   (STK-08). A detour that keeps a package beats a shortcut with custom code.
+4. **A finished package does it.** For a general task (a format, a protocol, an algorithm, a widget) search widely and
+   take a finished, maintained package from an official source, made to fit with a wrapper, glue and translation, also
+   at considerable effort, never changed inside on your own (STK-08). A detour that keeps a package beats a shortcut
+   with custom code.
 5. **A small new piece.** The program's own business rule, or custom code under a proven limit of STK-08: write it where
    its invariant belongs, as a use case with its catalog command (ARC-13).
 6. **The structure hides the owner.** Refactor first, as a step of its own that changes no behavior (QUA-15), then

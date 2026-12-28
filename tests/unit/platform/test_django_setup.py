@@ -24,7 +24,12 @@ from app.platform.memory_regulator import KINDS, SQLITE  # aquarium:variant reef
 from app.platform.meter import Meter, unmeasured
 from app.platform.orm import older, retried, retrying, translated
 from app.platform.routers import PROGRAM, DatabaseRouter, database_of
-from app.platform.sqlite_backend import base as sqlite_base  # aquarium:variant reef
+
+# aquarium:begin variant reef
+from app.platform.sqlite_backend import base as sqlite_base
+from app.platform.sqlite_backend.base import pragmas
+
+# aquarium:end variant reef
 
 
 def _set_up(database: Path, waits: Meter | None = None) -> None:
@@ -138,10 +143,14 @@ def test_an_error_of_the_program_database_names_its_file(tmp_path: Path) -> None
 def test_every_connection_has_the_programs_pragmas(tmp_path: Path) -> None:
     database = tmp_path / "config" / "core.sqlite"
     _set_up(database)
+    assert len(pragmas(writing=True)) == 3  # aquarium:variant reef
     assert _value("PRAGMA journal_mode") == "wal"
     assert _value("PRAGMA synchronous") == 2  # FULL
     assert _value("PRAGMA foreign_keys") == 1
-    assert _value("PRAGMA cache_size") == -2048
+    # aquarium:begin part many-writers
+    assert _value("PRAGMA cache_size") == -(KINDS[SQLITE].start // 1024)
+    # aquarium:end part many-writers
+    # aquarium:without many-writers assert _value("PRAGMA cache_size") == -2048
     assert _value("PRAGMA mmap_size") == 0  # the engine reads the pages through its own store
     assert _value("PRAGMA temp_store") == 2  # MEMORY
     assert _value("PRAGMA auto_vacuum") == 0  # the engine cannot do it
@@ -460,6 +469,42 @@ def test_a_restore_closes_the_idle_connection_of_another_thread_which_connects_a
     again.set()
     thread.join(10)
     assert seen == [1, 1]
+
+
+def test_a_restore_leaves_a_connection_open_until_what_follows_its_commit_ran(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """BAK-04: a connection in the middle of its commit is not idle, although its block ended."""
+    from django.db import connections, transaction  # noqa: PLC0415 - after setup
+
+    database = tmp_path / "core.sqlite"
+    _write(database, 1)
+    _set_up(database)
+    seen: list[object] = []
+    committing, released = threading.Event(), threading.Event()
+    wrapper_class: Any = type(connections["default"])
+    commit = wrapper_class._commit
+
+    def slow(wrapper: Any) -> None:
+        committing.set()
+        released.wait(10)
+        commit(wrapper)
+
+    def change() -> None:
+        with transaction.atomic():
+            _value("UPDATE probe SET value = 2")
+            transaction.on_commit(lambda: seen.append("after the commit"))
+        connections.close_all()
+
+    monkeypatch.setattr(wrapper_class, "_commit", slow)
+    thread = threading.Thread(target=change)
+    thread.start()
+    assert committing.wait(10)
+    django_setup.close_connections()
+    released.set()
+    thread.join(10)
+    assert seen == ["after the commit"]
+    assert _value("SELECT value FROM probe") == 2
 
 
 def test_a_thread_that_connects_during_the_switch_works_with_the_new_file(tmp_path: Path) -> None:

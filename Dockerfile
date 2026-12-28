@@ -165,12 +165,10 @@ only_libc() {  # $1 = an extension: stops the build when it needs any library bu
 dpkg --install --skip-same-version /fetch/debs/native/*.deb >/dev/null
 arch=$(uname -m)
 install -d /out/sbom
-# What the variant brings sets `headers` and `created` for scratchvfs below.
-# aquarium:begin variant cove
-# Debian's SQLite headers, the only thing scratchvfs needs beside the C library; the time of the SBOM is theirs.
-headers=/usr/include
-created=$(date -u -r "$headers/sqlite3ext.h" +%Y-%m-%dT%H:%M:%SZ)
-# aquarium:end variant cove
+# What the variant builds sets `headers` and `created` for scratchvfs below.
+# aquarium:without scribe # Debian's SQLite headers, all scratchvfs needs beside the C library; the SBOM has their time.
+# aquarium:without scribe headers=/usr/include
+# aquarium:without scribe created=$(date -u -r "$headers/sqlite3ext.h" +%Y-%m-%dT%H:%M:%SZ)
 # aquarium:begin variant reef
 version=$(value sqlite_multiwriter version)
 license=$(value sqlite_multiwriter license)

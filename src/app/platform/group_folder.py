@@ -12,8 +12,6 @@ import os
 import stat
 from pathlib import Path
 
-from app.kernel.errors import ConfigError
-
 MODE = 0o770
 
 
@@ -59,22 +57,3 @@ def make(folder: Path) -> None:
         pass
     else:
         folder.chmod(MODE)  # the umask took bits away
-
-
-def require(folder: Path) -> None:
-    """Makes the folder for the shared files of the databases, or refuses one of no use here.
-
-    Raises:
-        ConfigError: The folder cannot be made (`database_folder_unusable`), is no plain folder
-            with the rights 0770 (`database_folder_unsafe`), or belongs to another user and group
-            (`database_folder_foreign`).
-    """
-    match problem(folder):
-        case None:
-            return
-        case "unusable", details:
-            raise ConfigError("database_folder_unusable", folder=str(folder), **details)
-        case "foreign", details:
-            raise ConfigError("database_folder_foreign", folder=str(folder), **details)
-        case _, details:
-            raise ConfigError("database_folder_unsafe", folder=str(folder), **details)

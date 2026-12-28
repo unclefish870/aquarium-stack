@@ -92,7 +92,9 @@ _CODE_STEP = "scripts/update_standards code"
 # Files a command writes: a step that runs the command brings them.
 _WRITTEN_BY = {
     "THIRD_PARTY_NOTICES.md": "licenses generate",
-    "reference/seed/reference.json": "licenses generate",
+    "reference/seed/reference.tinydb": "licenses generate",  # aquarium:variant reef
+    "reference/seed/reference.json": "licenses generate",  # aquarium:variant layout
+    # aquarium:without scribe "reference/seed/reference.json": "licenses generate",
     "uv.lock": "uv lock",
     "docs/cli.md": "generate_docs.py",
     "docs/openapi.json": "generate_docs.py",

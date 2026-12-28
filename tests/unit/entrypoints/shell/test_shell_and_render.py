@@ -229,8 +229,10 @@ SERVING = ServerStatus(
     cores=3,
     quota="250000 100000",
     workers=2,
+    # aquarium:begin part many-workers
     workers_min=2,
     workers_by_cores=3,
+    # aquarium:end part many-workers
     threads_limit=32,
     threads=41,
     stage=2,
@@ -305,7 +307,10 @@ def test_status_lists_the_volumes() -> None:
         "\N{MIDDLE DOT} local folder: folders, atomic rename, copy in place, range reads, "
         "free space, file times",
         "\N{HEAVY CHECK MARK} web            ONLINE     "
+        # aquarium:without many-workers "up to 32 threads, 41 threads now",
+        # aquarium:begin part many-workers
         "2 workers (2 to 3 by the load), up to 32 threads each, 41 threads now",
+        # aquarium:end part many-workers
         "Warning: /data is on the same disk as /config; a failing disk takes the backups with it.",
         "Backup signing key: 3f2a 91bc (note it down: after the loss of /config a restore asks "
         "for it)",
@@ -422,7 +427,10 @@ def test_status_without_serve_shows_what_the_cores_allow() -> None:
         "Last 24 hours: nothing measured; serve measures once a minute while it runs",
         "Jobs ended in the last 24 hours: 0 finished, 0 failed, 0 stopped",
     ]
+    # aquarium:begin part many-workers
     assert "  web  OFFLINE  serve does not run (2 to 3 workers by the load)" in lines[4]
+    # aquarium:end part many-workers
+    # aquarium:without many-workers assert lines[4].endswith("  web  OFFLINE  serve does not run")
 
 
 def test_status_shows_no_placeholder_for_what_is_not_counted_or_measured_yet() -> None:
@@ -438,7 +446,10 @@ def test_status_shows_no_placeholder_for_what_is_not_counted_or_measured_yet() -
     )
     lines = render.render_status(report, T)
     assert not [line for line in lines if "?" in line]
+    # aquarium:begin part many-workers
     assert "2 workers (2 to 3 by the load), up to 32 threads each" in lines[4]
+    # aquarium:end part many-workers
+    # aquarium:without many-workers assert lines[4].endswith("ONLINE  up to 32 threads")
     assert "Rack cache: 8.0 MB in use" in lines  # aquarium:part rack-cache
     assert "Last 24 hours: 812 minutes measured, at most 3 jobs at once, 12400 requests" in lines
     # aquarium:begin part rack-cache

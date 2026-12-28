@@ -3,10 +3,9 @@
 The calls are counted per account, command and minute in the cache every process that answers
 requests shares (platform/counting.py): every Granian worker sees the same count at once, and no
 call waits for a write to the core database. A thread writes the counts each process
-changed into the table `api_call` every few seconds and when the process ends (DAT-14). A count
-the cache does not hold starts from the saved one, so that a new container and a new web worker go
-on counting; the start of the container loads those of the current minute at once. A command opts
-in with `calls_per_minute` in the catalog.
+changed into the table `api_call` every few seconds and when the process ends (DAT-14), and the
+start of the container loads those of the current minute back, so that a restart keeps them. A
+command opts in with `calls_per_minute` in the catalog.
 
 The count is not part of the request's transaction: a request the steward sends again after a
 commit that lost, or runs twice, has the same request ID (platform/once.py), and counts once.
@@ -18,11 +17,12 @@ import logging
 import threading
 from collections.abc import Callable
 from datetime import datetime
+from typing import Any
 
 from app.kernel.background import Periodic
 from app.kernel.events import Event
 from app.platform import once
-from app.platform.counting import COUNT, cache, counted
+from app.platform.counting import COUNT, counted
 from app.platform.database import DatabaseError
 from app.platform.orm import retrying, translated
 
@@ -73,10 +73,10 @@ class CallLimit:
         seconds = int(self._now().timestamp())
         this = (account, command, seconds // _MINUTE)
         request = once.request()
-        if request is not None and not cache().add(
+        if request is not None and not _cache().add(
             f"{COUNT}call:{request}:{command}:{account}", 1, _KEEP_SECONDS
         ):  # another try of a request that was counted: judged by the count as it is
-            calls = cache().get(_name(this))
+            calls = _cache().get(_name(this))
             calls = _saved(this) if calls is None else int(calls)
         else:  # new, or the cache made room: it starts from the saved count
             calls = counted(_name(this), _KEEP_SECONDS, lambda: _saved(this))
@@ -114,8 +114,8 @@ class CallLimit:
 
         with self._lock:
             changed, self._changed = self._changed, set()
-        counts = cache()
-        rows = [(*c, calls) for c in sorted(changed) if (calls := counts.get(_name(c))) is not None]
+        cache = _cache()
+        rows = [(*c, calls) for c in sorted(changed) if (calls := cache.get(_name(c))) is not None]
         if not rows:  # nothing to write: no transaction
             return
         minute = int(self._now().timestamp()) // _MINUTE
@@ -156,15 +156,22 @@ class CallLimit:
                     "account", "command", "minute", "calls"
                 )
             )
-        counts = cache()
+        cache = _cache()
         for account, command, at, calls in rows:
-            counts.set(_name((account, command, at)), int(calls), _KEEP_SECONDS)
+            cache.set(_name((account, command, at)), int(calls), _KEEP_SECONDS)
         return len(rows)
 
 
 def _name(one: Counted) -> str:
     account, command, minute = one
     return f"{COUNT}calls:{minute}:{command}:{account}"
+
+
+def _cache() -> Any:  # Any (QUA-02): Django's cache, known once it is set up
+    from django.core.cache import caches  # noqa: PLC0415 - Django is set up
+
+    return caches["default"]  # aquarium:part rack-cache
+    # aquarium:without rack-cache return caches["counts"]
 
 
 def _saved(one: Counted) -> int:

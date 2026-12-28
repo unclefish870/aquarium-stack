@@ -4,15 +4,20 @@
     "cove": "25764610809b8cb3cb64725605a40d0e274ae9e0cc009de16dbcb3c4488e34df",
     "why": "changed in every variant"
   },
+  ".agents/skills/aquarium-container/references/guide-image.md": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "d2c6e70d76891641e94126b17fbb1c7b45cc3800cee9d9cc79d02e35fed5c49f",
+    "why": "Cove beside Reef: the state before its first release"
+  },
   ".agents/skills/aquarium-data/references/rules-data-formats.md": {
     "reef": "37599bb16192f66b1a08608fb6bad945e7bcc9227dc1b54e8da096a887b5b505",
     "cove": "9a470a8e0bf090a3aa9e97538f5f0d4c575f3e2d210b7f11f22c520176add932",
     "why": "changed in every variant"
   },
   ".agents/skills/aquarium-data/references/rules-persistence.md": {
+    "cove": "6c8964512ca031478af36e2c801177c8bda7277f8a89f383404834396a484607",
     "reef": "e2350ba8371e76a969da407bf4f96a45270d5ea9a811b443eeab1e061245218e",
-    "cove": "4d9746910db22ab89152246317355a82abd9eb69d6e3f25a79ace4121c98022e",
-    "why": "the write queue, which only Cove has"
+    "why": "Cove beside Reef: the state before its first release"
   },
   ".agents/skills/aquarium-main/SKILL.md": {
     "cove": "2aae86efe52887470c3a22d59a54ea97be7944ae3c59672b84ee05cbe6fda4c2",
@@ -44,119 +49,809 @@
     "cove": "c9cb2c65dab6dee394656acfe7b89082af9b5ec43dd7191d81b2c748ff715a16",
     "why": "changed in every variant"
   },
+  ".agents/skills/aquarium-testing/references/rules-testing.md": {
+    "cove": "ece819a6cd26cf7d033d9123a87be682c8dcd9a8fbe01546c89c18418a54b209",
+    "reef": "1211c1ddf4f0ed1073526184e7f9f5294b16571f1ded08b35e9f69afe25c281a",
+    "why": "Cove beside Reef: the state before its first release"
+  },
   ".editorconfig": {
     "reef": "b2bc19d3201ced7021dd7b9359be0ab96c8ec8de39db86ca1cd42122e51fcb1c",
     "cove": "591f561657713a2ad9b39ae6516787b562c886e2d49ae6737306706457b26dd2",
     "why": "changed in every variant"
   },
+  ".env.example": {
+    "cove": "b00526f07d53c4a9bf748f0f97d285698e4d34af6eee27b819e801363934c7fe",
+    "reef": "7aaeed9f41d7011e4147c5109dd28aee044bdc916a4a48102b5a2b5832fa75ed",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  ".gitignore": {
+    "cove": "a072b658fe28657f1f7e3468dcc69c827f6aae4956cac65791add15e50a103f8",
+    "reef": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "why": "Cove beside Reef: the state before its first release"
+  },
   "Dockerfile": {
+    "cove": "b9dbb2e6387f914b2b3639d09983104814e82b1b93c03370457b8f33a118756b",
     "reef": "0a91d4a7eb5b1da143fb1cf0cf45558346a74696f782d9c4d63d5b89f38247a8",
-    "cove": "22b8cce9a96ec8f9bca01bcd84597f4e3a22dec908b1f2a32becd80778a16e02",
-    "why": "changed in every variant"
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "compose.yaml": {
+    "cove": "46e8ea505aa544d0726364b648b0eca3f50cfa188677e3130b26e17a15472f37",
+    "reef": "9d201e979cc1061f3854a6644171171a89086dd295198bb21562a29db525620c",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "config/build/data_map.toml": {
-    "reef": "a0a501fa5556a0d349312531a921f9a8c7e28cfb6a445dfc3212041c3383918f",
-    "cove": "f5de5575ed04c15793e132749b8d714cfb8794da372a78f67786816a89095cc4",
-    "why": "changed in every variant"
+    "cove": "bab3e7088fe711be834b1bc08315d4f78782c39406db6b5e9d621c244c0959ce",
+    "reef": "e242f2a86b48e9612a6433c083a346ea20d1949b058099df54854bffa97d7327",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "config/build/environment.toml": {
+    "cove": "6edcd564d3161950e4dff312774bc5ee980e675486a81d40f50ded6468033ae5",
+    "reef": "e107a6fae5db83d2f1a9e33959493318a41349ebc2f58a6a04af4bd8fad5da8b",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "config/build/facts_in_code.toml": {
-    "reef": "f01267034b139e36e8b1e916f69e6a0b0f4e39e31ce1f22f84217c47fa0bf5f4",
-    "cove": "055a0e1ba51b97d59122e789ae0c96ed10bf07ee035034067d41fe7b2c2de059",
-    "why": "changed in every variant"
+    "cove": "e74bfea468940b29823f68d635e861e95346064dbd2bec7194ee8e01e3007dac",
+    "reef": "5c98c7ec0631536568cfa03b5cd7302e1bc87381ec6486ad8b25778131bafe6c",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "config/build/licenses.toml": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "6dc3f12dc2a5ad13c03e9fd6a95b641574ae510105cc7efe6e0b1bf3e05a98fe",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "config/build/targets.toml": {
-    "reef": "a1b62b38163bf1200996acc22832fceece553bcfb66d18ae9630379373ee9110",
-    "cove": "4c5d514b1a60d220875bfa803ffb1d98c74a81b49fed0575ca7681adf71d2a5c",
-    "why": "changed in every variant"
+    "cove": "7b67ab370b81acbf1c50b841ed1a81769b1e7a523f27c10661a2109c3e194c76",
+    "reef": "a9de7dff654471647c66b4e1f7292c7c43c6a0ddf842734348c3bbe31057c0e7",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "config/settings/settings.xml": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "2b9f6fc8020208f910155e1e6bf706006b4587dd5ea0f2d4e5d4e69c7232c85a",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "database access": {
-    "cove": "0b97b44dfc44b3144a8a4b7488b7092cfaebc35a1d99d1d78e41931bf73ba5c3",
-    "reef": "22e04fb57a723b34e6212ed2f6dea6160ddefbfdbcdc7043e31b937acce9f355",
-    "why": "tests of the write queue, which only Cove has"
+    "cove": "1385ce491a7f5a5414ea4655639150c2506a3b3c92d8049b6c6b1ffd916cf057",
+    "reef": "fc185e13b06fb00ba4aa87195780ac7cbbaec82b01737982348110f63c7b6a81",
+    "why": "Cove beside Reef: the state before its first release",
+    "apart": [
+      "src/app/platform/database.py Database._open",
+      "src/app/platform/database.py Database._transaction",
+      "src/app/platform/database.py Database.connect",
+      "src/app/platform/database.py Database.optimize",
+      "src/app/platform/database.py reading",
+      "src/app/platform/database_engine.py _lock_all",
+      "src/app/platform/database_engine.py check",
+      "src/app/platform/database_engine.py exclusive",
+      "src/app/platform/database_engine.py load",
+      "src/app/platform/database_engine.py opening",
+      "src/app/platform/database_engine.py sidecar",
+      "src/app/platform/once_run.py _run",
+      "src/app/platform/once_run.py run_once",
+      "src/app/platform/sqlite_backend/base.py Cursor.execute",
+      "src/app/platform/sqlite_backend/base.py DatabaseWrapper._commit",
+      "src/app/platform/sqlite_backend/base.py DatabaseWrapper._prepared",
+      "src/app/platform/sqlite_backend/base.py DatabaseWrapper._rollback",
+      "src/app/platform/sqlite_backend/base.py DatabaseWrapper._start_transaction_under_autocommit",
+      "src/app/platform/sqlite_backend/base.py DatabaseWrapper.ensure_connection",
+      "src/app/platform/sqlite_backend/base.py DatabaseWrapper.get_new_connection",
+      "src/app/platform/sqlite_backend/base.py _keeping",
+      "tests/unit/platform/test_database.py test_a_conflict_is_told_through_djangos_errors_and_its_own",
+      "tests/unit/platform/test_database.py test_every_user_id_of_group_0_may_write_the_database",
+      "tests/unit/platform/test_database_engine.py _said_by_six",
+      "tests/unit/platform/test_database_engine.py test_a_lock_that_fails_lets_the_others_go",
+      "tests/unit/platform/test_database_engine.py test_a_new_database_is_made_by_one_process_at_a_time",
+      "tests/unit/platform/test_database_engine.py test_a_process_that_opens_during_the_switch_works_with_the_file_now_in_place",
+      "tests/unit/platform/test_database_engine.py test_several_processes_open_a_restored_database_at_once",
+      "tests/unit/platform/test_database_engine.py test_the_first_process_opens_a_restored_database_alone",
+      "tests/unit/platform/test_database_engine.py test_the_switch_holds_no_database_while_it_waits_for_another",
+      "tests/unit/platform/test_database_engine.py test_the_switch_waits_for_a_process_that_opens_the_database",
+      "tests/unit/platform/test_database_engine.py test_the_switch_waits_for_every_connection_also_of_another_thread"
+    ]
   },
   "docs/architecture.md": {
-    "reef": "e6ed0ef7d491c5889fe54a9e027096f5918551ac6a724e7389077d2023938bf9",
     "cove": "8e6fbaf94ee8bd37a3f886cd5a2e7c87b67000e3ff3fcf98e0d63101d974229c",
-    "why": "changed in every variant"
+    "reef": "6a78468fdf08fcaffe8a6768867a7629fe200c201ce585177ae9924ea5457af8",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "docs/backup.md": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "3b8e95ce3a298a5834ab6e2d9fdf7d761035fe7cadbfbeb3b726ff27ad3f5a90",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "docs/build.md": {
-    "reef": "81d73d4681c75bcf326d1ddb492199ca6db330551737c2fb945781a30045a580",
     "cove": "c870dc89d0d9517edf917b47866d53b38206ed82ac65eda647b54c807a0f622f",
-    "why": "changed in every variant"
+    "reef": "7ded04609e1c2eff7c8b3560504a8bc889f24ae50fb4127bf5f593c0b0669c34",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "docs/configuration.md": {
-    "reef": "a50974750fdf584a7736d70a72c47d09b226b4c753044cfd5675d3ecedd15676",
     "cove": "881bcede477d7c748a9f15ea9e9fd642f62442d9348f0e98b9ff56c0e94d16d7",
-    "why": "changed in every variant"
+    "reef": "43eba45f898b4fcfb05ba7384f4abe38dc6ece1fd96b68dfd6c738cd453f1142",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "docs/data.md": {
-    "reef": "a337d5fcb69a41f2ac260b0e875b072c436211785638f773c7fb46b3bac7186c",
-    "cove": "2006b8ffa737d883096ae099e085ee7d24a8e4f3fdfd0ed641a8135c64b2b793",
-    "why": "changed in every variant"
+    "cove": "1b3162d91d08c13bde098e587a28f8fa20a6a09d9737652b373e8cc9437519de",
+    "reef": "61aa3da79ae943d28f8398c6d0624801935478495ada210007eb9b9a1ae793d7",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "docs/faq.md": {
-    "reef": "90c1474745dcaaa4b8d23c07c7a1a5b2ac06374db20dde2216e38df34aab2482",
-    "cove": "107702bacf81e405dc48c7b89cc492986ba2b9875227d4019cabfd019914a4a8",
-    "why": "changed in every variant"
+    "cove": "b95992702a7fa72b67f7325f9a9d4781e0dc83f5546e9d9d214eae345a93b7e5",
+    "reef": "1f12acd3770de9873434b4c69bb8a7e032ff869a18506ea1c52c714754828e33",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "docs/installation.md": {
-    "cove": "c5eaa89e0769562575082cc4ab234b28e56fbbb14e205ca0453e3ea6e3699fdc",
-    "reef": "6a360653306a80a0e214cb9fa91dfa6b3375c5e28f296c3ad3448ad8c737d150",
-    "why": "changed in every variant"
+    "cove": "9e9fe0bb80033b5d6d72f4d3861bed005ff54fd985b196657071f8495351106b",
+    "reef": "31a5b1b1881f2ce1a65cd54d60a1ac9630e9e98f0e9bbc4a053a091cb1b79349",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "docs/operations.md": {
-    "reef": "c3c58bd0dbfe508fca90856c31a7c6e687aa35b06eac74201b3a391457cfd8c4",
-    "cove": "9691ec20b4a5b7739b19351114b5851bef16729afba3e19ae44a70f147f78ef2",
-    "why": "changed in every variant"
+    "cove": "b7f73ea18e1b3da908416f2a83c22d834d7bd583c0ca4293796403dce8b487be",
+    "reef": "208f869ffca1357eb1320a65220f25c1d0d1468d516edb2c4de6e1e4fe1196a4",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "docs/security.md": {
-    "reef": "46766ecd03952cdbaca706c4d0ef91f990da4cdf3e38c20cbce3f25e204c6fa5",
     "cove": "c167b836ae513f0ff8b932c23552cfb2ed1e58a5d79fcc24d499b2414fc7562c",
-    "why": "changed in every variant"
+    "reef": "8c23a1e2b1075cdd4486e425e82a4f0b2deb9d25c7a952c3aaf0a81c28d65a2c",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "docs/troubleshooting.md": {
-    "reef": "bccea85459e76cb502d59380b4cd67565145b527a8d8cc83b9f91811aa12b93b",
-    "cove": "7645aaaf909d7190422ed9ce2d452e869d059f1717f15f59549cda59a4d5f556",
-    "why": "changed in every variant"
+    "cove": "e9f9d8378e393625c3ba5702a77c92fafa43a0ad340f39fb2bfb2d8ede94aa52",
+    "reef": "3a923b6a10637de3e2f6c9e9a082989ed4203d104227c019ae063cd144b800ee",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "documents": {
-    "cove": "3215388286691b9dd33599599044e0f0f0bce4e368a5731fd10c39d91d20dfcf",
-    "reef": "3cf266004b12598781f3db820f3fae3127eed540c2600e72bb0f580e02292800",
-    "why": "how Cove's SQLite files are opened, told from damaged ones and removed; Reef's store is one JSON text"
+    "cove": "3c0680411010c1587c0230965907e93206a45ff77f38541000ed627b74c19e33",
+    "reef": "7ada96d4c3236ab5e0e654ea26337557adb08c2d3fb9da39bbfb8f2169f1fe3b",
+    "why": "Cove beside Reef: the state before its first release",
+    "apart": [
+      "src/app/platform/document_writer.py DocumentFiles.__init__",
+      "src/app/platform/document_writer.py DocumentFiles.discard_damaged",
+      "src/app/platform/document_writer.py DocumentFiles.write",
+      "src/app/platform/document_writer.py _applied",
+      "src/app/platform/document_writer.py writer_of",
+      "src/app/platform/documents.py Documents.__init__",
+      "src/app/platform/documents.py Documents._table",
+      "src/app/platform/documents.py Documents.all",
+      "src/app/platform/documents.py Documents.between",
+      "src/app/platform/documents.py Documents.cached_bytes",
+      "src/app/platform/documents.py Documents.drop_oldest",
+      "src/app/platform/documents.py Documents.equal",
+      "src/app/platform/documents.py Documents.forget_all",
+      "src/app/platform/documents.py Documents.get",
+      "src/app/platform/documents.py Documents.oldest_use",
+      "src/app/platform/documents.py Documents.ordered",
+      "src/app/platform/documents.py Documents.tables",
+      "src/app/platform/documents.py _copies",
+      "src/app/platform/documents.py group_file",
+      "src/app/platform/documents.py take_from_backup",
+      "tests/unit/platform/test_document_writer.py test_a_write_waits_for_the_files_lock",
+      "tests/unit/platform/test_document_writer.py test_an_unwritable_folder_is_reported",
+      "tests/unit/platform/test_documents.py _write",
+      "tests/unit/platform/test_documents.py test_a_group_is_a_lowercase_name",
+      "tests/unit/platform/test_documents.py test_a_missing_or_empty_file_holds_no_documents",
+      "tests/unit/platform/test_documents.py test_the_index_finds_equal_values_and_ranges_in_order",
+      "tests/unit/platform/test_documents.py test_what_a_reader_returns_is_a_copy"
+    ]
+  },
+  "frontend/src/app/views/MetricsView.vue": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "79db794a4438ac811683d2e77441c52ffbdf1ac021d4a01217b9977804561ed5",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "frontend/src/app/views/StatusView.vue": {
+    "cove": "7ead77a01197aec4a684d8da9d6ce7b24c3700368fc08fca94cfb182ab059a71",
+    "reef": "9e48424690538fefd158a018c4970ec54799f79501c0d495538a007f52483ea4",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "frontend/tests/app/views.test.ts": {
+    "cove": "db775df97db5e2e74b8522f27037ecf9a93535d1656df38e181c5f582f8f0e35",
+    "reef": "fa38c7061c7813d83a81502103819aa92fa43a67a40c724f6defed17117c5e7e",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "frontend/tests/server.ts": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "0413da84c9f1b67b0db92f5416609783741d196292adb597f2249a3a7f5facd3",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "processes and capacity": {
-    "cove": "71a3dede96aadc8281054be17e5547553fe91a04a712046a8b2d3209287e11fa",
-    "reef": "6f1a7668f76289a3e5565f9513b84ada215321fd97fcc4ea23f9d3f54a72861d",
-    "why": "the limit of the only web worker, which Reef does not have"
+    "cove": "7f58ef58395c924d5c071350042d3c9baeac7455d87c64a5987cb90713c56294",
+    "reef": "a00e34133b90471a881625b7abb6d33c2b8302dfa336e27ff08ceab213bdfba0",
+    "why": "Cove beside Reef: the state before its first release",
+    "apart": [
+      "src/app/platform/regulator.py Regulator._emergency",
+      "src/app/platform/regulator.py Regulator._plain",
+      "src/app/platform/regulator.py Regulator._step",
+      "src/app/platform/regulator.py Regulator._track",
+      "src/app/platform/regulator.py Regulator.observe",
+      "src/app/platform/regulator.py _wants_more",
+      "tests/integration/test_capacity_program.py Load.__init__",
+      "tests/integration/test_capacity_program.py Load._call",
+      "tests/unit/platform/test_regulator.py Serve.follow",
+      "tests/unit/platform/test_regulator.py Serve.reading"
+    ]
+  },
+  "pyproject.toml": {
+    "cove": "b89cad68f8e8251ac51b037ad0c05774c4103a647cdb2692867778d47fcc0320",
+    "reef": "f965cb8e65f0fcdf73d4189c42c3a24531ce293efc5d114a5c6c13e5de49e6aa",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "scripts/chat_package.py": {
     "cove": "aaf441029bd2efdc782334b17341dc5c8ec840d8df5732f3e7e8b912b658e153",
     "reef": "e58484dd099a7f0ffe840a67d693b89801307cfcf0165e1329b1cc59d6746d2e",
     "why": "changed in every variant"
   },
+  "scripts/core_changed.py": {
+    "cove": "d7e8abf0cd27c42ceb3008ff37c839fb512ce27015905b366feb0039304aa57f",
+    "reef": "32e5c97fe5c1c122a5b0667277f444c5a14bf2db58cec31f69a2e2ad8a8b740a",
+    "why": "Cove beside Reef: the state before its first release"
+  },
   "scripts/data_map.py": {
-    "reef": "69b656fa373e389fd165ff2013c2dbf2b9e61d5a0a76918a7bb5dc134e816b79",
-    "cove": "87d15bddf2f524ccc819e2492a9667037947efc23cc2dbb7a99fbac6e47818b9",
-    "why": "Cove names its document files as files of SQLite, Reef has none"
+    "cove": "b442adf3c5710b838963c44b320a8e815374617ba92a4791a62e91a63b97d3be",
+    "reef": "0a8038bcc275dad7a5d340cd9eb12dbb31fe8f1770f5e76eb717c20acc425a87",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "scripts/external_migration.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "ae04c7edaf13861e141eb4dddb759dc947274469a92721a15fc37375c5a15045",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "scripts/licenses.py": {
+    "cove": "2f1bbc01f7df099cae0768262b02a6ac9a22ec32e4c0a47c242ab99fbfc2dc10",
+    "reef": "ec4d6752215eb7d5739d4123cd9cbfced5ac6e39f009a7c9cea5a89ad82f3771",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "scripts/mirror_images": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "f9bd759985119850e5f5982d0e40c1a3f550b49a45579d56feb31b63bdffd4d4",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "scripts/prune.py": {
+    "cove": "27f976016b2a7c9fa91713af3812646f90e398566e3bcc8cca472fb6762c7126",
+    "reef": "7ede9081c1a80d4adcdd161c121ad36567b6317efff4edec741b1cd015cb11b0",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "scripts/setup.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "183103b6df3a533726a6767471d9f7eb50a4a641a760366d8643e145490a99cb",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "scripts/standards_release.py": {
+    "cove": "40f5000858f4bbabb0e0ef9b79c3aa0dccb2c06ea4828b5b8790b527ff2ad23d",
+    "reef": "a5c176b4892c4e2c7c77af84bebc31e72eb7837b8664b0a3a78969a3fc5b7780",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/bootstrap.py": {
+    "cove": "014661a4941d60b1ce9ee3a7c39286d3c91006ea51f6b57395e819e6ef17dd43",
+    "reef": "b8b6eda38833f180e32cd15be8f298c4b335c119e1ff993a5d678d21b032035c",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/entrypoints/cli/parent.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "a4042b2d78aef7754ece30630cccffee95f678b29e778d684d62de8a6987315a",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/entrypoints/cli/render.py": {
+    "cove": "81137cb63bf4bb21eeca960bd2114b18a59953199931da3d6cf4b3a82c5aa3b3",
+    "reef": "1239ffcb98bd9cca975042f49552ecd7694677be0d005a29f93d798f2ac50a5c",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/entrypoints/cli/run.py": {
+    "cove": "8ec4a79670f3fe5d0e27179d966394ce31736c465c9260d275ccc2af44440777",
+    "reef": "5fe95b7505bd6c1f18b1fe3334b2b53ce583245d238abe000d3e8e73abdd6788",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/entrypoints/mcp/once.py": {
+    "cove": "d7a1645d8ee6a4b47847f84d957a914b93e062a74bf54a1849b4498ed00c56ce",
+    "reef": "d5fc3e807e44778ee95c1c8985edc73090274589b626473b63098fcf1c2891bb",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/entrypoints/watcher.py": {
+    "cove": "42e7cad5a1d5eb79886d22c4bb02380a328835a85f85a46e2cbb0b9a9297f1cf",
+    "reef": "29f7adf0026310f36e630a1994cd85245af1f8316db3b609417a61d156d39149",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/entrypoints/web/api.py": {
+    "cove": "d89c1186adef6b46f60e146f13c2413eeb969825c49ca424f1308f35de5cdb90",
+    "reef": "02645842b79f10bf4c9dff13a8527e378fd727981eb350a477725ad9c1c33d2e",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/entrypoints/web/metrics.py": {
+    "cove": "3f4cd219196495cb420a889450c196a48cff17238d884cb585ecbacac7446921",
+    "reef": "f102c21bffe343c4e1237ccb05b5ac21a0bdafee785f407156df6c42a06fd043",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/entrypoints/web/once.py": {
+    "cove": "465bf2b5e2c62c61d28862635555d9eee72ca347c7d3eb3b40cd228893f5c5f6",
+    "reef": "88014857760be62f03a10f5a79f8fe534974c18f09838c86f57ff618c9e723ec",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/entrypoints/web/serve.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "e677902f5cc24b6c7279e708f27a8b79f1bea5fc943a7dc0e4255ba48b9cae96",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/entrypoints/web/steward_state.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "01964b639517fac9895ffbef94ddce0b083424ccc52b1ff4104848f33bbc3c17",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/entrypoints/web/supervisor.py": {
+    "cove": "42b05bfaa1899111c4894acef56cbd87486f038186fb375490448a97ff4d30cf",
+    "reef": "f2f54e886533b140a482722576974a9a5a434713bc2a75ffaf051bb73addcceb",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/kernel/events.py": {
+    "cove": "90830baf02097e3b16aa7372f6d4ebf7fcd61d9287ff77db51f26423ade6f0be",
+    "reef": "bbd7f6de53128a7780d631e6608ed3e9698a819222de1d8e2b01a23d29f0738b",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/kernel/paths.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "323c2066b7835c0b5a661124581961b403c55a61175b29085b6e25534e48082b",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/kernel/settings.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "aa4f2b6a85f3803833d43c89980bffc8875f57e97ca1355d059cb002d8ff1588",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/kernel/threads.py": {
+    "cove": "1aed2e621973cbe8127f13e4c8eb61c8f8dd09ef6d090c1ade5358bdbe5d974d",
+    "reef": "0dca4f70d5f01101cb6da79a4e5c0aa1f49d48512eb9b30f45ba2c6a95a8bd1f",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/modules/backup/adapters/local_data.py": {
+    "cove": "82a53d93de6caa22621a8b8ad41baf36bc2308994cdf2c59dfa36e1551bccd4d",
+    "reef": "aa03c03bff8ec78351b722309464c21986fda7dbf7578bf1cb7257e0f264d728",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/modules/system/adapters/machine.py": {
+    "cove": "e2110c4568b78ba9c8ad04c6edc76e157c04ea06b376d81ce4690ec3bda7d022",
+    "reef": "ea1dd3a57025a3fef3f774d613ed73d290f4e9a5f3e80f20ab7a98b64c636b60",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/modules/system/domain/metrics.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "403640483ab4226ddb9f2fda0e9da9f59c8eadf83851d678ddef80e8304ca89b",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/modules/system/domain/status.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "6c6ac072c0c3ad16f1f3c6eff5f8cf6aa4b194f00e571d25d06938c59dfad22a",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/call_limit.py": {
+    "cove": "2a0e56a6928d678024ccb617b4f7ab2ab73f3108da74d7bd2f1447a5c92e51d1",
+    "reef": "19793ff6c88ad40ce9a04b5e3ebb529d5f413b63bc12764f614490aaed45c445",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/capacity.py": {
+    "cove": "5d2d12e86374e8d86ef9b55632b9b4557d74de7addec280c221dc5fa02631809",
+    "reef": "8d483c6162cd2a99ac94825fca16394209de48118864954e71caeedc1f0d0774",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/config_files.py": {
+    "cove": "e4a18311a037dd11a3df85b64f4d1ed009a434a743ff643fff95deecdf05040c",
+    "reef": "dd68bf3c721365e6ef8204cc6a00fda2e4c28587b3ebc3e82921882110be7b22",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/counting.py": {
+    "cove": "9b184d84625baccce9399eda59ca711ecefed6395b34b7c27b246353eb37f017",
+    "reef": "e7db2e5cd76a071f12f3b88870db8167feb001463b0bd0b9e2b6f1fcc4ada580",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/django_setup.py": {
+    "cove": "1d428a9c33b89c4c50e3fd97e453b10b8dfdcc3ef02feb25b3cd0ae3ba594ae3",
+    "reef": "752468a76e9284cb494dbde674f0b9695c1b734da412c3c5e7ad4ff6ceac6713",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/document_record.py": {
+    "cove": "9377e151aab35d7d7abbbe09564e2cc92698a620c9650fd3168c28b40b484b92",
+    "reef": "9634cf06da78c540c5273ba260e08dcb09bf76c2f4d5643029537d234fa1afc9",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/gateways/file_gateway/area.py": {
+    "cove": "8de6bd6a95149d94faaf1899b21c8cbb45f9f6a1d659b480d257ccae0a353a89",
+    "reef": "b22bc6ad35a9dbcb19765993a0e62bac0bc1aed7111cf2e12d93a76cd0410906",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/gateways/relational_gateway/connection.py": {
+    "cove": "9942fcd9e0aa1e6daeea1ef7de8b4dc238d3f4620de97e70b59a6045d168c586",
+    "reef": "27b7713dbe2a4d3614cae749cb6a12cc6bba3c8f1b49cebe7589cbbace0e5642",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/gateways/relational_gateway/dialects.py": {
+    "cove": "bc9015938ca0da8c491bc3db90fc5e261646d19933125703f3b6d5b52a09de63",
+    "reef": "282607b3f59dfa5155d2aa4186f4db851235c6215c95ebfb9b0883da565fd39a",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/gateways/relational_gateway/migration.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "bff2118b80a86eb3ca2c81f7094e506ce27ec899590035eca9759e639abf6934",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/gateways/relational_gateway/portable.py": {
+    "cove": "dcc736115e4f2a140da2b67e0a2fcbc57742befd9c4b07ddc27166177ddc9d58",
+    "reef": "690fc627657967e495609f196768e259e9f651a7954276a5ca0227fa60fd69c5",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/gateways/relational_gateway/replacing.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "8f896065b4740ef6f2004056cea0451fb6ebaf38a296ef656d3f67d364c99bab",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/gateways/relational_gateway/types.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "6eabfb1b086fc673fb0fa5511b669c40461bb0946dee654cb64cdff7cdb9df45",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/host.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "c78fce5763a81e1af0e51dce900f43b4762f563a78636c35445f68fcaba26939",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/locks.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "635d9fcbe7e3e19564c710c9cefd33cde97e6c1eb033891b78a2d624b77abdb5",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/memory_regulator.py": {
+    "cove": "c464360e16ca8987ea5b3b68849cbe10a5e60abb80210068c7f442cbd35f08cc",
+    "reef": "1ce1ec4b7b03c88ad54611f58221e0054fe2ec0160ffe2af2bde84fd8e806d18",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/once.py": {
+    "cove": "c694bc6be6382fb7e756e721f11417d290ea33eb76d9c9b0a6e88d1bdce2eb93",
+    "reef": "4f099e2f1d02e137b5ac876380198b05d876f782dedcf4a63f8ed271f7b7de91",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/reference/__init__.py": {
+    "cove": "1d70057502059c74d7830d506d7cb6d1e313ac19b4ace39fe6299c17660a0c4e",
+    "reef": "3c816f4c5b21898673c85ac33dc4cefe7d32679cb1673afd869b2485381f7acd",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/request_ids.py": {
+    "cove": "23cb7b50242ace51cc802fa62f511060028ce4e23e677cead7c588d9f2abef1d",
+    "reef": "025f23ab78e5c7bb53c9585f708bbe996a489cf4524752c3c0e60e612e72566b",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/results.py": {
+    "cove": "cd0423701e12c8b50952fd483bafa79a60f04ab0405e0aeeffb2f011c9048b02",
+    "reef": "d20d56ab4d2ad5e831800bed22d296ea75a4123d7b912db508d777ff23b75696",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/serve_state.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "404aba9af25cbd913c91fd62c71a2516c5ade1eba4d88cef06e7e71df2ed8655",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/sessions.py": {
+    "cove": "0d2747ef196d24548a9fe22d34ff7de252fd9d4386862c0ce1e881d77a17582e",
+    "reef": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/system.py": {
+    "cove": "1faf146c167d15992424ae8b2845c781c44ea424f167408b5988b040c0c16870",
+    "reef": "9245bbfe4c1013abe0f6d0647df5c167d3ce8dca0be2d610e528f397510d8869",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/update.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "997b17cdbeb2d19123a2e9ac0b79815caafa5f79e2c56a82f6fdd98404f1e523",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/platform/watcher_state.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "091ee6730bc396003dead66a79a2bd3f887212f50f0537d829f453d0beed39b4",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/processes.py": {
+    "cove": "35ddda531ba40ccd3727524d5b501ed887f9a56683ad436a35f520aa0bc8a4ae",
+    "reef": "3c6695186b582bcdfc5953be13945dd49bed58978cfed3e824bddff04bc936a9",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "src/app/watching.py": {
+    "cove": "4db465d02470fd346f2094b4a2919bf5eff66f5aca2148a1ed9eedff961a44f8",
+    "reef": "d7431dfa456d67f56ec79800f44a48ac1b03c3a392eede73e0aee9c86ee87b4a",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/conftest.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "08f55b0bfcb530fc23d83a191af2a83ec6e83ec46a7e16a5cc4de47e5841e6ea",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/contract/test_external_backup_contract.py": {
+    "cove": "8f99ac056f40829c983d9ad7e498a4eba8106b20f94c9c4ff90823555881f5bb",
+    "reef": "6d8d23ad2d2a8188ebce161f72ee38809698cc36078abbdc46b289194f9059d2",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/contract/test_foreign_catalog_contract.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "1ab475823bb3de020d9f12e6ebffc9b6004953661be90d5ecce7cbbf261c5d06",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/contract/test_relational_gateway_contract.py": {
+    "cove": "d2f66d23b09f65cc7687d88b4266bcf16d7ebdf64b7f8f5121c2f0ddf3f77af1",
+    "reef": "3cacfdcb8ffcd6b2b0f1cc2678754055442685fdc938065b427a7775bb115a53",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/contract/test_run_history_contract.py": {
+    "cove": "c55a39d7fa91377e7d90aa0f87d447283c7534cb37681227f7614c0edd4f289b",
+    "reef": "e28c997e0ce1f3b67bbb6f875ba8f96638c41076babc7d5ca36e49dbe9cd2063",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/e2e/database": {
+    "cove": "91a763c9155b34b63f0976b3d52822eb9d070418b5dfd3b8b3025cb76b3daf2f",
+    "reef": "f72f90f9ecd3dcf333aca8a62559deac39057d077d1d72d34d56ed16ba2365ed",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/e2e/serve": {
+    "cove": "23faf5d0b51b2bf2ea4c7d741ea7162b5b34e56b301bd66f86ebe750ceab627a",
+    "reef": "39d9fe4229a8c5466ecbcf39a6599cbd7839e74cdad1259990fcbab9541a05ab",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/fakes/system.py": {
+    "cove": "2c45126928a979f21a3a39eff8760634099fd19de02b98f0e9489ab270a2f98d",
+    "reef": "87911bed906b022331b858a517d528797506e1c0f023444a10fed7102e8d431d",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/integration/test_cli_calls_program.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "610e8c9233b2f43b0e3a1329c85f4cfb0676ede8facc17948da0baf1c3cd6da5",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/integration/test_crashes_program.py": {
+    "cove": "0e8f2123fda213b5610466926af7cfb48fb6ab953b8652128a0017b271c2c9ed",
+    "reef": "96ccbdfd4ea25f49db7938c3c42666e2ff8e5613f937eb4bd652df9f39431227",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/integration/test_data_program.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "9ddc6b80777c3e09d33b8948501de72b90aed5951f64722de6ef8388b2bdbe9c",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/integration/test_django_program.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "1e2412ebb8b2fc029a84ca0de486a65cfb0c9f0d96dbc81364acf83b8c78edc1",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/integration/test_example_db_program.py": {
+    "cove": "7a0b801299e2b80e7d811bf70a632066015070282144c5f10c746108335247cf",
+    "reef": "7def0b4606ca29d24f64ccebe6921d56f05b91033e28bcfb58f436f1a330e819",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/integration/test_example_program.py": {
+    "cove": "1017e2d9a469dc425d08fffb3b447cc3e8e7d3f3439059d3b0286291869d2180",
+    "reef": "b5836f374a1d38b0992516ce8e0a6bc1c49ecd49fe08e3de6d884489b9113725",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/integration/test_external_db_program.py": {
+    "cove": "a779b821af9e252c02c662eb6a826f1b3945de4750e0cfdc2502f41940c2702f",
+    "reef": "2d0c293ed99ed4c803f1c67ca152efe2c7d6c1b55e6fdbdb556e41608024c954",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "tests/integration/test_steady_program.py": {
-    "reef": "49d447c31e44d5a8ae873978cb886bedae0cd2f12b69ac44d412c0fae8da1763",
-    "cove": "3c275bfb23ee1e36fbd957e2378fa5bbb9638a28546e65c98fec2436dba8934a",
-    "why": "changed in every variant"
+    "cove": "310a17bc4ad869d99972377be7284c5f8a240accbf5b2cdbfda73bc782673509",
+    "reef": "03d79212dc40571530fc241d4b26d483e6124ba418bb744dafa378ba4485c7a5",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/integration/test_web_workers.py": {
+    "cove": "6cca1e7543e972139156094e10650bce6eb801ce92d0526ec9ecc25d70c98942",
+    "reef": "60e97065153b4ee45ba677a905b28b8410e082b14391b91f99a8c55033cccf3b",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/structure/test_cache.py": {
+    "cove": "df0b6ebdb612d661e68549c81166b368af35f8117c935b34e91ba3ce590407dd",
+    "reef": "e5bf3f904eafd08f4813f2171e7b908d8cbbc1ea77cf6ebef5dc111d356ffd79",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/structure/test_companions.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "8334f31e81349f3b5cc2f8b00f21d048384423c2ae080374b422ff15f8ab49cf",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/structure/test_data_worlds.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "d7fbdf8753b602d5ed2c23771786d177937931dfbfc2a573ccbf0a8f4469d915",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/structure/test_environment.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "0391abc21c645d9945ee39b4654603d1a29dcffc318b60840a9076b03ad516bd",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/structure/test_forced_duplicates.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "cf5be95ee0d1ff3b971542d92c01e6bd20642a4902fddbd90766347c8239af85",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/structure/test_licenses.py": {
+    "cove": "3126309af15ca58198bbd980eacfc70f42b8115dd007d72ac3f038fd23ea50f6",
+    "reef": "ab33bfdc0ee69b551d55eade91811716ee5c1e37446f5bfab4c9e9b88ac271b4",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/structure/test_repository.py": {
+    "cove": "d7e8abf0cd27c42ceb3008ff37c839fb512ce27015905b366feb0039304aa57f",
+    "reef": "d04b3339edb74370a0344794f1e47453547bd053fcc46ad1e745b0420a41da69",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "tests/structure/test_transactions.py": {
-    "cove": "8efcdcfb41dbadc2e18ac97e9b0507eec90a92ddaa6574b7a2f2b221861ecb51",
-    "reef": "ddaf7dbf14656781b7eaf24a8a493e11a69e19f6eb8608f2379dca600c5dce05",
-    "why": "changed in every variant"
+    "cove": "218f3dd02adf919964fd8de3c323b23395b46f3a205c5dc72c3dbbc2b6a33bb0",
+    "reef": "8c04c63f19d072d0c1373ba4618f574961b033e9bd52978eb58e7075f5401cb4",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "tests/structure/test_writers.py": {
-    "reef": "e2294f9528559af125f2895cc2e7d66454dea738067a3092d107abe8cfa7b6df",
-    "cove": "34b6a9282a33e97566b53af11bfb941de125bd1a5f429609e05eec0edb1471dd",
-    "why": "changed in every variant"
+    "cove": "5fc2a2e88dd8159cdd4fc45f953c30668b2a7bf01fbbecd595e4ab35a264972b",
+    "reef": "8a20b20fb66ea6e383a7f304bf77868483a3c2225781177fdbeb83b6a9c91a90",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/support/databases.py": {
+    "cove": "baa1b98a18dbbeab4845308086605ce90b3d790a7153aa75e3e8ad15102fd098",
+    "reef": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/support/external_databases.py": {
+    "cove": "f7a881990d237e503e5be236607a6d97378c77cb7c06ce8357f23ea8402d8492",
+    "reef": "68b49f65537e1e5180f5b3f0e581b6cd28992ec37eb7aaaf1345bfef50eb7626",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/support/external_program.py": {
+    "cove": "8de8978f1f24bbd7703248377c40000d79ccaad3f9aa61b466854ebd96965508",
+    "reef": "e9ecdc19ca755f6cecc74678876033bac978d769b61f8c02fe8b08a37da3a363",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/support/project_stores.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "f15b20165df70a24d84da1d8c08a1872ca307522e882f5527e952514507e6efa",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/catalog/test_catalog.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "98d2456a66bd9e0aee389fa36c0de7eb8dc2121e0f47dd34a1e8edfc8bf69d39",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/entrypoints/shell/test_shell_and_render.py": {
+    "cove": "c7e48dad7e6ff3e2d9a458e5b658a211553557d4fcf3746c0dca9cf74084539f",
+    "reef": "4232d33faa479e602922536565fff40691684fbdf8e7ac254616c44bc5116f40",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/entrypoints/test_ceilings.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "94e0fac3af79d7883f70c962b6ecb018c8cf728a7193e66264bd173dace28f69",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/entrypoints/test_watcher.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "efc8f05557cff28f8b9f7b6f48a8f55bd89256bc1579d4a8a295202cbebf3079",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/entrypoints/web/test_once.py": {
+    "cove": "e28032371e5a6902a3bf336b5ce90d92587227e8c640d9f979dfcbade5ceb9ff",
+    "reef": "21cdf693d4a4d655a05845c308ea631c07cb7543808e053ff19b9c11803970b2",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/entrypoints/web/test_serve.py": {
+    "cove": "fc9c0a699003f7d61cd51af04aee272ff693666a3afbeb0873aa1de386003c6e",
+    "reef": "5bdb9b1d2202130763854b36936c8518ed6d7fac00fdd035c926ef665a457cfe",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/entrypoints/web/test_supervisor.py": {
+    "cove": "ddcaf9ae03cb36101a622d0c184cb38db638817c225a078c34a8efab90582719",
+    "reef": "0191f9400e19479b6f151949c9707cf66802b4ddf6f8ea6a5697faafa18f70da",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/entrypoints/web/test_watcher_metrics.py": {
+    "cove": "f1af6cd9a0aa7ce3c3e329742376a89a7fc904c587921cdcc0fe6be94432ba87",
+    "reef": "405c7fe1defb16b6cfb160b9f1a9f3d32137ddf96f7ce55d0be25e0b29848dac",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/kernel/test_paths.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "6b216dcf37455eb65b636ae1221286818e40977174a1ca551fa3488b4e15a587",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/modules/backup/test_backup_use_cases.py": {
+    "cove": "476a811961693eca4222553c3c816f3bf06eed6a45cde90c8f8cd03a03cb83f3",
+    "reef": "c28538cfb28120e72d1ca460d6a591f84427b6b7feb2704ea61f84c9c3f26107",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/modules/system/test_serve_probe.py": {
+    "cove": "c0397fd1b9c726fa3fb5ac876d405bde6bf6f049890916e85f89821a99417bd0",
+    "reef": "fc0dfef820a0ae818d7adb67574fabc61efca89a7709d68a0a66f27c81484e7f",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/modules/system/test_tool_directory.py": {
+    "cove": "145bb73d8882cdbc3e0f6db7c0fc57a70c7f5a21b2e9a1089fa808918ede6c2b",
+    "reef": "75fa40da8d9709220b0d76f3012148055df99fe3e7e8a3137aee9a79f15c70fc",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_call_limit.py": {
+    "cove": "6340d3a14f772bf33a48470ff4ea75f3868c090a6984380e2427ececc6cb0adb",
+    "reef": "74971ef33fefbf5b3fe12e541e1a53634135150d38b2781eef50ff2ca4c4e9bf",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_capacity.py": {
+    "cove": "30900b31cb578be932857f2722d6cd3a79656e82d4d974a4e8db0b32e89187dc",
+    "reef": "89ff9a8dd5983d9ee6cc24880ba6a9e7f5751525d5cd8126abc584dcaa129951",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_config.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "95b1e4f44eb7c7fadf25ae44ae3c1c0cdb3d5cd013d41d495365108a47542064",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_counting.py": {
+    "cove": "d99f8638f0cd4f33c9599e7c6786916307616fe06810997daca5e5ed09e0c614",
+    "reef": "daaf279668a087f202fdb1c8c20bf5a74cba63182d20fbdb1ffbd480ecaa8d35",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_django_setup.py": {
+    "cove": "aae89f9ea5604d5284688354918f752814bae6f1a7777057f072dbbe1ebd2340",
+    "reef": "c4ab787c2063265a7aeac04f7cdcce049478d375656746818d657824096382cb",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_document_record.py": {
+    "cove": "f0680b23b237828a056fdff938ecc704e37f0c1b7cdbf9cab45234a0d6e977e8",
+    "reef": "2995d8af0a71c68c9c51afe384fba68eae3e3cbb7bee9e93ae0048901455ef58",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_host.py": {
+    "cove": "9bb00de29f6c0bca7c4138eb23b5e5abdd96b8fd3acb6bac4f144ea95255367e",
+    "reef": "89a7cb70d2cdb594acd3487c6c8ea5a9fbd1f7070db03766b4963a3cf18304e7",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_locks.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "eef61374f5ea3201dea3552bf791a6d393ab58a8bea6adac39477587208f4184",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_memory_regulator.py": {
+    "cove": "3c84de6cad7a7bb8f43f8ab422fa38f0d51a5c7534b5a4f1f39dd922016b2535",
+    "reef": "a129006196595d2650fa9e966f9535d68adf84ffa3fead308d2416dbb047f25d",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_one_way.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "0d0e739c064a3bff590dddd1e74392c0593884c9c4b3367c43b27503f3e71783",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_relational_gateway.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "8b4024a7f814fed1e1c6c1fbe244365744cd8f7e813d58f5bc2196ff6a5807ba",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_relational_gateway_migration.py": {
+    "cove": "c42e3183b89f32db5dce3dc3965fd4c822ec99c68d180eb8abab56d64aff93fd",
+    "reef": "18182f19394183d940d9b829d72fd593f3ae035a900a25166c142b5225646249",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_system.py": {
+    "cove": "d5efff8306be78545db7a73f0c54d59c2189f5d81392a3e56ab1c1decc5ce133",
+    "reef": "0d42261f2815fef3cd1afa4d845eb9771e6bb0cb4d6e75b4bbc457940b4aa7ba",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/platform/test_versions.py": {
+    "cove": "65e81a399e07c3334dd2265c40d82754eb71bfeb6c3647e27dc63e1abf667495",
+    "reef": "b7343ffde28e9a30b8200caac35c278739b1f9df2a4a25a4b2ebdb77b71f34a1",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/scripts/test_core_changed.py": {
+    "cove": "27f976016b2a7c9fa91713af3812646f90e398566e3bcc8cca472fb6762c7126",
+    "reef": "7ede9081c1a80d4adcdd161c121ad36567b6317efff4edec741b1cd015cb11b0",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/scripts/test_licenses_script.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "f674a5f98557b17b87b021c4e5a460ea28e76e5547dd62df117ad6c9b3c087c2",
+    "why": "Cove beside Reef: the state before its first release"
+  },
+  "tests/unit/scripts/test_setup.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "28569b9da488e5ad6a5292bd4c5f55c8cf1a2f8c27db6126ea15f44f7391f369",
+    "why": "Cove beside Reef: the state before its first release"
   },
   "the variant's skill": {
-    "cove": "999c41564c2003faa3f0fbc53609a50f34a0bb800339c2303990a84c39aada56",
-    "reef": "dccdf7c9614cb15943436c8c0b298a46206e4237cd35c7295862a45174a94461",
-    "why": "what of the other skills Cove does not have"
+    "cove": "f0e530082a7e53b19114c1c453df56b1db75f16b1e98bb36123e7a642bef5bfb",
+    "reef": "d86125e78874cf523007e3ca955cab38f530f899d80175954226926c1d6d736a",
+    "why": "Cove beside Reef: the state before its first release"
   }
 }

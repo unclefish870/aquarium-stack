@@ -39,6 +39,7 @@ RULES = (".agents/skills/aquarium-", "chat/")
 WRITTEN_LATER = (
     "THIRD_PARTY_NOTICES.md",
     "reference/seed/reference.json",
+    "reference/seed/reference.tinydb",
     "uv.lock",
     *(name for name in prune.repo_files(ROOT) if name.startswith("chat/knowledge-")),
     *prune.GENERATED_LATER,
@@ -342,7 +343,7 @@ def test_a_restored_block_brings_its_part_of_the_variant_s_own_files(
 ) -> None:
     """BLK-05: the template keeps the file below `variants/<name>/`, the project at its place."""
     template = copied(tmp_path / "template")
-    own = "src/app/platform/variant.py"
+    own = "src/app/platform/database_engine.py"
     kept = template / "variants" / variant / own
     marker = "aquarium" + ":block sortable"
     with_block = f"{kept.read_text(encoding='utf-8')}\n\n_SORTED = 1  # {marker}\n"

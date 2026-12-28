@@ -475,9 +475,11 @@ without the building blocks, languages and tools you left out. Git carries over 
 pages and your tests are not in it. Where you changed a file of Aquarium yourself, on the same lines, Git stops and
 marks both sides (`both modified`); keep your change where it still applies.
 
-Then the lock files and the files that commands write follow the new variant, and the checks prove the result:
+Then the lock files and the files that commands write follow the new variant (`scripts/licenses` writes the tool
+directory under Reef's name), and the checks prove the result:
 
 ```bash
+git rm --quiet reference/seed/reference.json
 git checkout FETCH_HEAD -- uv.lock frontend/package-lock.json
 scripts/dev --no-build uv lock
 scripts/dev --no-build sh -c 'cd frontend && npm install --package-lock-only --ignore-scripts --no-audit --no-fund'
@@ -536,7 +538,6 @@ fields.
 | tmpfs `/run/aquarium` | `size=33%` with the mode 1777, as `compose.yaml` mounts it: the folder in which the processes meet; the size is only a ceiling, a third of the host's memory, which the kernel measures at each start and which reserves nothing |
 | Cache on `/run/aquarium` | the cache every process shares lies on this tmpfs, and the memory regulator gives it at most half; the tmpfs has at least 64 MiB, and the program does not start without it (`cache_not_tmpfs`) | <!-- aquarium:part rack-cache -->
 | Shared memory (`shm_size`) | `1g`, as `compose.yaml` sets it: the database engine maps the files its processes share into `/dev/shm`; a ceiling that reserves nothing. Docker's own 64 MiB are too little: the program does not start below the files of three databases whole (`shm_too_small`) | <!-- aquarium:variant reef -->
-| Shared memory (`shm_size`) | `1g`, as `compose.yaml` sets it; a ceiling that reserves nothing. Only the empty lock files of the databases and the documents lie in `/dev/shm`, so Docker's own 64 MiB are enough as well | <!-- aquarium:variant cove -->
 | Cap on the jobs | `JOBS_MAX_PARALLEL`, optional and empty ([operations.md](operations.md#capacity-and-memory)) |
 | Cap on the web workers | `WEB_MAX_WORKERS`, optional and empty | <!-- aquarium:part worker-limit -->
 | Health check | keep the one of the image; the system then shows whether the program is healthy |

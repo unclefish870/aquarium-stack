@@ -5,7 +5,6 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from app.kernel.errors import ChangedMeanwhileError
-from app.platform.document_format import DocumentsError, Tables
 from app.platform.document_record import (
     Changeset,
     Delete,
@@ -16,6 +15,9 @@ from app.platform.document_record import (
     transaction,
     version_of,
 )
+from app.platform.documents import DocumentsError, Tables  # aquarium:part scribe
+
+# aquarium:without scribe from app.platform.document_format import DocumentsError, Tables
 
 changes = st.lists(
     st.one_of(
@@ -149,7 +151,16 @@ def test_a_transaction_hands_its_changes_over_once_at_its_end() -> None:
         change.put("a", 1, {"n": 1})
         change.delete("a", 2)
         assert written == []
-    assert [c.record for c in written] == [[Put("a", 1, {"n": 1}), Delete("a", 2)]]
+    # aquarium:begin part scribe
+    assert [c.wire() for c in written] == [
+        [
+            {"op": "put", "table": "a", "id": 1, "document": {"n": 1}},
+            {"op": "delete", "table": "a", "id": 2},
+        ]
+    ]
+    # aquarium:end part scribe
+    # aquarium:without scribe record = [Put("a", 1, {"n": 1}), Delete("a", 2)]
+    # aquarium:without scribe assert [changes.record for changes in written] == [record]
 
 
 def test_a_transaction_without_changes_writes_nothing() -> None:

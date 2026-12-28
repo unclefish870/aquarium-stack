@@ -24,10 +24,9 @@ from app.entrypoints.web.steward_state import STEWARD_VARIABLE, scribe_socket
 from app.kernel.paths import PATHS_VARIABLE, AppPaths, paths_variable
 from app.modules.backup.adapters.local_data import LocalData
 from app.platform.config_files import ConfigFiles
-from app.platform.document_format import decode
 from app.platform.document_record import Changeset, Delete, Put
 from app.platform.document_writer import SCRIBE_VARIABLE, ScribeClient
-from app.platform.documents import Documents, group_file
+from app.platform.documents import Documents, decode, group_file
 
 GROUP = "load"
 CONTEXT = multiprocessing.get_context("forkserver")

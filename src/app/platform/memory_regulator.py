@@ -30,8 +30,12 @@ the regulator answers with a budget per unit of each kind, which each process ap
 - **The limit** is the container's; without one, what it needs and what the host has available,
   so that the other services of the host come first (`capacity.read_memory`).
 - **When every cache holds its least** and the memory is still short, the caches are exhausted:
+  # aquarium:begin part many-workers
   then the stages of the emergency mode follow (`capacity.EmergencyMode`): jobs one at a time, one
-  web worker fewer, never fewer than the least, no new jobs.
+  web worker fewer, never fewer than 2, no new jobs.
+  # aquarium:end part many-workers
+  # aquarium:without many-workers then the stages of the emergency mode follow
+  # aquarium:without many-workers (`capacity.EmergencyMode`): jobs one at a time, then none.
 
 What the caches could give back (`reclaimable`) does not count against the room of one more web
 worker or job: they would make room for it. It is pure: no clock, no files.

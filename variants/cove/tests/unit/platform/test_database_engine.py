@@ -60,6 +60,23 @@ def _database(folder: Path, rows: int = 1) -> Path:
     return path
 
 
+def test_a_folder_of_another_user_and_group_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "shared"
+    monkeypatch.setattr(database_engine, "SIDECARS", folder)
+    database_engine.load()
+    info = folder.stat()
+    monkeypatch.setattr(os, "geteuid", lambda: info.st_uid + 1)
+    monkeypatch.setattr(os, "getegid", lambda: info.st_gid + 1)
+    monkeypatch.setattr(os, "getgroups", lambda: [info.st_gid + 1])
+    with pytest.raises(ConfigError) as refused:
+        database_engine.load()
+    assert refused.value.message_key == "database_folder_foreign"
+    monkeypatch.setattr(os, "getgroups", lambda: [info.st_gid])
+    database_engine.load()  # another user ID of the group
+
+
 def test_a_connection_has_the_pragmas_of_the_program(tmp_path: Path) -> None:
     path = _database(tmp_path)
     with Database(path, tmp_path / "locks").connect() as connection:

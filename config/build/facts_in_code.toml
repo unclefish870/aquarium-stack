@@ -640,6 +640,13 @@ names = ["_IGNORED"]
 kind = "logic"
 reason = "the folder ext file systems create, ignored before a database is open"
 
+# aquarium:begin variant reef
+[[fact]]
+path = "variants/reef/src/app/platform/database.py"
+names = ["_OF_THE_RECORD"]
+kind = "logic"
+reason = "result codes of SQLite"
+# aquarium:end variant reef
 
 [[fact]]
 path = "src/app/platform/database_owner.py"
@@ -648,22 +655,10 @@ kind = "logic"
 reason = "the locks this process holds"
 
 [[fact]]
-path = "src/app/platform/database_transactions.py"
-names = ["_OF_THE_RECORD"]
-kind = "logic"
-reason = "result codes of SQLite"
-
-[[fact]]
 path = "src/app/platform/django_setup.py"
 names = ["_CONTRIB"]
 kind = "logic"
 reason = "Django's own apps, whose migrations are looked at before a database is open"
-
-[[fact]]
-path = "src/app/platform/document_index.py"
-names = ["_RANKS", "_counts"]
-kind = "logic"
-reason = "how the code compares types, and the state of the process"
 
 # aquarium:begin variant reef
 [[fact]]
@@ -674,9 +669,9 @@ reason = "the two kinds of a change to a document, each with code of its own"
 
 [[fact]]
 path = "variants/reef/src/app/platform/documents.py"
-names = ["_NOT_READ"]
+names = ["_RANKS", "_NOT_READ", "_counts"]
 kind = "logic"
-reason = "the state of a file that was never read"
+reason = "how the code compares types, and the state of the process"
 # aquarium:end variant reef
 
 [[fact]]
@@ -798,9 +793,9 @@ reason = "messages between processes in the run folder (/run/aquarium, in memory
 # aquarium:begin variant reef
 [[fact]]
 path = "variants/reef/src/app/platform/database_engine.py"
-names = ["WRITING", "_SIDECAR_SUFFIXES", "_loaded", "_forbidden"]
+names = ["_SIDECAR_SUFFIXES", "_loaded", "_forbidden"]
 kind = "logic"
-reason = "the PRAGMAs of a connection that writes, the endings the database engine gives its files, and the state of the process"
+reason = "the endings the database engine gives its files, and the state of the process"
 # aquarium:end variant reef
 
 # aquarium:begin variant reef
@@ -810,13 +805,25 @@ names = ["tested_pair()"]
 kind = "logic"
 reason = "the build file targets.toml: the tested versions of SQLite and the database engine, checked before a database is open"
 # aquarium:end variant reef
-
 # aquarium:begin variant cove
+
 [[fact]]
 path = "variants/cove/src/app/platform/database_engine.py"
 names = ["OLDEST", "WRITING", "_BESIDE"]
 kind = "logic"
-reason = "the oldest SQLite this code is safe with, checked before a database is open, the PRAGMAs of a connection that writes, and the endings SQLite gives its files"
+reason = "the oldest SQLite this code is safe with, the PRAGMAs of a connection that writes, and the endings SQLite gives its files"
+
+[[fact]]
+path = "variants/cove/src/app/platform/database_transactions.py"
+names = ["_OF_THE_RECORD"]
+kind = "logic"
+reason = "result codes of SQLite"
+
+[[fact]]
+path = "variants/cove/src/app/platform/document_index.py"
+names = ["_RANKS", "_counts"]
+kind = "logic"
+reason = "how the code compares types, and the state of the process"
 
 [[fact]]
 path = "variants/cove/src/app/platform/sqlite_backend/base.py"
@@ -896,7 +903,7 @@ reason = "the units the code of a size divides by"
 # aquarium:begin variant reef
 [[fact]]
 path = "variants/reef/src/app/platform/sqlite_backend/base.py"
-names = ["EVERY", "READING", "_OPENED", "_RELEASED"]
+names = ["EVERY", "READING", "WRITING", "_OPENED", "_RELEASED"]
 kind = "logic"
 reason = "the PRAGMAs that open a connection, and the state of the process"
 # aquarium:end variant reef
@@ -918,6 +925,12 @@ path = "src/app/platform/versions.py"
 names = ["KINDS", "_JUMP"]
 kind = "logic"
 reason = "the counters of the code, and a technical constant"
+
+[[fact]]
+path = "src/app/platform/volumes.py"
+names = ["own_variant()"]
+kind = "logic"
+reason = "the build file targets.toml: which variant this program is, checked before its volumes are used"
 
 [[fact]]
 path = "src/app/platform/volumes.py"

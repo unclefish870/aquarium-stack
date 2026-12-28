@@ -128,12 +128,13 @@ flowchart TB
 
 In Cove, the internal data lives in plain SQLite, the one Python brings along. SQLite lets one connection write at a
 time, and left to itself, whoever waits tries again and again and may lose the race every time. So everyone who writes,
-the web worker, the jobs and the command line, joins one queue before the transaction begins. Each gets its turn,
-in order, and reads never wait. If a process dies while it writes, the kernel lets go of its place, and SQLite
-rolls its unfinished change back.
+the web worker, the jobs and the command line, joins one queue. Each gets its turn, in order, and reads never wait. If
+a process dies while it writes, the kernel lets go of its place, and SQLite rolls its unfinished change back.
 
-A request that changes data usually has its turn for milliseconds. What takes longer belongs in a job, which writes in
-short steps. That is enough for a few users, needs no extension and keeps the memory small. The same load test as for
+A request that changes data joins the queue at its first write and usually has its turn for milliseconds. What takes
+longer belongs in a job, which writes in short steps. Commits of the same moment wait for the disk together, and no
+answer goes out before its change is on the disk. If the disk fails, the program refuses changes, repairs the database
+as soon as the disk allows it, and takes changes again, without a restart. That is enough for a few users, needs no extension and keeps the memory small. The same load test as for
 Reef runs against the finished image, with one web worker. For a program that many people use at once there is Reef.
 
 ### Many writers, one SQLite file (Reef)

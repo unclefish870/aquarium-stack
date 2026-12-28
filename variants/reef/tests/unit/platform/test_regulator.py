@@ -9,6 +9,9 @@ from hypothesis import strategies as st
 from app.platform.capacity import (
     CHANGE_SECONDS,
     HOLD_SECONDS,
+    MIN_WORKERS,
+    SHORT_REQUESTS,
+    THREADS,
     EmergencyMode,
     Memory,
 )
@@ -25,6 +28,7 @@ from app.platform.regulator import (
     MEMORY_SHORT,
     MOST,
     PAUSING,
+    RENEW_BYTES,
     RENEW_GAP_SECONDS,
     STARTING,
     STEADY,
@@ -34,7 +38,6 @@ from app.platform.regulator import (
     Step,
     WebWorker,
 )
-from app.platform.variant import MIN_WORKERS, RENEW_BYTES, SHORT_REQUESTS, THREADS
 
 ROOM = Memory(1 << 30, 8 << 30)  # 1 GiB of 8 in use
 SHORT = Memory(7 << 30, 8 << 30)

@@ -1,0 +1,73 @@
+# What changed in a variant that is released already, since its last release: each change names its issue
+# (scripts/maintain/released_variants.py, which refuses a push while one is missing). An entry goes as soon as it
+# matches nothing any more, so the first change after a release empties this file.
+#
+#   issue     the number of the issue on GitHub
+#   variants  the variants it changes
+#   files     the files, by the path they have in a project; `**` stands for any folders
+
+[[change]]  # a program refuses the data another variant wrote
+issue = 152
+variants = ["reef"]
+files = [
+    "config/build/facts_in_code.toml", "config/frontend/i18n/*.json", "src/app/bootstrap.py",
+    "src/app/modules/backup/adapters/local_data.py", "src/app/platform/volumes.py",
+]
+
+[[change]]  # a restore takes documents a backup holds as plain JSON
+issue = 153
+variants = ["reef"]
+files = [
+    "src/app/modules/backup/adapters/local_data.py", "src/app/platform/documents.py",
+    "tests/structure/test_writers.py",
+]
+
+[[change]]  # the command line says that a database is busy
+issue = 154
+variants = ["reef"]
+files = ["src/app/entrypoints/cli/run.py", "tests/unit/entrypoints/web/test_once.py"]
+
+[[change]]  # what the setup, the update and the checks need for several variants
+issue = 155
+variants = ["reef"]
+files = [
+    ".github/workflows/ci.yml", "config/build/blocks.toml", "scripts/chat_package.py", "scripts/gates",
+    "scripts/prune.py", "scripts/update_standards", "scripts/update_standards.py", "scripts/workflow.py",
+    "tests/structure/test_ci_plan.py", "tests/structure/test_repository.py", "tests/unit/scripts/*.py",
+]
+
+[[change]]  # Cove beside Reef: the documentation and the skills name both
+issue = 156
+variants = ["reef"]
+files = [
+    ".agents/skills/**", ".claude/skills/aquarium-reef/SKILL.md", "docs/*.md", "scripts/vue.py",
+]
+
+[[change]]  # users' programs take only maintained packages from official sources
+issue = 157
+variants = ["reef"]
+files = [
+    ".agents/skills/**", "AGENTS.md", "docs/build.md",
+]
+
+[[change]]  # a restore leaves a connection open until what follows its commit ran
+issue = 158
+variants = ["reef"]
+files = ["src/app/platform/sqlite_backend/base.py", "tests/unit/platform/test_django_setup.py"]
+
+[[change]]  # the limits of the bundles fit a program without external access
+issue = 159
+variants = ["reef"]
+files = ["tests/integration/test_vue_bundles.py"]
+
+[[change]]  # an uploaded settings file stays until its import is stored
+issue = 160
+variants = ["reef"]
+files = [
+    "src/app/modules/transfer/adapters/config_exports.py", "tests/unit/modules/transfer/test_exports.py",
+]
+
+[[change]]  # the test of the locks really asks from a second process
+issue = 161
+variants = ["reef"]
+files = ["tests/support/asking_locks.py", "tests/unit/platform/test_locks.py"]

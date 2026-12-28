@@ -44,6 +44,7 @@ PYPROJECT_PATH = Path("pyproject.toml")
 # The files of one variant alone, each below variants/<name>/ under the path it has in a project
 # (docs/development.md); the setup step puts the chosen variant's at their place.
 VARIANTS_DIR = "variants"
+_BIOME_PATH = Path("biome.json")
 PACKAGE_JSON_PATH = Path("frontend/package.json")
 I18N_DIR = Path("config/frontend/i18n")
 CI_PATH = Path(".github/workflows/ci.yml")
@@ -107,7 +108,9 @@ SKIP_ORPHAN_FILES = frozenset(
     {
         "config/build/debian_runtime.toml",
         "config/build/targets.toml",
-        "reference/seed/reference.json",
+        "reference/seed/reference.tinydb",  # aquarium:variant reef
+        "reference/seed/reference.json",  # aquarium:variant layout
+        # aquarium:without scribe "reference/seed/reference.json",
         "docs/cli.md",
         "docs/openapi.json",
         "frontend/src/api/generated.ts",
@@ -629,7 +632,7 @@ def _leaving_python(
 def remove_i18n_prefixes(
     data: dict[str, Any], prefixes: list[str], current: str = ""
 ) -> dict[str, Any]:
-    """Removes keys matching any dotted prefix in `prefixes` and prunes empty dicts."""
+    """Removes keys matching any dotted prefix in `prefixes`, and the dicts this empties."""
     if not prefixes:
         return data
     cleaned: dict[str, Any] = {}
@@ -639,7 +642,7 @@ def remove_i18n_prefixes(
             continue
         if isinstance(value, dict):
             nested = remove_i18n_prefixes(value, prefixes, f"{dotted}.")
-            if nested:
+            if nested or not value:
                 cleaned[key] = nested
         else:
             cleaned[key] = value
@@ -928,11 +931,13 @@ def choose_variant(root: Path, variant: str) -> list[str]:
     if variant not in known:
         raise ValueError(f"unknown variant {variant!r}; there is {', '.join(known)}")
     moves = _variant_moves(root, variant)
+    manifest = load_manifest(root)
+    renames: dict[str, str] = manifest["variant"][variant].get("renames", {})
+    moves.update(renames)
     for name, place in moves.items():
         target = root / place
         target.parent.mkdir(parents=True, exist_ok=True)
         (root / name).rename(target)
-    manifest = load_manifest(root)
     others = replace(lacking(manifest, variant), variants=frozenset(known) - {variant})
     report = PruneReport()
     gone = _prune_files(root, manifest, others, report, dry_run=False)
@@ -942,6 +947,7 @@ def choose_variant(root: Path, variant: str) -> list[str]:
     _remove_variants_folder(root, known)
     _cleanup_empty_dirs(root, gone)
     changed = [*moves.values(), *report.updated_files, *_place_paths(root, variant)]
+    changed += _without_lines_of(root / _BIOME_PATH, renames)
     changed = list(dict.fromkeys([*changed, TARGETS_PATH.as_posix()]))
     tidy(root, changed)
     return [*changed, *_renew_skill_sums(root, changed)]
@@ -1020,6 +1026,18 @@ def placed_text(text: str, variant: str) -> str:
     lines = [line for line in text.splitlines(keepends=True) if instead_of(line) is None]
     bare = [(line, marker.sub("", line)) for line in lines]
     return "".join(left for line, left in bare if left == line or left.strip())
+
+
+def _without_lines_of(path: Path, names: Iterable[str]) -> list[str]:
+    """Takes the lines that name a renamed file out of a settings file, which has no markers."""
+    if not path.is_file():
+        return []
+    before = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    after = [line for line in before if not any(f'{name}"' in line for name in names)]
+    if after == before:
+        return []
+    path.write_text("".join(after), encoding="utf-8")
+    return [path.name]
 
 
 def _place_paths(root: Path, variant: str) -> list[str]:

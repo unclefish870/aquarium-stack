@@ -170,8 +170,10 @@ export const STATUS: StatusReport = {
     cores: 4,
     quota: null,
     workers: 4,
+    // aquarium:begin part many-workers
     workers_min: 2,
     workers_by_cores: 4,
+    // aquarium:end part many-workers
     threads_limit: 32,
     threads: 9,
     stage: 0,
@@ -187,15 +189,17 @@ export const STATUS: StatusReport = {
     rack_most: 512_000_000,
     cache_tmpfs: 1_024_000_000,
     // aquarium:end part rack-cache
-    workers_most: 3,
+    workers_most: 3, // aquarium:part many-workers
     workers_ceiling: 3, // aquarium:part worker-limit
     draining: 0,
     jobs_most: 8,
     jobs_ceiling: null,
     steward_requests: 51,
     mcp_steward_requests: 12,
+    // aquarium:begin variant reef
     shm_size: 1_073_741_824,
     shm_used: 2_000_000,
+    // aquarium:end variant reef
     // aquarium:begin part rack-cache
     cache_rack: 8_000_000,
     cache_entries: 120,

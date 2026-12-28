@@ -565,7 +565,16 @@ def _committed[R](  # noqa: PLR0913 - the call and how its answer is kept
         goes_out=lambda _done: True,
         what=f"cli {command.name}",
     )
+    # aquarium:begin part many-writers
     done = _until_committed(lambda: run_once(key, refusable, shape, development=_dev(app)))
+    # aquarium:end part many-writers
+    # aquarium:without many-writers apart = command.long  # it waits for someone outside
+    # aquarium:without many-writers dev = _dev(app)
+    # aquarium:without many-writers done = _until_committed(
+    # aquarium:without many-writers     lambda: run_once(
+    # aquarium:without many-writers         key, refusable, shape, development=dev, apart=apart
+    # aquarium:without many-writers     )
+    # aquarium:without many-writers )
     if isinstance(done, _Refused):
         raise done.error
     return done
@@ -581,7 +590,7 @@ def _until_committed[R](attempt: Callable[[], R]) -> R:
     As the web's steward sends a request again, for `CONFLICT_SECONDS`.
 
     Raises:
-        DatabaseBusyError: It lost, or waited for its turn, until then.
+        DatabaseBusyError: It lost for that long; the change was not made.
     """
     began = time.monotonic()
     tries = 0
@@ -591,9 +600,8 @@ def _until_committed[R](attempt: Callable[[], R]) -> R:
             return attempt()
         except LostCommit as lost:
             if time.monotonic() - began >= CONFLICT_SECONDS:
-                program = lost.tables.startswith(f"{PROGRAM}.")
-                file = "program.sqlite" if program else "core.sqlite"
-                raise DatabaseBusyError("database_busy", file=file, tries=tries) from lost
+                name = "program.sqlite" if PROGRAM in lost.tables else "core.sqlite"
+                raise DatabaseBusyError("database_busy", file=name, tries=tries) from lost
             time.sleep(random.random() * min(tries, 8) * CONFLICT_STEP_SECONDS)  # noqa: S311 - a random wait, no secret
 
 

@@ -99,13 +99,10 @@ def test_a_time_in_another_zone_comes_back_as_the_same_moment_in_utc(history: Ru
 
 
 def test_without_an_external_database_nothing_is_kept_and_the_list_says_so() -> None:
-    silent = ExternalDatabase(
-        # aquarium:begin part database-servers
-        replace(SETTINGS, host=""),
-        lambda: pytest.fail("the secret is read"),
-        # aquarium:end part database-servers
-        # aquarium:without database-servers replace(SETTINGS, name=""),
-    )
+    # aquarium:begin part database-servers
+    silent = ExternalDatabase(replace(SETTINGS, host=""), lambda: pytest.fail("the secret is read"))
+    # aquarium:end part database-servers
+    # aquarium:without database-servers silent = ExternalDatabase(replace(SETTINGS, name=""))
     history = SqlRunHistory(silent)
     assert history.record(_run(7)) == _run(7)
     assert history.forget_account("anna") == 0

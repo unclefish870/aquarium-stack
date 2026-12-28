@@ -20,7 +20,6 @@ update again does not back up again and push the backup that holds the data out 
 
 import logging
 import os
-import re
 import sqlite3
 from collections.abc import Callable, Sequence
 from contextlib import closing
@@ -245,5 +244,8 @@ def _copy(source: Path, target: Path, *, live: bool) -> None:
 
 def _companions(database: Path) -> tuple[Path, ...]:
     """The files SQLite and the database engine keep next to a database."""
-    beside = re.compile(rf"{re.escape(database.name)}-{database_engine.SIDE_FILES}")
-    return tuple(file for file in database.parent.iterdir() if beside.fullmatch(file.name))
+    named = (database.with_name(database.name + suffix) for suffix in ("-wal", "-shm"))
+    return (
+        *named,
+        *database.parent.glob(database.name + "-mw*"),  # aquarium:variant reef
+    )

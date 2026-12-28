@@ -319,11 +319,20 @@ def _files_text(files: StorageCapabilities, t: Translator) -> str:
 def _web_row(server: ServerStatus, t: Translator) -> _Row:
     name = t.text("status.row.web")
     if not server.running:
+        # aquarium:without many-workers detail = t.text("status.detail.web_off")
+        # aquarium:begin part many-workers
         detail = t.text(
             "status.detail.web_stopped", least=server.workers_min, by_cores=server.workers_by_cores
         )
+        # aquarium:end part many-workers
         return _Row(name, t.text("status.state.offline"), detail, None)
     # The threads stay out until they are counted, a moment after the start.
+    # aquarium:without many-workers key = "status.detail.web_threads"
+    # aquarium:without many-workers if server.threads is None:
+    # aquarium:without many-workers     key += "_uncounted"
+    # aquarium:without many-workers limit, threads = server.threads_limit, server.threads
+    # aquarium:without many-workers detail = t.text(key, limit=limit, threads=threads)
+    # aquarium:begin part many-workers
     detail = t.text(
         "status.detail.web_uncounted" if server.threads is None else "status.detail.web",
         workers=server.workers,
@@ -332,6 +341,7 @@ def _web_row(server: ServerStatus, t: Translator) -> _Row:
         limit=server.threads_limit,
         threads=server.threads,
     )
+    # aquarium:end part many-workers
     return _Row(name, t.text("status.state.online"), detail, True)
 
 
@@ -486,11 +496,14 @@ def _server_lines(server: ServerStatus, t: Translator) -> list[str]:
 def _operation_lines(server: ServerStatus, t: Translator) -> list[str]:
     """The caps, the stewards, `/dev/shm`, the caches, the watcher and the others."""
     lines = []
+    # aquarium:begin part many-workers
     if server.workers_most is not None:
+        # aquarium:end part many-workers
         # aquarium:begin part worker-limit
         source = "environment" if server.workers_ceiling is not None else "cores"
         # aquarium:end part worker-limit
-        # aquarium:without worker-limit source = "cores"
+        # aquarium:without worker-limit source = "cores"  # aquarium:part many-workers
+        # aquarium:begin part many-workers
         lines.append(
             t.text(
                 "status.workers_most",
@@ -498,6 +511,7 @@ def _operation_lines(server: ServerStatus, t: Translator) -> list[str]:
                 source=t.text(f"status.workers_source.{source}"),
             )
         )
+    # aquarium:end part many-workers
     if server.jobs_most is not None:
         source = "environment" if server.jobs_ceiling is not None else "program"
         lines.append(
@@ -511,6 +525,7 @@ def _operation_lines(server: ServerStatus, t: Translator) -> list[str]:
         lines.append(t.text("status.stewards", web=server.steward_requests))
     if server.mcp_steward_requests is not None:
         lines.append(t.text("status.mcp_steward", mcp=server.mcp_steward_requests))
+    # aquarium:begin variant reef
     if server.shm_size is not None and server.shm_used is not None:
         lines.append(
             t.text(
@@ -519,6 +534,7 @@ def _operation_lines(server: ServerStatus, t: Translator) -> list[str]:
                 size=units.size_text(server.shm_size),
             )
         )
+    # aquarium:end variant reef
     # aquarium:begin part rack-cache
     if server.cache_rack is not None:
         used = units.size_text(server.cache_rack)

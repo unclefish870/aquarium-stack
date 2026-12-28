@@ -17,8 +17,8 @@ from app.platform import database_engine, locks
 from app.platform.config_files import ConfigFiles
 from app.platform.document_format import DocumentsError
 from app.platform.document_record import Changeset, Delete, Put
-from app.platform.document_writer import DocumentFiles, switch_guards, writer_of
-from app.platform.documents import Documents, group_file, read_tables
+from app.platform.document_writer import DocumentFiles, writer_of
+from app.platform.documents import Documents, close_connections, group_file, read_tables
 from conftest import ROOT
 
 
@@ -54,10 +54,10 @@ def test_a_change_that_changes_nothing_writes_nothing(files: DocumentFiles, fold
     files.write_one("system", Changeset([Put("t", 1, {"v": 1})]))
     reader = Documents.of(group_file(folder, "system"))
     reader.all("t")
-    before = reader._version
+    before = reader._state
     files.write_one("system", Changeset([Put("t", 1, {"v": 1}), Delete("t", 2)]))
     reader.all("t")
-    assert reader._version == before
+    assert reader._state == before
 
 
 def test_a_write_waits_for_the_files_lock(files: DocumentFiles, tmp_path: Path) -> None:
@@ -78,11 +78,9 @@ def test_a_write_waits_for_the_files_lock(files: DocumentFiles, tmp_path: Path) 
 
 
 def test_no_document_is_written_or_read_while_a_restore_switches(
-    files: DocumentFiles, folder: Path, tmp_path: Path
+    files: DocumentFiles, folder: Path
 ) -> None:
     """BAK-04: also not one whose file is in neither state, before or after the switch."""
-    closed, held = switch_guards(folder, tmp_path / "locks")
-    assert held == ()
     read: list[object] = []
     threads = [
         threading.Thread(target=files.write_one, args=("new", Changeset([Put("t", 1, {"v": 1})]))),
@@ -91,7 +89,8 @@ def test_no_document_is_written_or_read_while_a_restore_switches(
         ),
     ]
     files.write_one("system", Changeset([Put("t", 1, {"v": 1})]))
-    with database_engine.exclusive(closed, wait=5):
+    close_connections()
+    with database_engine.exclusive([folder], wait=5):
         for thread in threads:
             thread.start()
         for thread in threads:

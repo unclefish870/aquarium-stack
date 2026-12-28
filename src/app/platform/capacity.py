@@ -1,10 +1,15 @@
 """What the container may use: cores for the web workers and the jobs, memory, pressure.
 
 The usable cores are the CPU affinity and the cgroup quota, the smaller value, rounded up; a
-hyperthread counts as a core. How many web workers `serve` runs, between the least and one per
-usable core, and with how many threads (UI-02), are the variant's values (platform/variant.py); the
-capacity regulator in the watcher chooses the number by the load (platform/regulator.py). These
-limits are constants, never settings. The job slots use the same
+# aquarium:begin part many-workers
+hyperthread counts as a core. `serve` runs between 2 web workers and one per usable core, each with
+up to 32 threads (UI-02); the capacity regulator in the watcher chooses the number by the load
+(platform/regulator.py). These limits are constants, never settings. The job slots use the same
+# aquarium:end part many-workers
+# aquarium:without many-workers hyperthread counts as a core. `serve` runs one web worker with up to
+# aquarium:without many-workers 16 threads (UI-02); the capacity regulator in the watcher renews it
+# aquarium:without many-workers (platform/regulator.py). These limits are constants, never settings.
+# aquarium:without many-workers The job slots use the same
 cores, the memory and the pressure of CPU and I/O. Everything is read from the container's own
 cgroup, v2 and the older v1 of some NAS systems, so that the program sees what Docker gave it, not
 the whole machine.
@@ -15,9 +20,12 @@ files does not. The limit is the container's; a container without one has what i
 the host has available (`MemAvailable`), at most the host's memory, so that the other services of
 the host, such as those of a NAS, come first. The memory emergency mode (CTR-16) steps down when
 memory runs short and the caches have nothing left to give (platform/memory_regulator.py), and back
+# aquarium:begin part many-workers
 up after lasting relief: stage 1 starts new jobs one at a time, stage 2 allows one web worker less
-than run now, and one less with each further step (never below the least, so with a single web
-worker this stage does not exist), stage 3 starts no new jobs.
+than run now, and one less with each further step (never below 2), stage 3 starts no new jobs.
+# aquarium:end part many-workers
+# aquarium:without many-workers up after lasting relief: stage 1 starts new jobs one at a time,
+# aquarium:without many-workers stage 3 starts no new jobs.
 `EmergencyMode` decides inside the regulator; `serve` acts.
 """
 
@@ -27,9 +35,21 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from app.platform.variant import MIN_WORKERS, MOST_WORKERS
-
+MIN_WORKERS = 2  # aquarium:part many-workers
+# aquarium:without many-workers # Exactly one: it counts and caches for the whole program.
+# aquarium:without many-workers MIN_WORKERS = 1
+# The threads of a web worker: the most requests it holds, long downloads and streams of events
+# among them; the steward sends it one fewer, so that the watcher's `/health` always gets through.
+THREADS = 32  # aquarium:part many-workers
+# aquarium:without many-workers THREADS = 16
 THREADS_IDLE_SECONDS = 30
+# The most short requests, whose answers do not flow yet, the steward sends one web worker at once:
+# a worker runs Python one thread at a time, and more such requests only fight for it; the
+# aquarium:begin part many-workers
+# regulator adds a worker instead (platform/regulator.py).
+# aquarium:end part many-workers
+# aquarium:without many-workers # others wait at the steward instead.
+SHORT_REQUESTS = 4
 # The memory emergency mode, backed by the load test (QUA-14).
 HIGH_SHARE = 0.85
 LOW_SHARE = 0.70
@@ -78,8 +98,12 @@ def quota_cores(cpu_max: str | None) -> float | None:
 
 
 def most_workers(cores: int) -> int:
-    """The most web workers: one per usable core, or the variant's number (platform/variant.py)."""
-    return max(MIN_WORKERS, cores if MOST_WORKERS is None else min(cores, MOST_WORKERS))
+    # aquarium:begin part many-workers
+    """The most web workers: one per usable core, and never fewer than the least, 2."""
+    return max(MIN_WORKERS, cores)
+    # aquarium:end part many-workers
+    # aquarium:without many-workers """The most web workers: one, however many cores there are."""
+    # aquarium:without many-workers return min(MIN_WORKERS, cores)
 
 
 def ceiling(text: str | None, *, least: int, most: int) -> int | None:
@@ -127,7 +151,7 @@ def _v1_quota(cgroup: Path) -> str | None:
 def web_threads(granian: int, proc: Path = PROC) -> int | None:
     """The threads of Granian's web workers now: the sum over the children of its process.
 
-    Granian grows each worker's pool under load up to `THREADS` and shrinks it when idle, so the
+    Granian grows each worker's pool under load up to THREADS and shrinks it when idle, so the
     number shows how busy the web is.
 
     Args:
@@ -421,7 +445,10 @@ class Decision:
     """What the emergency mode wants now.
 
     Attributes:
+        # aquarium:begin part many-workers
         stage: 0 normal, 1 jobs one at a time, 2 fewer web workers, 3 no new jobs.
+        # aquarium:end part many-workers
+        # aquarium:without many-workers stage: 0 normal, 1 jobs one at a time, 3 no new jobs.
         cap: The most web workers it allows, 0 for no cap of its own.
         reason: Why the stage changed, for the event; empty when it stayed.
     """
@@ -455,15 +482,23 @@ class EmergencyMode:
         """Takes one reading and returns the new state and what to do.
 
         A stage changes only after memory has been short for HOLD_SECONDS (or plentiful for
+        # aquarium:begin part many-workers
         RELIEF_SECONDS), one stage at a time, and at most once every CHANGE_SECONDS. Never fewer
         than MIN_WORKERS: while only that many run, stage 2 has no web worker to take, and stage
         1 steps down to 3 at once. Memory counts as short only while the caches have nothing
+        # aquarium:end part many-workers
+        # aquarium:without many-workers RELIEF_SECONDS), one stage at a time, and at most once every
+        # aquarium:without many-workers CHANGE_SECONDS. Memory counts as short only while the caches
+        # aquarium:without many-workers have nothing
         left to give (platform/memory_regulator.py): they shrink first.
 
         Args:
             memory: The reading.
             now: Monotonic seconds.
+            # aquarium:begin part many-workers
             workers: The web workers that run now; stage 2 allows one less.
+            # aquarium:end part many-workers
+            # aquarium:without many-workers workers: The web workers that run now.
             caches_exhausted: Every cache holds its least and memory stays short.
         """
         high = memory.share >= HIGH_SHARE or memory.pressure >= PRESSURE_HIGH
@@ -491,8 +526,10 @@ class EmergencyMode:
         base = min(self.cap or workers, workers)
         if self.stage == 0:
             stage, cap = 1, self.cap
+        # aquarium:begin part many-workers
         elif self.stage < LAST_STAGE and base > MIN_WORKERS:
             stage, cap = 2, base - 1
+        # aquarium:end part many-workers
         elif self.stage < LAST_STAGE:
             stage, cap = LAST_STAGE, max(MIN_WORKERS, base)
         else:
@@ -501,16 +538,20 @@ class EmergencyMode:
         return state, Decision(stage, cap, "memory_short")
 
     def _step_up(self, now: float) -> tuple[EmergencyMode, Decision]:
+        # aquarium:begin part many-workers
         """One stage back: from 3 jobs again one at a time, from 2 the cap lifted, then normal.
 
         The regulator adds web workers again only by the load, one at a time, and only while the
-        memory has room for one more (platform/regulator.py). Where only the least may ever run,
-        stage 2 has nothing to lift and is left out.
+        memory has room for one more (platform/regulator.py).
         """
-        if self.stage == LAST_STAGE and MOST_WORKERS != MIN_WORKERS:
+        if self.stage == LAST_STAGE:
             stage, cap = 2, self.cap
-        elif self.stage >= 2:  # noqa: PLR2004 - the stage of fewer web workers, or beyond it
+        elif self.stage == 2:  # noqa: PLR2004 - the stage of fewer web workers
             stage, cap = 1, 0
+        # aquarium:end part many-workers
+        # aquarium:without many-workers """One stage back: from 3 to 1, then normal."""
+        # aquarium:without many-workers if self.stage == LAST_STAGE:
+        # aquarium:without many-workers     stage, cap = 1, 0
         else:
             stage, cap = 0, 0
         state = replace(self, stage=stage, cap=cap, relief_since=now, changed_at=now)

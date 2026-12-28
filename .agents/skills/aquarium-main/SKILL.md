@@ -57,7 +57,8 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
    exception: it is declined. (PRI-04, PRI-05, STK-05)
 4. The package: for every purpose exactly one tool from `aquarium-stack`, used by its rule of use; never a second tool for
    the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages before custom
-   code: a finished package is made to fit even at effort; custom code only under a proven limit. (STK-01–STK-08)
+   code: a finished, maintained package from an official source is made to fit even at effort, and changed inside only
+   when the user asks for it; custom code only under a proven limit. (STK-01–STK-08)
 5. Ask by the kind of question: recommend on expert questions, present preferences as equal options, help find out
    facts; never ask twice. At most three questions per round, an answer in the user's own words always possible.
    (PRI-09, PLN-07)

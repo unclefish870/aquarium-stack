@@ -304,7 +304,7 @@ How this variant keeps them: in SQLite's key-value store (`dbm.sqlite3` of Pytho
 
 - **Reading:** every thread keeps one connection per file and sees the state of one moment, also while another process
   writes. One document is read from the file each time. What reads a whole table (`all`, `equal`, `between`, `ordered`)
-  keeps its documents and indexes in the process until the file's counter of writes moves.
+  keeps its documents and indexes in the process; after a write it reads only the documents that changed.
 - **Writing:** every process writes itself, one after the other under the lock of the file. A changeset is one
   transaction, safe on the disk when it ends. Only the documents it names are read and written, so a write takes as long
   with ten documents as with ten thousand.
@@ -479,10 +479,15 @@ writes stands in one queue with all the others.
   other. A request waits at most five seconds, every other writer 60, then `DatabaseBusyError`.
 - **A turn ends with its process:** it is a lock of the kernel on a file in `/dev/shm/aquarium`, so nobody waits for a
   writer that is gone, also after `kill -9`.
+- **A request reads first** and joins the queue at its first write (`platform/once_run.py`). When another writer
+  committed since its first read, SQLite refuses the write, everything rolls back, and the request comes again with its
+  turn from the start. Every other `atomic()` waits for its turn before it begins. A document takes the turn before it
+  is written, and a new file of the local gateway goes again with a lost try (`platform/lost_tries.py`).
 - **Keep the turn short.** While one transaction writes, every other writer of the container waits. Read, compute, open
-  files and ask services before it; many rows go in batches, each a transaction of its own. A request that changes data
-  is one transaction from its start to its answer (CTR-15) and has the turn that long: what waits for a service, a tool
-  or a long computation is a job (DAT-10), never part of the request.
+  files and ask services before it; many rows go in batches, each a transaction of its own. A request is one transaction
+  up to its answer (CTR-15) and keeps the turn from its first write on: what waits for a service, a tool or a long
+  computation is a job (DAT-10), never part of the request. A command marked `long` runs without a transaction around
+  it, for the few that must wait for someone outside; each write in it is a short transaction of its own.
 - **No older SQLite:** below 3.51.3 the program refuses to start (`sqlite_too_old`), since a log begun anew could make
   one connection overwrite pages of another.
 - **No other code opens the file of a database,** not even to read its first bytes: closing it would drop the locks
@@ -702,9 +707,17 @@ own.
 <!-- aquarium:end variant reef -->
 <!-- aquarium:begin variant cove -->
 What the one writer at a time adds: a transaction that writes begins with `BEGIN IMMEDIATE` once it has its turn
-(DAT-11), so it never loses against another one in the middle. SQLite folds its log into the file by itself and cuts it
-back to 16 MiB; nothing in the program calls a checkpoint. A reader that stays open keeps the log from being folded,
-one more reason for short ones.
+(DAT-11), so it never loses against another one in the middle; only a request begins by reading. SQLite folds its log
+into the file by itself and cuts it back to 16 MiB; only the repair after a failure of the disk calls a checkpoint. A
+reader that stays open keeps the log from being folded, one more reason for short ones.
+
+- **One wait for the disk for several commits** (`platform/shared_sync.py`): an `atomic()` commits, gives its turn away
+  and waits until its log is on the disk, together with the threads that committed meanwhile. No answer and no
+  `on_commit` hook runs before. Every other statement waits for the disk itself (`synchronous=FULL`).
+- **A failure of the disk** marks the database for every process: each change is refused at once
+  (`database_disk_failed`), reading goes on, `health` is unhealthy. The worker process repairs it every 30 seconds
+  (`platform/disk_repair.py`): it writes the whole log into the file, waits for the disk and checks the file, and only
+  then the mark goes. No code catches the error to go on writing.
 
 <!-- aquarium:end variant cove -->
 **Why.** With several processes (UI-02), SQLite's settings decide whether the program stays correct under load;

@@ -21,12 +21,13 @@
 
 # ---- /config: the program's own data ----
 
+# aquarium:begin variant reef
 [[place]]
 name = "core.sqlite"
 kind = "database"
 where = "/config"
 module = "kernel"
-purpose = "the core database, with the database engine's own files next to it"
+purpose = "the core database, with the files of SQLite and multiwriter next to it (`-wal`, `-shm`, `-mw*`)"
 kept = "its tables as listed below"
 backup = true
 
@@ -35,11 +36,10 @@ name = "program.sqlite"
 kind = "database"
 where = "/config"
 module = "kernel"
-purpose = "the program database, with the database engine's own files next to it; there even while no module keeps data in it"
+purpose = "the program database, with the files of SQLite and multiwriter next to it; there even while no module keeps data in it"
 kept = "its tables as listed below"
 backup = true
 
-# aquarium:begin variant reef
 [[place]]
 name = "documents/"
 kind = "config-folder"
@@ -58,8 +58,26 @@ purpose = "the kept results: what is expensive to compute and cheap to keep, suc
 kept = "at most `cache.files_max_mb` (256) megabytes; the clean-up removes the oldest results first"
 backup = false
 # aquarium:end variant reef
-
 # aquarium:begin variant cove
+
+[[place]]
+name = "core.sqlite"
+kind = "database"
+where = "/config"
+module = "kernel"
+purpose = "the core database, with the files of SQLite next to it (`-wal`, `-shm`)"
+kept = "its tables as listed below"
+backup = true
+
+[[place]]
+name = "program.sqlite"
+kind = "database"
+where = "/config"
+module = "kernel"
+purpose = "the program database, with the files of SQLite next to it; there even while no module keeps data in it"
+kept = "its tables as listed below"
+backup = true
+
 [[place]]
 name = "documents/"
 kind = "config-folder"
@@ -76,6 +94,15 @@ where = "/config"
 module = "kernel"
 purpose = "the kept results: what is expensive to compute and cheap to keep, such as the last check of each backup archive and the version and checksum of each external program; one document per result; a missing one is computed again; never replaced by a restore"
 kept = "at most `cache.files_max_mb` (256) megabytes; the clean-up removes the oldest results first"
+backup = false
+
+[[place]]
+name = ".variant"
+kind = "config-file"
+where = "/config"
+module = "kernel"
+purpose = "the variant of Aquarium whose program wrote the data; the program of another variant refuses to start on it and changes nothing"
+kept = "one file"
 backup = false
 # aquarium:end variant cove
 

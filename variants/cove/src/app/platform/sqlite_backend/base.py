@@ -7,6 +7,12 @@
   (platform/write_queue.py), then starts with `BEGIN IMMEDIATE`: it never loses against another
   writer in the middle. It gives the turn back after the commit or the rollback. A statement
   outside a transaction that may write waits for its turn as well; one that only reads never does.
+- A request that may change data (platform/once_run.py) reads first and waits for its turn at its
+  first write (`turn_at_first_write`). Had someone else committed since it began to read, SQLite
+  refuses that write (`LostTurn`), and the request comes again.
+- The commit of an `atomic()` waits for the disk together with those of other threads, after it
+  gave its turn back (platform/shared_sync.py): only its own transaction runs with
+  `synchronous=NORMAL`. Every other statement waits for the disk itself.
 - The reference database, which the program only reads, has a memory map of 256 MiB, its pages
   shared by every process.
 - No `AUTOINCREMENT`: a key still grows with each insert, and what removes old rows never removes
@@ -37,7 +43,8 @@ import re
 import sqlite3
 import time
 import weakref
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 # Any (QUA-02): Django's database backend passes on any arguments and parameters.
@@ -46,9 +53,10 @@ from typing import Any
 from django.db.backends.sqlite3 import base
 
 from app.platform import database_engine
-from app.platform.database import read_only_uri, run_again, shared_file
-from app.platform.database_engine import WRITING, check_beside, uri
+from app.platform.database import LostTurn, is_busy, read_only_uri, run_again, shared_file
+from app.platform.database_engine import FULL, WRITING, check_beside, uri
 from app.platform.meter import Meter, labels, measured
+from app.platform.shared_sync import SharedSync
 from app.platform.write_queue import WriteQueue
 
 # The pragmas of every connection.
@@ -96,7 +104,8 @@ def release_everywhere() -> int:
         raw = wrapper.connection
         if raw is None or wrapper.plain:
             continue
-        if wrapper.in_atomic_block:
+        # Django leaves the block before it commits, and autocommit off until its hooks may run.
+        if wrapper.in_atomic_block or not wrapper.autocommit:
             left += 1
             continue
         wrapper._identity = _RELEASED
@@ -132,11 +141,7 @@ def identity(path: Path) -> Identity:
 
 
 class Cursor(base.SQLiteCursorWrapper):
-    """Django's cursor; a statement outside a transaction that may write waits for its turn.
-
-    Only `execute`: `executemany` commits row by row outside a transaction, and Django runs it
-    inside `atomic()`.
-    """
+    """Django's cursor; a statement that may write waits for its turn unless it has it already."""
 
     wrapper: DatabaseWrapper
 
@@ -148,7 +153,8 @@ class Cursor(base.SQLiteCursorWrapper):
         """
         wrapper = self.wrapper
         if self.connection.in_transaction or wrapper.plain:
-            return super().execute(query, params)
+            with wrapper.writing(query):
+                return super().execute(query, params)
         statement = super().execute
         if _NO_WRITE.match(query):
             return run_again(
@@ -158,6 +164,15 @@ class Cursor(base.SQLiteCursorWrapper):
             return run_again(
                 lambda: statement(query, params), wrapper.file, retried=wrapper.retried
             )
+
+    def executemany(self, query: str, param_list: Any) -> Any:
+        """Runs the statement for every row; alone, each row is a change of its own."""
+        wrapper = self.wrapper
+        if self.connection.in_transaction or wrapper.plain or _NO_WRITE.match(query):
+            with wrapper.writing(query):
+                return super().executemany(query, param_list)
+        with database_engine.turn(wrapper.file):
+            return super().executemany(query, param_list)
 
 
 class DatabaseWrapper(base.DatabaseWrapper):
@@ -170,9 +185,16 @@ class DatabaseWrapper(base.DatabaseWrapper):
     _identity: Identity = None
     _read_only = False
     plain = False
+    # The next transaction waits for its turn at its first write, not at its beginning.
+    turn_at_first_write = False
+    # The open transaction read before it had its turn, so its first write may be refused.
+    _read_first = False
     _begun: float | None = None
     # The queue this connection has its turn in, while a transaction is open.
     _turn: WriteQueue | None = None
+    # The log this transaction shares its wait for the disk on, and whether it wrote.
+    _log: SharedSync | None = None
+    _wrote = False
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -263,45 +285,127 @@ class DatabaseWrapper(base.DatabaseWrapper):
         return current is not None and current != self._identity
 
     def _start_transaction_under_autocommit(self) -> None:
-        """Waits for the turn, then `BEGIN IMMEDIATE`; the time to the commit is counted (LOG-13).
+        """Begins a transaction, with its turn unless it waits for that at its first write.
 
         Raises:
             DatabaseBusyError: The turn did not come in time.
+            DatabaseDiskError: The disk failed to keep an earlier change.
         """
-        self._begun = time.monotonic() if measured() else None
+        self._begun, self._wrote = None, False
+        self._read_first, self.turn_at_first_write = self.turn_at_first_write, False
         if self.plain:
             super()._start_transaction_under_autocommit()  # type: ignore[misc]  # not in the stubs
             return
-        queue = database_engine.queue(self.file)
-        queue.enter()
-        self._turn = queue
         try:
-            self.cursor().execute("BEGIN IMMEDIATE")
+            if not self._read_first:
+                self._take_turn()
+            self._log = database_engine.shared_log(self.file)
+            if self._log is not None:
+                self.connection.execute("PRAGMA synchronous = NORMAL")
+            self.cursor().execute("BEGIN" if self._turn is None else "BEGIN IMMEDIATE")
         except BaseException:
             self._give_back()
             raise
 
+    @contextmanager
+    def writing(self, query: str) -> Iterator[None]:
+        """Runs a statement of a transaction, with the turn when it may write.
+
+        Raises:
+            LostTurn: Someone else committed since the transaction began to read.
+        """
+        if self.plain or _NO_WRITE.match(query):
+            yield
+            return
+        if self._turn is None:
+            self._take_turn()
+        self._wrote = True
+        try:
+            yield
+        except sqlite3.OperationalError as error:
+            if self._read_first and is_busy(error):
+                raise LostTurn from error
+            raise
+
+    def take_turn_now(self) -> None:
+        """Takes the turn of an open transaction that waits for it until its first write.
+
+        Raises:
+            LostTurn: Someone else committed since the transaction began to read.
+            DatabaseBusyError: The turn did not come in time.
+        """
+        if self.connection is None or not self.connection.in_transaction or self._turn is not None:
+            return
+        self._take_turn()
+        try:
+            # Changes nothing without `auto_vacuum`, but takes SQLite's right to write.
+            self.connection.execute("PRAGMA incremental_vacuum(1)").fetchall()
+        except sqlite3.OperationalError as error:
+            if is_busy(error):
+                raise LostTurn from error
+            raise
+
+    def _take_turn(self) -> None:
+        """Waits for the turn; the time from here to the commit is counted (LOG-13)."""
+        self._begun = time.monotonic() if measured() else None
+        queue = database_engine.queue(self.file)
+        queue.enter()
+        self._turn = queue
+        database_engine.refuse_unkept(self.file)
+        if self._log is not None:  # one that began to read before a repair
+            self._log = database_engine.shared_log(self.file) or self._log
+
     def _give_back(self) -> None:
-        """Gives the turn back once the transaction is over."""
+        """Every statement waits for the disk itself again, and the next writer has its turn."""
+        shared, self._log = self._log, None
         queue, self._turn = self._turn, None
-        if queue is not None:
-            queue.leave()
+        try:
+            if shared is not None and self.connection is not None:
+                self.connection.execute(FULL)
+        finally:
+            if queue is not None:
+                queue.leave()
 
     def _commit(self) -> None:
-        """Commits; a commit that went through is counted with its time since the wait began.
+        """Commits, gives the turn back, and returns once the change is on the disk.
 
         A commit that fails leaves the transaction open: Django rolls it back, and only then the
         next writer has its turn.
+
+        Raises:
+            DatabaseDiskError: The disk failed; whether the change is kept is unknown.
         """
+        if self._wrote:
+            self._refuse_unkept()
         super()._commit()  # type: ignore[misc]  # not in the stubs
+        log, begun = self._log, self._begun
+        number = log.committed() if log is not None and self._wrote else 0
+        self._begun, self._wrote = None, False
         self._give_back()
-        begun, self._begun = self._begun, None
+        if log is not None and number:
+            try:
+                log.wait(number)
+            except BaseException:
+                self.run_on_commit = []  # they follow a change that is kept, never this one
+                raise
         if begun is not None:
             self._count("sqlite_commit", (time.monotonic() - begun) * 1000)
 
+    def _refuse_unkept(self) -> None:
+        """Rolls the change back when the disk failed since it began.
+
+        Django rolls back only after an error of a database, and its next step would commit.
+        """
+        try:
+            database_engine.refuse_unkept(self.file)
+        except BaseException:
+            self.run_on_commit = []
+            self._rollback()
+            raise
+
     def _rollback(self) -> None:
         """Rolls back; nothing is counted."""
-        self._begun = None
+        self._begun, self._wrote = None, False
         try:
             super()._rollback()  # type: ignore[misc]  # not in the stubs
         finally:
@@ -312,6 +416,7 @@ class DatabaseWrapper(base.DatabaseWrapper):
         try:
             super()._close()  # type: ignore[misc]  # not in the stubs
         finally:
+            self._log = None  # the closed connection needs no pragma any more
             self._give_back()
 
     def retried(self, ms: float) -> None:

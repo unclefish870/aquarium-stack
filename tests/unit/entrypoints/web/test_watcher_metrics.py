@@ -167,19 +167,25 @@ def test_each_steward_s_limit_by_the_memory_has_its_door() -> None:
 
 def test_the_caps_dev_shm_and_the_shared_entries_are_gauges() -> None:
     server = ServerStatus(
-        True, 4, None, 2, 2, 4, 32, 40, 0, 900, 1000, 1.0,
-        workers_most=3, jobs_most=8, shm_size=1 << 30, shm_used=4096,
+        True, 4, None, 2, 2, 4, 32, 40, 0, 900, 1000, 1.0,  # aquarium:part many-workers
+        # aquarium:without many-workers True, 4, None, 2, 32, 40, 0, 900, 1000, 1.0,
+        workers_most=3, jobs_most=8, shm_size=1 << 30, shm_used=4096,  # aquarium:part scribe
+        # aquarium:without scribe workers_most=3, jobs_most=8,  # aquarium:part many-workers
+        # aquarium:without many-workers jobs_most=8,
         workers_ceiling=3,  # aquarium:part worker-limit
         cache_entries=12,  # aquarium:part rack-cache
     )  # fmt: skip
     lines = list(_operation("myprog", server))
     samples = _samples(lines)
-    assert samples["myprog_web_workers_most"] == "3"
+    assert samples["myprog_web_workers_most"] == "3"  # aquarium:part many-workers
+    # aquarium:without many-workers assert "myprog_web_workers_most" not in samples
     assert samples["myprog_web_workers_ceiling"] == "3"  # aquarium:part worker-limit
     assert samples["myprog_jobs_most"] == "8"
     assert "myprog_jobs_ceiling" not in samples  # no JOBS_MAX_PARALLEL
+    # aquarium:begin part scribe
     assert samples["myprog_shm_bytes"] == str(1 << 30)
     assert samples["myprog_shm_used_bytes"] == "4096"
+    # aquarium:end part scribe
     assert samples["myprog_cache_rack_entries"] == "12"  # aquarium:part rack-cache
-    assert "# TYPE myprog_shm_bytes gauge" in lines
+    assert "# TYPE myprog_shm_bytes gauge" in lines  # aquarium:part scribe
     assert list(_operation("myprog", None)) == []

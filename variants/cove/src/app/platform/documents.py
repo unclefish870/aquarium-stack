@@ -12,10 +12,11 @@ A file holds one entry per document, under `<table>/<id>`, its value the documen
 Reading: every thread keeps one connection per file open (`dbm.sqlite3` ties a connection to its
 thread) and reads the state of one moment, while another process writes. One document is read from
 the file each time. What reads a whole table, `all`, `equal`, `between` and `ordered`, keeps the
-documents and indexes in the process (platform/document_index.py) as long as `_version` stays; the
-memory regulator bounds them.
+documents and indexes in the process (platform/document_index.py), bounded by the memory regulator.
+After a change it reads only the changed documents: SQLite gives each entry that is written the
+next `rowid`, and `_version`, written last, always has the highest.
 
-Writing: every process writes itself (platform/document_writer.py).
+Writing: every process writes itself (platform/document_writer.py), on the thread's connection.
 
 `dbm.sqlite3` offers a mapping of keys and values. A transaction over several documents and the
 range of one table need its connection, the attribute `_cx`; only this module uses it, and a
@@ -31,19 +32,44 @@ import json
 import os
 import secrets
 import sqlite3
-import sys
 import threading
 import time
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import closing, contextmanager, suppress
 from pathlib import Path, PurePosixPath
-from typing import Any, ClassVar
+from typing import Any, ClassVar, NamedTuple
 
+from app.kernel.errors import DomainError
 from app.platform import database_engine, memory_share
 from app.platform.database import shared_file
 from app.platform.document_format import GROUP, DocumentsError, Tables, decode, encode
-from app.platform.document_index import DocumentsShare, Index, counted
+from app.platform.document_index import Document, DocumentsShare, KeptTable, counted
 from app.platform.files import decode_json, encode_json
+
+__all__ = [
+    "SHARE",
+    "SUFFIX",
+    "Document",
+    "Documents",
+    "DocumentsError",
+    "Key",
+    "Store",
+    "backup_name",
+    "build_shipped",
+    "check_backup",
+    "close_connections",
+    "copy_into_backup",
+    "decoded",
+    "group_file",
+    "in_place",
+    "is_damaged",
+    "keep",
+    "read_tables",
+    "readable",
+    "shipped_file",
+    "take_from_backup",
+    "write_new",
+]
 
 # A group's file: `<group>.dbm` in the documents' folder.
 SUFFIX = ".dbm"
@@ -58,8 +84,6 @@ _FIRST_VERSION_MOST = 2**62
 _BUSY_MS = 30_000
 # The page cache of one connection, in KiB; each thread has one per file.
 _CACHE_KIB = 256
-# What an entry takes beside its value, about: its key twice, in the table and in the index.
-_ENTRY_BYTES = 80
 # The least that must be free in a file before it is written anew without the free pages.
 _SHRINK_BYTES = 256 * 1024
 
@@ -67,12 +91,27 @@ type Key = tuple[str, int]
 """A document: its table and its ID."""
 
 
-class Document(dict[str, Any]):  # Any (QUA-02): documents are schemaless by definition (DAT-07)
-    """A document with the ID it lies under."""
+class State(NamedTuple):
+    """Which state of a file a transaction reads.
 
-    def __init__(self, value: Mapping[str, Any], doc_id: int) -> None:
-        super().__init__(value)
-        self.doc_id = doc_id
+    Args:
+        version: The number of its last write.
+        row: The `rowid` of the entry with that number, the highest in the file.
+        schema: SQLite's own number, which changes when `VACUUM` gives every entry a new `rowid`.
+    """
+
+    version: int
+    row: int
+    schema: int
+
+    def follows(self, before: State) -> bool:
+        """Whether only the entries above `before.row` are new since; `False` for another file.
+
+        Every write counts the version up by one and the `rowid` by at least one. A new file starts
+        at a random version, so it never passes for the one it replaced.
+        """
+        writes = self.version - before.version
+        return self.schema == before.schema and 0 <= writes <= self.row - before.row
 
 
 def group_file(folder: Path, group: str) -> Path:
@@ -146,15 +185,15 @@ class Store:
                 name = database_engine.uri(path, created=True)
                 with closing(sqlite3.connect(name, uri=True)) as probe:
                     has_table = _has_table(probe, new=create)
-                # `c` also for a file without its table: a process that was killed between making
-                # the two left it so, and it holds no documents yet. Else `w`, which leaves its
-                # time.
+                # `c` also for a file whose process was killed before it made the table. Else `w`,
+                # which leaves the file's time as it is.
                 self._store = _opened(path, "w" if has_table else "c")
                 self.identity = _identity(path)
             self.cx.execute(f"PRAGMA busy_timeout = {_BUSY_MS}")
             self.cx.execute(f"PRAGMA cache_size = -{_CACHE_KIB}")
             # Every commit on disk when it returns (DAT-14).
-            self.cx.execute("PRAGMA synchronous = FULL")
+            self.cx.execute(database_engine.FULL)
+            self.cx.execute(f"PRAGMA journal_size_limit = {database_engine.LOG_BYTES}")
         except BaseException:
             self.close()
             raise
@@ -203,6 +242,29 @@ class Store:
         found = self.value(_VERSION)
         return 0 if found is None else int(found)
 
+    def state(self) -> State:
+        """The state this transaction reads."""
+        found = self.cx.execute("SELECT rowid, value FROM Dict WHERE key = ?", (_VERSION,))
+        row, version = found.fetchone() or (0, 0)
+        return State(int(version), row, self._number("schema_version"))
+
+    def written_since(self, row: int) -> Iterator[tuple[Key, bytes]]:
+        """The documents written after the entry with this `rowid`, as they are stored."""
+        yield from _documents(
+            self.cx.execute("SELECT key, value FROM Dict WHERE rowid > ?", (row,))
+        )
+
+    def count(self, table: str) -> int:
+        """How many documents a table has."""
+        sql = "SELECT count(*) FROM Dict WHERE key >= ? AND key < ?"
+        return int(self.cx.execute(sql, _range(table)).fetchone()[0])
+
+    def ids(self, table: str) -> set[int]:
+        """The IDs of a table's documents."""
+        sql = "SELECT key, x'' FROM Dict WHERE key >= ? AND key < ?"
+        rows = self.cx.execute(sql, _range(table))
+        return {key[1] for key, _ in _documents(rows, table)}
+
     def value(self, key: bytes) -> bytes | None:
         """The value of an entry; `None` without it."""
         row = self.cx.execute("SELECT value FROM Dict WHERE key = ?", (key,)).fetchone()
@@ -217,15 +279,9 @@ class Store:
         if table is None:
             rows = self.cx.execute("SELECT key, value FROM Dict ORDER BY key")
         else:
-            start = f"{table}/".encode()
-            rows = self.cx.execute(
-                "SELECT key, value FROM Dict WHERE key >= ? AND key < ?",
-                (start, start[:-1] + bytes([start[-1] + 1])),
-            )
-        for key, value in rows:
-            parsed = _parsed(bytes(key))
-            if parsed is not None and table in {None, parsed[0]}:
-                yield parsed, bytes(value)
+            sql = "SELECT key, value FROM Dict WHERE key >= ? AND key < ?"
+            rows = self.cx.execute(sql, _range(table))
+        yield from _documents(rows, table)
 
     def change(self, documents: Mapping[Key, bytes | None]) -> None:
         """Sets or deletes documents in one transaction and counts the version up."""
@@ -306,6 +362,21 @@ def _key(key: Key) -> bytes:
     return f"{key[0]}/{key[1]}".encode()
 
 
+def _range(table: str) -> tuple[bytes, bytes]:
+    """The first key of a table's documents, and the first one after them."""
+    return f"{table}/".encode(), f"{table}0".encode()  # `0` follows `/`
+
+
+def _documents(
+    rows: Iterable[tuple[bytes, bytes]], table: str | None = None
+) -> Iterator[tuple[Key, bytes]]:
+    """The entries that are documents, of one table or of every one."""
+    for key, value in rows:
+        parsed = _parsed(bytes(key))
+        if parsed is not None and table in {None, parsed[0]}:
+            yield parsed, bytes(value)
+
+
 def _parsed(key: bytes) -> Key | None:
     """The table and ID of an entry; `None` for one that is no document."""
     table, slash, number = key.decode("utf-8", "replace").rpartition("/")
@@ -372,13 +443,9 @@ class Documents:
         self.path = path
         self._shipped = shipped
         self._lock = threading.RLock()
-        self._version: int | None = None  # of what is kept
+        self._state: State | None = None  # of what is kept
         self._given_up: tuple[int, ...] | None = None  # the damaged file nobody opens any more
-        self._kept: dict[str, list[Document]] = {}
-        self._sizes: dict[tuple[str, str], int] = {}
-        self._indexes: dict[tuple[str, str], Index[Document]] = {}
-        # When each kept table (field empty) and each index was used last, for `drop_oldest`.
-        self._used: dict[tuple[str, str], float] = {}
+        self._kept: dict[str, KeptTable] = {}
 
     @classmethod
     def of(cls, path: Path, *, shipped: bool = False) -> Documents:
@@ -421,13 +488,13 @@ class Documents:
         """Every document of a table, by its ID."""
         memory_share.look()
         with self._lock:
-            return _copies(self._whole(table))
+            return _copies(self._table(table).all())
 
     def equal(self, table: str, field: str, value: object) -> list[Document]:
         """The documents whose field holds the value, through the field's index."""
         memory_share.look()
         with self._lock:
-            return _copies(self._index(table, field).equal(value))
+            return _copies(self._table(table).index(field).equal(value))
 
     def between(
         self,
@@ -441,14 +508,14 @@ class Documents:
         """The documents whose field lies between two values, in order, through the index."""
         memory_share.look()
         with self._lock:
-            index = self._index(table, field)
+            index = self._table(table).index(field)
             return _copies(index.between(low, high, inclusive=inclusive))
 
     def ordered(self, table: str, field: str, *, reverse: bool = False) -> list[Document]:
         """The documents with the field, ordered by it, through the index."""
         memory_share.look()
         with self._lock:
-            return _copies(self._index(table, field).ordered(reverse=reverse))
+            return _copies(self._table(table).index(field).ordered(reverse=reverse))
 
     def tables(self) -> set[str]:
         """The names of the tables in the file."""
@@ -456,15 +523,24 @@ class Documents:
             return set() if store is None else {key[0] for key, _ in store.documents()}
 
     @contextmanager
-    def _reading(self) -> Iterator[Store | None]:
-        """This thread's connection; `None` for a missing file. After an error it is closed."""
+    def store(self) -> Iterator[Store | None]:
+        """This thread's connection; `None` for a missing file. After an error it is closed.
+
+        Raises:
+            DocumentsError: `documents_damaged`, the file cannot be opened.
+        """
         with readable(self.path):
             store = self._store()
-            try:
-                yield store
-            except BaseException:
-                _close(self.path)
-                raise
+        try:
+            yield store
+        except BaseException:
+            _close(self.path)
+            raise
+
+    @contextmanager
+    def _reading(self) -> Iterator[Store | None]:
+        with readable(self.path), self.store() as store:
+            yield store
 
     def _store(self) -> Store | None:
         """The connection to the file now in its place; one to another file is closed."""
@@ -486,47 +562,40 @@ class Documents:
         _MINE.stores[self.path] = (opened, Documents._round)
         return opened
 
-    def _whole(self, table: str) -> list[Document]:
-        """The documents of a table as this process keeps them, read again after a change."""
+    def _table(self, name: str) -> KeptTable:
+        """The documents of a table as this process keeps them, brought up to date first."""
         with self._reading() as store:
             if store is None:
-                self._keep_nothing()
-                return []
+                self._state = None
+                self._kept.clear()
+                return KeptTable(())
             with store.transaction():
-                version = store.version()
-                if version != self._version:
-                    self._keep_nothing()
-                    self._version = version
-                found = self._kept.get(table)
+                self._catch_up(store)
+                found = self._kept.get(name)
                 counted(hit=found is not None)
                 if found is None:
-                    found = sorted(
-                        (
-                            Document(decoded(value, self.path), key[1])
-                            for key, value in store.documents(table)
-                        ),
-                        key=lambda document: document.doc_id,
+                    found = self._kept[name] = KeptTable(
+                        Document(decoded(value, self.path), key[1])
+                        for key, value in store.documents(name)
                     )
-                    self._kept[table] = found
-                    self._sizes[(table, "")] = sum(sys.getsizeof(one) for one in found)
-        self._used[(table, "")] = time.monotonic()
+        found.used = time.monotonic()
         return found
 
-    def _index(self, table: str, field: str) -> Index[Document]:
-        documents = self._whole(table)  # first: a change of the file drops the index
-        index = self._indexes.get((table, field))
-        if index is None:
-            index = self._indexes[(table, field)] = Index(documents, field)
-            self._sizes[(table, field)] = index.size
-        self._used[(table, field)] = time.monotonic()
-        return index
-
-    def _keep_nothing(self) -> None:
-        self._version = None
-        self._kept.clear()
-        self._indexes.clear()
-        self._sizes.clear()
-        self._used.clear()
+    def _catch_up(self, store: Store) -> None:
+        """Brings what others wrote since into the kept tables."""
+        now, before = store.state(), self._state
+        if now == before:
+            return
+        if before is None or not now.follows(before):
+            self._kept.clear()
+        elif self._kept:
+            for (name, number), value in store.written_since(before.row):
+                if name in self._kept:
+                    self._kept[name].put(Document(decoded(value, self.path), number))
+            for name, table in self._kept.items():
+                if store.count(name) != len(table):  # some were deleted
+                    table.keep_only(store.ids(name))
+        self._state = now
 
     def stored_bytes(self) -> int:
         """How many bytes the documents take on the disk, freed pages left out; 0 without a file."""
@@ -536,26 +605,24 @@ class Documents:
     def cached_bytes(self) -> int:
         """What the kept tables and indexes of the file hold, estimated."""
         with self._lock:
-            return sum(self._sizes.values())
+            return sum(table.size for table in self._kept.values())
 
     def drop_oldest(self) -> int:
-        """Drops the kept table or index used longest ago; the bytes it held, 0 for none."""
+        """Drops from the table used longest ago an index, or the table once it has none.
+
+        Returns:
+            The bytes it held, 0 for none.
+        """
         with self._lock:
-            if not self._sizes:
+            if not self._kept:
                 return 0
-            oldest = min(self._sizes, key=lambda part: self._used.get(part, 0.0))
-            table, field = oldest
-            if field:
-                del self._indexes[oldest]
-            else:
-                del self._kept[table]
-            self._used.pop(oldest, None)
-            return self._sizes.pop(oldest)
+            name = min(self._kept, key=lambda table: self._kept[table].used)
+            return self._kept[name].drop_oldest_index() or self._kept.pop(name).size
 
     def oldest_use(self) -> float | None:
-        """When the part used longest ago was used; `None` while it holds none."""
+        """When the table used longest ago was used; `None` while it holds none."""
         with self._lock:
-            return min((self._used.get(part, 0.0) for part in self._sizes), default=None)
+            return min((table.used for table in self._kept.values()), default=None)
 
 
 def _copies(documents: Iterable[Document]) -> list[Document]:
@@ -638,19 +705,13 @@ def _is_documents(relative: PurePosixPath) -> bool:
     return relative.parent == PurePosixPath(_FOLDER) and relative.suffix == SUFFIX
 
 
-def document_bytes(document: Mapping[str, Any]) -> int:
-    """About how many bytes of its file a document takes, with its entry and the one of the key."""
-    return len(encode_json(document)) + _ENTRY_BYTES
-
-
-def backup_name(relative: str) -> str:
+def backup_name(config: Path, path: Path) -> str:
     """The name a file of /config has in a backup: the documents lie there as `<group>.json`.
 
-    Every variant writes them in one format (platform/document_format.py), so that a backup never
-    depends on the store, and one from here is valid in a program of Aquarium Reef.
+    So a backup never depends on the store: it is the same text whatever program reads it.
     """
-    path = PurePosixPath(relative)
-    return str(path.with_suffix(_TEXT_SUFFIX)) if _is_documents(path) else relative
+    relative = PurePosixPath(path.relative_to(config))
+    return str(relative.with_suffix(_TEXT_SUFFIX) if _is_documents(relative) else relative)
 
 
 def copy_into_backup(source: Path, target: Path) -> bool:
@@ -666,14 +727,22 @@ def copy_into_backup(source: Path, target: Path) -> bool:
     return True
 
 
-def readable_from_backup(relative: str) -> bool:
-    """Whether this variant reads a file of a backup (BAK-04).
+def check_backup(folder: Path, then: Callable[[Path], object]) -> None:
+    """Refuses a backup whose documents are kept in another way than as text (BAK-04).
 
-    The larger variants keep their documents as files of another kind: their backups are refused
-    before anything changes, as a restore without the documents would lose them unnoticed.
+    A larger variant keeps them so. A restore without them would lose them unnoticed.
+
+    Args:
+        folder: The unpacked backup, before anything changes.
+        then: The next check of it.
+
+    Raises:
+        DomainError: `backup_other_variant`.
     """
-    path = PurePosixPath(relative)
-    return path.parent != PurePosixPath(_FOLDER) or path.suffix == _TEXT_SUFFIX
+    for file in sorted((folder / _FOLDER).glob("*")):
+        if file.suffix != _TEXT_SUFFIX:
+            raise DomainError("backup_other_variant", file=f"{_FOLDER}/{file.name}")
+    then(folder)
 
 
 def take_from_backup(folder: Path) -> None:
@@ -690,28 +759,37 @@ def take_from_backup(folder: Path) -> None:
         text.unlink()
 
 
-def keep(current: Path, restored: Path) -> bool:
-    """Copies documents a restore keeps, while its switch holds every file closed (BAK-04).
+def keep(config: Path, restored: Path, kept_out: Iterable[str]) -> Iterator[str]:
+    """Copies the documents a restore keeps, while its switch holds every file closed (BAK-04).
 
-    Its log may still be beside it, after a power failure, so SQLite makes the copy. A damaged file
-    is left behind: what is left out of a backup can be made again.
+    Args:
+        config: The config volume.
+        restored: The unpacked backup, which is switched in.
+        kept_out: The files left out of backups, relative to /config.
 
     Returns:
-        Whether it was a file of documents.
+        Those that are no documents, which any copy keeps.
     """
-    if not _is_documents(PurePosixPath(current.parent.name, current.name)):
-        return False
-    restored.parent.mkdir(parents=True, exist_ok=True)
+    for relative in sorted(kept_out):
+        current, target = config / relative, restored / relative
+        if not _is_documents(PurePosixPath(relative)):
+            yield relative
+        elif current.exists() and not target.exists():
+            _copy_documents(current, target)
+
+
+def _copy_documents(source: Path, target: Path) -> None:
+    """Copies a file through SQLite: its log may still be beside it, after a power failure.
+
+    A damaged file is left behind: what is left out of a backup can be made again.
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
     try:
-        shared_file(restored)
-        with (
-            closing(sqlite3.connect(current)) as source,
-            closing(sqlite3.connect(restored)) as copy,
-        ):
-            source.backup(copy)
+        shared_file(target)
+        with closing(sqlite3.connect(source)) as current, closing(sqlite3.connect(target)) as copy:
+            current.backup(copy)
     except sqlite3.Error:
-        restored.unlink(missing_ok=True)
-    return True
+        target.unlink(missing_ok=True)
 
 
 def build_shipped(seed: Path, *, stale: bool = False) -> None:

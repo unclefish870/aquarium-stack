@@ -10,6 +10,9 @@ owner's yes to its text, and so does every new check, test or test project
 
 ## The two kinds of releases
 
+Aquarium has one version and one release for all its variants, and its toolchain is one archive per architecture, never
+one per variant.
+
 There are two kinds, a release and a release candidate, and nothing else: no alpha, no beta, no release for the
 toolchain, no release with single files. A candidate is a complete release. Only this differs:
 
@@ -19,7 +22,7 @@ toolchain, no release with single files. A candidate is a complete release. Only
 | when | the owner asks for one | an archived file changed since the last release (below), or the owner asks for one |
 | CI of its pull request | the long run: `full` and the whole mutation suite | the short check, never the long run |
 | package check before it | yes | no, it belongs to the release |
-| mark on GitHub | latest | pre-release, never latest; a project gets it only when it asks for one (`--include-prerelease`) |
+| mark on GitHub | latest | pre-release, never latest; a project never takes one (REL-12); `--include-prerelease` is there for Aquarium's own test projects |
 
 Everything else is the same for both: the branch, the changelog entry, [the page](#the-page-of-a-release), all six
 attachments, the checks, the draft and [the way it goes online](#4-publishing).
@@ -190,14 +193,17 @@ merge run on `main` is green, before the release branch starts.
 ## 3. The release branch
 
 The release itself is a commit `chore(release): prepare vX.Y.Z` on its own branch `release-X.Y.Z` with its own pull
-request, never in the same commit or pull request as fixes or features, not even for a small patch. What the release
-contains is on `main` before, through its own pull requests. The pull request closes the issue of the release (`Closes
-#<n>`, [the scope](#1-the-scope)) and names how many files each variant has for itself, now and at the last release
-(`scripts/dev python3 scripts/maintain/variant_parts.py count`): when the numbers grow, the variants drift apart, and
-the pull request says why. A candidate goes the same way with its own version (`chore(release): prepare
-vX.Y.Z-rc.N` on `release-X.Y.Z-rc.N`), and the issue of the release stays open. In all steps below, `X.Y.Z` stands for
-its version too. A bug found while a release is prepared, by a check or otherwise, is fixed in the release branch and
-goes into the release pull request, without a branch or a run of its own; then only the red test and what never ran are
+request, never in the same commit or pull request as features or fixes, not even for a small patch; only a bug that its
+own checks find is fixed there (below). What the release contains is on `main` before, through its own pull requests.
+The pull request closes the issue of the release (`Closes #<n>`, [the scope](#1-the-scope)) and names how many files
+each variant has for itself, now and at the last release (`scripts/dev python3 scripts/maintain/variant_parts.py
+count`): when the numbers grow, the variants drift apart, and the pull request says why. After the release, the first
+change empties `variants/changes.toml`, whose entries belong to the release before
+([docs/development.md](../docs/development.md#variants)). A candidate goes the same way with its own version
+(`chore(release): prepare vX.Y.Z-rc.N` on `release-X.Y.Z-rc.N`), and the issue of the release stays open. In all steps
+below, `X.Y.Z` stands for its version too. A bug that the checks of the release find, above all its run on GitHub, is
+fixed in the release branch and goes into the release pull request, without a branch or a run of its own; every other
+one was fixed in a branch before the release branch starts. After such a fix, only the red test and what never ran are
 repeated, nothing from the start.
 
 1. **Set the version everywhere:** `[standards].version` in `config/build/targets.toml`, `[project].version` in

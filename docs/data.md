@@ -106,12 +106,15 @@ Generated from `config/build/data_map.toml` (`scripts/generate_docs.py`); do not
 
 | Entry | Content | Kept | Backup |
 | --- | --- | --- | --- |
-| `core.sqlite` | the core database, with the database engine's own files next to it | its tables as listed below | yes |
-| `program.sqlite` | the program database, with the database engine's own files next to it; there even while no module keeps data in it | its tables as listed below | yes |
+| `core.sqlite` | the core database, with the files of SQLite and multiwriter next to it (`-wal`, `-shm`, `-mw*`) | its tables as listed below | yes | <!-- aquarium:variant reef -->
+| `program.sqlite` | the program database, with the files of SQLite and multiwriter next to it; there even while no module keeps data in it | its tables as listed below | yes | <!-- aquarium:variant reef -->
 | `documents/` | the program's documents in TinyDB, one file per group (`<group>.tinydb`): `system.tinydb` with the tool directory and the system profile, and the program's own; only the scribe writes them | bounded by their content: a document is set or deleted under its ID, never appended; the start replaces the tool directory | yes | <!-- aquarium:variant reef -->
 | `documents/results.tinydb` | the kept results: what is expensive to compute and cheap to keep, such as the last check of each backup archive and the version and checksum of each external program; one document per result; a missing one is computed again; never replaced by a restore | at most `cache.files_max_mb` (256) megabytes; the clean-up removes the oldest results first | no | <!-- aquarium:variant reef -->
+| `core.sqlite` | the core database, with the files of SQLite next to it (`-wal`, `-shm`) | its tables as listed below | yes | <!-- aquarium:variant cove -->
+| `program.sqlite` | the program database, with the files of SQLite next to it; there even while no module keeps data in it | its tables as listed below | yes | <!-- aquarium:variant cove -->
 | `documents/` | the program's documents in SQLite's key-value store, one file per group (`<group>.dbm`) with SQLite's own files next to it: `system.dbm` with the tool directory and the system profile, and the program's own; every process writes them itself, one after the other; a backup holds them as JSON | bounded by their content: a document is set or deleted under its ID, never appended; the start replaces the tool directory | yes | <!-- aquarium:variant cove -->
 | `documents/results.dbm` | the kept results: what is expensive to compute and cheap to keep, such as the last check of each backup archive and the version and checksum of each external program; one document per result; a missing one is computed again; never replaced by a restore | at most `cache.files_max_mb` (256) megabytes; the clean-up removes the oldest results first | no | <!-- aquarium:variant cove -->
+| `.variant` | the variant of Aquarium whose program wrote the data; the program of another variant refuses to start on it and changes nothing | one file | no | <!-- aquarium:variant cove -->
 | `documents/dashboard.tinydb` | where each account put the tiles of the dashboards: one document per account with its layouts and their version, written by `edit layout` and `del layout` and taken over by `import preference` | one document per account, at most 50 dashboards of 200 tiles; deleted with the account | yes | <!-- aquarium:block dashboard --> <!-- aquarium:variant reef -->
 | `documents/dashboard.dbm` | where each account put the tiles of the dashboards: one document per account with its layouts and their version, written by `edit layout` and `del layout` and taken over by `import preference` | one document per account, at most 50 dashboards of 200 tiles; deleted with the account | yes | <!-- aquarium:block dashboard --> <!-- aquarium:variant cove -->
 | `.instance.lock` | the lock of the running `serve` | one file | no |
@@ -270,8 +273,12 @@ the requests that only read never wait behind them.
 **Writing.** Every write transaction runs in `retrying()` (`src/app/platform/orm.py`).
 In Reef, a commit that lost against another one on the same page fails, and `retrying()` waits a short, growing <!-- aquarium:variant reef -->
 random time and runs the whole transaction again, for at most five seconds. <!-- aquarium:variant reef -->
-In Cove, a transaction waits for its turn in the queue, for at most five seconds, and then begins with <!-- aquarium:variant cove -->
-`BEGIN IMMEDIATE`, so that it never loses against another one of the program. <!-- aquarium:variant cove -->
+In Cove, a transaction waits for its turn in the queue, for at most five seconds in a request, and then begins with <!-- aquarium:variant cove -->
+`BEGIN IMMEDIATE`. A request that changes data reads first and joins the queue at its first write. When someone else <!-- aquarium:variant cove -->
+saved meanwhile, SQLite refuses that write: nothing is changed, and the Steward sends the request again, which then has <!-- aquarium:variant cove -->
+its turn from the start. Commits of the same moment wait for the disk together, and no answer goes out before its <!-- aquarium:variant cove -->
+change is on the disk. When the disk fails, every change is refused until the program has checked and repaired the <!-- aquarium:variant cove -->
+database itself; reading goes on ([operations.md](operations.md#emergency-modes)). <!-- aquarium:variant cove -->
 Whatever a transaction does besides the database, a file or a message, comes after the commit
 (`transaction.on_commit()`), so that it happens once. No table counts its IDs up with `AUTOINCREMENT`, which every
 insert would write in the same row; counters are kept per process and written in batches. `/metrics` counts the write
@@ -380,7 +387,7 @@ lock, atomically.
 <!-- aquarium:begin variant cove -->
 In Cove, the files are SQLite's key-value store (`<group>.dbm`), one entry per document with its JSON. Every process
 writes them itself, one after the other under the file's lock; the changes of one call are one transaction and touch
-only the documents they name.
+only the documents they name. After a change, a process reads only what changed.
 <!-- aquarium:end variant cove -->
 A change sets a
 document under its ID or deletes it, so that a change sent again does no harm. A change may name the version of the

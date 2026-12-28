@@ -16,7 +16,7 @@ from maintain.pruned_copies import Copy, due
 pytestmark = pytest.mark.texts
 
 COPIES = pruned_copies.copies(blocks.BLOCKS)
-OUTSIDE, ENGLISH, VARIANT, SMALLEST, *INTERFACES = COPIES
+OUTSIDE, ENGLISH, SMALLEST, *INTERFACES = COPIES
 _LINE = "x = 1  # aquarium" + ":block external-access\n"  # in two halves: no marker of this file
 _SHARED = "src/app/entrypoints/web/site.py"
 _OWNED = "src/app/entrypoints/mcp/http.py"  # a file of the block external-access
@@ -92,9 +92,9 @@ def test_a_new_package_checks_what_each_copy_gives_back() -> None:
 def test_a_side_of_the_program_runs_the_checks_that_read_it(name: str, *, interface: bool) -> None:
     """The type check of the interface says nothing about Python, and the other way round."""
     line = "x  # aquarium" + ":part rack-cache\n"
-    checks = VARIANT.interface if interface else VARIANT.backend
+    checks = SMALLEST.interface if interface else SMALLEST.backend
     assert checks
-    assert _due(VARIANT, {name: ("a\n" + line, "b\n" + line)}) == checks
+    assert _due(SMALLEST, {name: ("a\n" + line, "b\n" + line)}) == checks
 
 
 def test_a_text_and_the_backend_run_no_copy_of_the_interface() -> None:
@@ -147,5 +147,5 @@ def test_the_texts_before_and_after_come_from_the_git_trees(
     arguments = ["--base", base, "--tree", tree]
     assert pruned_copies.main(arguments, root=tmp_path, stdin=io.StringIO(f"{_SHARED}\n")) == 0
     # None of these copies has the block; the others have the line and what stands beside it.
-    lacking = [*OUTSIDE.checks, *VARIANT.backend, *SMALLEST.backend]
+    lacking = [*OUTSIDE.checks, *SMALLEST.backend]
     assert capsys.readouterr().out.splitlines() == lacking

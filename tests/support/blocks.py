@@ -5,6 +5,7 @@ Delegates pruning logic to scripts/prune.py so tests and scripts/prune stay iden
 
 import functools
 import os
+import re  # aquarium:variant layout
 import shutil
 import subprocess
 import tempfile
@@ -56,9 +57,31 @@ def sources(below: str = "", pattern: str = "*.py") -> list[Path]:
     (docs/development.md); in a project all lie in `src/`.
     """
     roots = [ROOT / "src" / "app", *sorted(ROOT.glob("variants/*/src/app"))]
+    # aquarium:begin variant layout
+    # The folder runs as its first variant; the others are checked in a copy (docs/development.md).
+    roots = [roots[0], ROOT / "variants" / prune.FIRST_VARIANT / "src" / "app"]
+    # aquarium:end variant layout
     return sorted(path for root in roots for path in (root / below).rglob(pattern))
 
 
+# aquarium:begin variant layout
+def of_the_folder(content: str) -> str:
+    """A document without the lines of the variants this folder does not run as."""
+    others = {*prune.variant_names(BLOCKS)} - {prune.FIRST_VARIANT}
+    return prune.without_markers(content, {("variant", name) for name in others})
+
+
+def named_where_they_lie(content: str) -> str:
+    """A document that names a variant's own files by their path in this folder."""
+
+    def lies(found: re.Match[str]) -> str:
+        own = f"variants/{prune.FIRST_VARIANT}/{found[1]}"
+        return f"`{own}`" if (ROOT / own).exists() else found[0]
+
+    return re.sub(r"`((?:src|tests)/[^`\s]+)`", lies, content)
+
+
+# aquarium:end variant layout
 def in_app(path: Path) -> str:
     """The place of a file of the program within the package `app`, wherever it lies."""
     parts = path.relative_to(ROOT).parts

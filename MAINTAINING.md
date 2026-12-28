@@ -1,8 +1,9 @@
 # Maintaining Aquarium
 
-How Aquarium itself is developed by the people with write access to its repository, and by the AI agents that work
-for them. Everyone else contributes through a fork and a pull request, as [CONTRIBUTING.md](CONTRIBUTING.md) says;
-everything there applies here too. Section 0 of [AGENTS.md](AGENTS.md) leads an agent to this file.
+How Aquarium itself is developed by the people with write access to its repository, and by the AI agents that work for
+them. Everyone else contributes through a fork and a pull request, as [CONTRIBUTING.md](CONTRIBUTING.md) says;
+everything there applies here too, except the way through a fork and the part "For AI agents". Section 0 of
+[AGENTS.md](AGENTS.md) leads an agent to this file.
 
 This file is the core: roles, how a piece of work runs from its issue to its merge, and the rules every change
 follows. The details are read when a task needs them:
@@ -26,6 +27,11 @@ The rules of the skills are written for the users of Aquarium, most of whom buil
 way Aquarium itself is developed (branches, pull requests, releases, the depth of review) into a rule for the users.
 Before writing a rule for them, ask: does someone who only builds locally need this?
 
+**What holds for Aquarium itself, in this order:** what the owner decides, then the rules for its developers (this
+file, `maintaining/`, [CONTRIBUTING.md](CONTRIBUTING.md)), then the rules of the skills, as the measure for its code
+wherever the first two say nothing else. Which of them hold here, which differ and which do not apply is listed in
+[maintaining/rules.md](maintaining/rules.md#the-rules-of-the-skills-in-aquarium-itself).
+
 To try the template the way a user meets it, make a test project outside this repository and work there in a session
 of its own (`python3 scripts/maintain/probe_project.py build <name>` puts one beside it). Never inside this
 repository: AI tools also load the instruction files of the folders above, and the test project would follow the
@@ -33,12 +39,58 @@ rules for developing Aquarium.
 
 **Aquarium Core may differ from the rules it gives the users.** Its own code holds deliberate exceptions, for example
 `/metrics` without a metrics library, or the command catalog in code; they are not rebuilt because of a user rule, and
-an exception of Aquarium Core is recorded with its reason.
+an exception of Aquarium Core is recorded with its reason. For facts in code there is no new one
+([The principles](#the-principles)).
 
 **The vision is not up for change.** The stack, the program, the verbs of the Aquarium CLI and the names Aquarium Core
 and Aquarium Edition stay. A part of the stack changes only when it is really necessary, and only after the owner has
-agreed to it in an issue. A review that criticizes them leads to a better explanation, never to removing or rebuilding
+agreed to it in an issue; a measurement alone never decides about it, a package or the architecture. A review that
+criticizes them leads to a better explanation, never to removing or rebuilding
 them. The family of variants (Cove, Reef, Atoll) is better named too often than too seldom.
+Cove and Reef leave out GPU, S3 and FTP on purpose; only the owner changes that.
+
+**Stability comes before speed,** and security and quality are the same in every variant.
+
+## The principles
+
+Every change to Aquarium keeps the eight Aquarium Principles. Their full text, with how each one is checked, is ARC-15
+in `.agents/skills/aquarium-architecture/references/rules-architecture.md`:
+
+1. **The Glass Wall.** Internal and external data never cross.
+2. **One way.** One tool per purpose and per world of data, never a second one beside it.
+3. **Build on what is there.** A new need extends the mechanism Aquarium has.
+4. **Proven before new.** A finished package comes before custom code.
+5. **Nothing grows unchecked.** Every internal store has a bound and a clean-up.
+6. **Everything in the image.** Nothing is installed or fetched while the program runs.
+7. **Data is not code.** Every fact lives in a database; the code holds only logic.
+8. **Shown, not claimed.** Every promise rests on a test, a gate or a measurement.
+
+### Internal or external
+
+Every piece of data is one or the other, and what it is for decides, not who typed it and not which way is faster:
+
+| | Internal | External |
+| --- | --- | --- |
+| What | what the program needs to run: accounts, sessions, settings, rights, the queue, schedules, the status of a job, events, audit, lookup data, and what is derived from these | what the program works on: what users enter, upload or load, what the program produces, the result of a job, and what is derived from these |
+| Where | the Sanctum: `/config` and memory | `/data`, an external path or an external database |
+| Relational data | always through Django's ORM | always through SQLAlchemy, behind the relational database gateway |
+| Documents and files | documents through `platform/documents.py`, never through an ORM; other files through `ConfigFiles` | files through the file gateway |
+
+There is no third place and no way around: no direct path, no fast path, no second client, in no variant. A place that
+keeps something new is entered in `config/build/data_map.toml` first. The rules in full are ARC-14, DAT-01, DAT-13 and
+DAT-15.
+
+### Facts live in a database
+
+- Facts live in one of the two internal databases, never in code. The exceptions of
+  [ADR 0004](docs/decisions/0004-exceptions-of-aquarium-core-to-database-first.md) are the only ones; no new one is
+  added.
+- In doubt, a fact goes into the database. When it really cannot, the agent names a good alternative with its reason
+  and asks the maintainer; what common standards make plain it does at once and names in its final report.
+- Which data a change needs, and in which database it lies, is settled while the change is made, not when its issue is
+  written. Before the pull request, the issue is extended by it, and the pull request says it too, so that it reaches
+  the release notes.
+- The review of a branch looks for facts in the changed code. What it finds is fixed on the same branch.
 
 ## Roles
 
@@ -61,21 +113,23 @@ An agent works for one maintainer, inside a piece of work whose scope that maint
   passes `check_commit.py` and the pull request `check_pr.py`. When a test or a CI run on `main` fails, the agent runs
   the full fix loop automatically without waiting for a new approval: open a labeled `bug` issue, create a `fix-…`
   branch from `main`, find and prove the root cause locally, fix it (a new test only [with the maintainer's
-  yes](#tests-few-and-exact)), verify locally, commit, push, open the pull request, get CI green, merge with squash and
-  merge (`gh pr merge <n> --squash --delete-branch`), run `after_merge.py --pr <n>`, and see the run on `main` turn
-  green before anything else is merged or released; a failure on an already open branch is fixed directly on that
-  branch. The owner's confirmation is still required if the fix would touch a gated area below (architecture, scope,
-  security, license, release, or an irreversible change).
+  yes](#tests-few-and-exact)), run the short check, commit, push, open the pull request, get CI green, merge with
+  squash and merge (`gh pr merge <n> --squash --delete-branch`), run `after_merge.py --pr <n>`, and see the run on
+  `main` turn green before anything else is merged or released; a failure on an already open branch is fixed directly
+  on that branch. The owner's confirmation is still required if the fix would touch a gated area below (architecture,
+  scope, security, license, release, or an irreversible change).
 - **With the owner's confirmation, each one by itself:** every release and every release candidate (before the tag,
   before `scripts/update_toolchain release --confirm`, and before publishing; the owner may confirm the whole way of
   one release at once); files staged for the CI (`scripts/update_toolchain stage --confirm`); repository settings,
   rulesets, visibility, secrets, creating or changing the repository's label definitions (assigning existing labels to
   an issue is normal work); a push to the container registry.
 - **Delete:** only branches it merged, and its own throwaway things (temporary folders, its own Docker containers,
-  images and volumes). Deleting a file inside a pull request is ordinary work. Everything else is confirmed first:
-  releases, tags, packages and images in the registry, issues, branches that are not merged, data.
-- **Answers to other people** in issues and pull requests: the agent drafts, the maintainer confirms each one. One
-  exception: the reply to a fixed issue (below, step 9) the agent posts itself.
+  images and volumes), which it deletes by name after the work, never with a sweeping command. Deleting a file inside
+  a pull request is ordinary work. Everything else is confirmed first: releases, tags, packages and images in the
+  registry, issues, branches that are not merged, data.
+- **Answers to other people** in issues and pull requests: the agent drafts, the maintainer confirms each one. They
+  are plain English in short paragraphs, without lists and without the phrases of an AI. One exception: the reply to a
+  fixed issue (below, step 9) the agent posts itself.
 
 Runs on GitHub and further agents cost the maintainer's account, and too many runs can get it blocked. So the agent
 deals with them sparingly:
@@ -84,9 +138,9 @@ deals with them sparingly:
   ([Tests](#tests-few-and-exact)); before the first push of a release also its one test project, and before each the
   rehearsal of the attachments. All of it has ended green before the push: a check that is still running is not green.
   Everything else runs on GitHub, while the computer is free. [Locks](#locks) refuse a push that does not keep this.
-- **Bundle before every push:** what else is ready or known to be missing goes along, so that one run checks it all.
-  Several commits are pushed at once, never one by one. When a run is red, everything it found is fixed and green
-  locally before the one push that follows.
+- **Bundle before every push:** what else of this piece of work is ready or known to be missing goes along, so that one
+  run checks it all. Several commits are pushed at once, never one by one. When a run is red, everything it found is
+  fixed and green locally before the one push that follows.
 - **The work does not stop for a run:** while one goes on, here or on GitHub, the agent goes on with whatever needs
   none.
 - **CI runs:** it never cancels a running run without the maintainer's consent, and never starts a second one beside a
@@ -101,8 +155,8 @@ deals with them sparingly:
   merge (the run on `main`) and a run started by hand.
 - **What belongs together before a release goes into one pull request with one run;** splitting it needs the
   maintainer's consent.
-- **Further agents** (a reviewer in a fresh context, a helper): before starting any, the agent asks the maintainer and
-  names their kind, number and reason; as few as possible.
+- **Further agents:** the yes to the scope of a piece of work covers the one review of its branch (below, step 5).
+  Before starting any other, the agent asks the maintainer and names their kind, number and reason; as few as possible.
 
 ### Locks
 
@@ -112,21 +166,22 @@ CLI):
 
 | Lock | What it does |
 | --- | --- |
-| before a push, `scripts/maintain/check_push.py` | refuses a branch whose exact state `python3 scripts/maintain/check_push.py ready TEST ...` did not find green here (the fast gates and the test files of what changed; a green `scripts/gates check`, `verify` or `full` counts too), a release branch without its proof, `main`, a tag that is no release or stands on a commit of `main` without a green run, and a push that starts tests while a run is going. When GitHub does not answer, it refuses too |
+| before a push, `scripts/maintain/check_push.py` | refuses a branch whose exact state `python3 scripts/maintain/check_push.py ready TEST ...` did not find green here (the fast gates, the two checks of the [variants](docs/development.md#variants) and the test files of what changed; after a green `scripts/gates check`, `verify` or `full`, `ready` runs only the two checks), a release branch without its proof, `main`, a tag that is no release or stands on a commit of `main` without a green run, and a push that starts tests while a run is going. When GitHub does not answer, it refuses too |
 | the proof of a release branch, `scripts/maintain/release_proof.py` | written only when the one test project of the version, the attachments and the short check of the branch are green ([maintaining/release.md](maintaining/release.md#3-the-release-branch)) |
-| before a command, `scripts/maintain/guard_command.py` | refuses what goes past the checks: `--no-verify`, `git commit -n`, another `core.hooksPath`, `git push --tags`, `--all`, `--mirror` or `--follow-tags`, `gh release create`, `edit` or `upload`, and the same through `gh api`. Asks the maintainer before a run is canceled, deleted or repeated, a release is deleted, a workflow is switched on or off, or `gh api` deletes something. Lets `gh pr create` and `gh workflow run` through only when the check before a push does |
+| before a command, `scripts/maintain/guard_command.py` | refuses what goes past the checks: `--no-verify`, `git commit -n`, another `core.hooksPath`, `git push --tags`, `--all`, `--mirror` or `--follow-tags`, `gh release create`, `edit` or `upload`, and the same through `gh api`; and `variant_parts.py confirm`, since only the maintainer grants an exception for one variant. Asks the maintainer before a run is canceled, deleted or repeated, a release is deleted, a workflow is switched on or off, or `gh api` deletes something. Lets `gh pr create` and `gh workflow run` through only when the check before a push does |
 
 A refusal says what is missing and which command brings it. **A lock is never bypassed;** one that is wrong is fixed by
 a pull request. Only [unfinished work](#handing-over-unfinished-work) goes out without green gates. A maintainer who
 opens a folder above this repository has the settings of that folder, not those of the repository: the hook there calls
 `guard_command.py` of this repository by its path. The check before a push works from everywhere.
 
-The agent decides small things of content itself and names them in the pull request, with its name ("decided by the
-agent"). It asks before anything that cannot be undone, touches security, a license or a publication, changes the scope,
-chooses between fundamentally different ways or contradicts an earlier decision. How work is cut into commits, branches
-and pull requests, and what appears on GitHub, follows these rules; what they do not cover, the agent proposes and the
-maintainer decides. A maintainer may make an exception to any rule, recorded in the pull request, but not to those of a
-release ([maintaining/release.md](maintaining/release.md)): they hold always and in full, for everyone.
+Everything important is decided by the owner. The agent decides small things of content itself and names them in the
+pull request. It asks before anything that cannot be undone, touches security, a license or a publication, changes the
+scope, chooses between fundamentally different ways or contradicts an earlier decision. How work is cut into commits,
+branches and pull requests, and what appears on GitHub, follows these rules; what they do not cover, the agent proposes
+and the maintainer decides. A maintainer may make an exception to any rule, recorded in the pull request, but neither
+to those of a release ([maintaining/release.md](maintaining/release.md)), which hold always and in full, for everyone,
+nor to what only the owner decides.
 
 At the start the agent names the state (branch, open issues and pull requests, unfinished work with the last comment of
 its issue, [Handing over](#handing-over-unfinished-work)) and waits for the maintainer's go; nothing starts only because
@@ -134,8 +189,16 @@ it is the next thing in an issue. A go that comes with a condition is no go yet.
 blocks an action, the agent stops and explains it to the maintainer; it never works around the block and never leaves
 the step out quietly.
 
-Several agents may work at once, never two on the same branch; every piece of work has its own branch. Nothing
-important lives only in an agent's memory: it belongs in the repository or in the issue.
+What the maintainer says is taken at its word:
+
+- **"Wait"** holds until the maintainer lifts it. Checks that already run go on.
+- **"Fix everything"** means everything. Nothing is left out, shortened or postponed quietly.
+- **Nothing unasked** is put on the maintainer's computer: no starter, no setting, no tool the work does not need.
+
+Several agents may work at once, each on a piece of work and a branch of its own, never two of them on the same branch,
+except as helpers of one agent that orchestrates them: it gives them set tasks, brings the results together and answers
+for the whole ([further agents](#what-an-agent-may-do-for-a-maintainer) are asked for first). Nothing important lives
+only in an agent's memory: it belongs in the repository or in the issue.
 
 ## Opening a session
 
@@ -168,24 +231,35 @@ Claude Code also lists the skills of the repository to the agent. A maintainer t
    (if none is set, a maintainer or agent adds it). What a release holds is planned in the issue of the release (label
    `release`, [maintaining/release.md](maintaining/release.md#1-the-scope)), never in a milestone on GitHub; its version
    skips none and follows from its changes by a [fixed table](maintaining/release.md#the-version), without an exception.
+   A fix gets the list of every place it concerns, in every variant, as a comment (`python3
+   scripts/maintain/affected_places.py find WORD ...`): what the issue names is seldom all.
    Before the work starts, its full scope is written in the issue, every part listed; the maintainer approves, strikes
-   or postpones parts there, and every decision stays in the issue or pull request that led to it, with who made it.
+   or postpones parts there, and every decision stays in the issue or pull request that led to it.
    An issue keeps its full scope: a part goes only with a note in the issue. **Read an issue whole before planning it,
    starting it or saying anything about it: its text and every comment** (`gh issue view <n> --json
    title,body,comments`), since comments add to the scope. Every point found there belongs to the work and is checked
    off one by one before the pull request. Before asking, search the issues, the pull requests, the documents and the
    rules.
-3. **Branch.** One branch per piece of work, from `main`, named in lowercase English words with hyphens that say what
+3. **Branch.** Every change goes into a branch, however small; nobody commits or pushes to `main` directly. One branch
+   per piece of work, from `main`, named in lowercase English words with hyphens that say what
    is done (`issue-forms`, `fix-test-ports`); never a milestone or a step of a plan. A run that turns red on `main`
    gets a branch `fix-…` of its own ([the fix loop](#what-an-agent-may-do-for-a-maintainer)).
 4. **Work.** Tests first: a bug is shown by a test that fails without the fix, a new one only [with the maintainer's
    yes](#tests-few-and-exact). Documentation, rules and their generated files change in the same pull request as the
    code. What a variant has for itself lies below `variants/`; a change there reaches every variant it concerns, and the
-   register stops the gates until it does ([docs/development.md](docs/development.md#variants)). The repository as it
+   register stops the gates until it does or the maintainer confirms the exception. A change to a released variant names
+   its issue in `variants/changes.toml` ([docs/development.md](docs/development.md#variants)). The repository as it
    lies there is Reef; the tests of another variant run with `scripts/maintain/in_variant.py`. Which tests run
    meanwhile, before the push and after it, is in [Tests](#tests-few-and-exact).
-5. **Review.** Every branch gets one independent review, before its push, so that GitHub tests the reviewed state: an
-   agent in a fresh context that sees only the change, started with the maintainer's consent, or a second person.
+
+   A bug found on the way is fixed at once: a small one on the open branch, a larger one with an issue of its own; none
+   is open when a release begins. An improvement noticed on the way is taken along when its effort is in proportion; in
+   a released variant it is named in the issue of the work. Nobody searches for more without being asked.
+5. **Review.** Every branch gets one independent review, before the push that opens its pull request or updates it, so
+   that GitHub tests the reviewed state: an agent in a fresh context that sees only the change, or a second person. The
+   agent is preferably an AI model of another maker than the one that did the work. When none is available, it is
+   another model than that one, one class lower or higher. What a review or an issue criticizes is checked against the
+   code before anything is changed for it.
 6. **Commit.** One commit per piece of work, unless the maintainer sets otherwise (a fix found on an open branch adds
    its own clean commit there, and so does [unfinished work](#handing-over-unfinished-work) at the end of a session).
    The message is English, in the form of every project (GIT-08: Conventional Commits, a subject of at most 72
@@ -243,9 +317,11 @@ Decided by the maintainer:
    Leaving one of them out, for speed too, needs the maintainer's yes before it is written.
 3. **While working, only the tests of what changed:** the test files at hand (`scripts/dev pytest <file>`,
    `scripts/dev scripts/vue.py related <file>`), never a whole level in between.
-4. **Before the push, only the short check,** at most 5 minutes: `python3 scripts/maintain/check_push.py ready TEST ...`
-   runs the fast gates, which the commit has mostly run already, and the test files of what changed. Nobody runs
-   `scripts/gates check`, `verify` or `full` here for a branch.
+4. **Before the push, only the short check,** at most 5 minutes: `python3 scripts/maintain/check_push.py ready TEST
+   ...` runs the fast gates, which the commit has mostly run already, the checks of the variants in seconds, and the
+   test files of what changed. Nobody runs `scripts/gates check`, `verify` or `full` here for a branch, and a change of
+   texts alone never gets a long check. The one exception is a small, quick part: the package check of a release also
+   runs `scripts/gates full --part checks` ([maintaining/release.md](maintaining/release.md#2-the-package-check)).
 5. **For each branch exactly one review, one short check and one run on GitHub.** After a red part and its fix, only
    what the fix concerns runs again here.
 6. **No test project for a branch.** Only a release has one, before its first push. What the CI finds afterward is
@@ -253,8 +329,8 @@ Decided by the maintainer:
    ([maintaining/release.md](maintaining/release.md#3-the-release-branch)). A change to the setup, the prune step or the
    update proves itself with their tests.
 7. **Nothing twice.** What was green on the same files is not run again, neither by hand nor to be sure; a run is
-   started only when nothing that comes after it makes it worthless. A reason to repeat one is a test that turned red by
-   chance ([maintaining/pitfalls.md](maintaining/pitfalls.md#tests)).
+   started only when nothing that comes after it makes it worthless. A red test always has a cause: it is repeated only
+   to find that cause ([maintaining/pitfalls.md](maintaining/pitfalls.md#tests)), and "green on its own" is no finding.
 8. **Nobody waits for the run on `main` after a merge.** The next piece of work starts; only its push waits while a run
    is going ([Locks](#locks)). What the short check leaves out can turn red there. Then it comes first: it is fixed or
    its merge reverted before the next merge.
@@ -273,15 +349,18 @@ request of a release runs `full` and the whole mutation suite, aiming at 45 minu
 candidate runs the short check only. Each variant a change reaches runs in jobs of its own, and a release checks every
 one ([the plan](maintaining/release.md#the-ci-of-the-template)). Every stage runs in as many parts side by side as
 GitHub runs at once, and every job has a timeout of its stage's limit. The minutes in which the dev image is built anew,
-after a change of the packages or tools, come on top and count for no stage. A stage that takes longer than its aim is a
-defect: its tests are made faster or cut into more parts at once, never dropped.
+after a change of the packages or tools, come on top and count for no stage. After a green run on `main`, the agent
+looks at the time of each part. A stage that takes longer than its limit is a defect: its tests are made faster or cut
+into more parts at once. A test that proves nothing another one does not is taken out only with the maintainer's yes,
+named in the pull request.
 
 These aims and limits are fixed, and so are the levels, the test packages and the times of a project's own gates
 (QUA-14): only the maintainer changes them. A test made faster checks exactly what it checked before.
 
-A test that fails by chance, without a change that explains it, leaves the pull request's run at once: it gets an issue
-and is fixed before the release; no release ships while such an issue is open, and nobody runs a pull request again
-until it turns green.
+A test that fails by chance, without a change that explains it, has a cause like every other. The run goes on to its
+end; then the cause is found and fixed, and one push starts the run again. Nobody runs a pull request again until it
+turns green. Such a test is left out of the run only with the maintainer's yes: then it gets an issue and is fixed
+before the release, and no release ships while such an issue is open.
 
 ## Handing over unfinished work
 
@@ -308,9 +387,11 @@ tool. Nothing of it stays on one machine or in an agent's context.
 3. writes a short comment in the issue: the branch, what is done, what comes next, which questions are open, and
    whether the last commit is on GitHub.
 
+During long work the agent writes the state into the issue after every finished part, not only at the end of a session.
+
 **At the start of a session**, the agent reads the issue and its last comment, fetches the branch, names the state to
-the maintainer and waits for the go. Never two agents work on the same branch at the same time: the one that hands over
-stops after its comment.
+the maintainer and waits for the go. An agent that hands its work over to another stops after its comment: the two are
+never on the branch at the same time.
 
 ## Language and form
 
@@ -366,5 +447,3 @@ Each pull request keeps them whole:
 - A new name for a thing gets its entry in `docs/terms.md`, and is used only in that meaning.
 - Every bug or failure whose cause was found leaves its lesson: as a test where the maintainer agrees to one, otherwise
   as an entry in `maintaining/pitfalls.md`.
-- A place where Aquarium Core keeps facts in code instead of the database gets its row, with its reason, in
-  [ADR 0004](docs/decisions/0004-exceptions-of-aquarium-core-to-database-first.md).

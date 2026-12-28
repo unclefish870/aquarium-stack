@@ -84,8 +84,9 @@ Aquarium does not try to be clever where others already were. How a tool is chos
 4. **A clear point for custom code.** Only where no package fits, or where fitting one would cost more than writing
    the part, Aquarium writes its own; and then that part carries a name and is tested like everything else.
 
-The same steps hold for the programs built with Aquarium (STK-08), with one addition there: every tool beyond the
-package is recorded with its reason.
+The programs built with Aquarium go the same way (STK-08), with two differences. Every tool beyond the package is
+recorded with its reason. And an agent there takes only maintained packages from official sources and never changes one
+inside on its own; when the user asks for it with one named package, it does.
 
 ## The principles
 

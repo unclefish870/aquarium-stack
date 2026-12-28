@@ -144,37 +144,29 @@ large zones, to its source (FIN-10).
 
 A file from its source loses only the archive guarantee: if the source disappears, that version can no longer be
 rebuilt (images already in `ghcr.io` and the `.tar` archives remain). The same holds for the packages of the lock
-files. When the agent takes a file from a source that is not dependable, it says so openly, and the choice is recorded
-as an ADR. The license check is unchanged (LIC-02).
+files. When the agent takes a file from its maker's source that is not dependable, it says so openly, and the choice is
+recorded as an ADR. A file from any other place is taken only on the user's own instruction (STK-08). The license check
+is unchanged (LIC-02).
 
 **Model files** (for example AI weights) follow the same rules: from a model hub with a fixed revision and SHA-256 they
 come from their source, loaded in `fetch`, never at container start.
 
-**Self-provided packages.** By exception, a package that would normally come from PyPI or npm may be archived with the
-toolchain of the release (`from = "release"`) when a holistic review of adoption, maintainer base, currency and fit to
-current versions meets one of five grounds — **age alone is never a reason**:
-
-1. no dependable registry or official download path, or pieces gathered from unofficial places;
-2. uncertain foundation (alpha or pre-stable status with minimal adoption that the program still relies on);
-3. unmaintained for at least three years with no maintained replacement chosen, **and** it works with current versions
-   only through the program's own glue code;
-4. the package runs dubious installers of its own during installation;
-5. the registry's wheel links a library in statically whose license the program cannot meet in that form, such as an
-   LGPL library a user must be able to replace.
-
-Every self-provided package requires the user's approval and a license that permits redistribution (LIC-02, REL-04). It
-is archived unmodified as a finished installable artifact (a wheel or binary per architecture, or built from the
-unmodified upstream source in a disposable container when no wheel exists or for ground 5, there against the shared
-library of the Debian snapshot, which then goes into the group `runtime` of `[debian_packages]`) with its `LICENSE` (and
-`NOTICE`, if any) beside it. Fixes go into the program's own glue code first. Where STK-08 calls for a change inside the
-package, that change is the reason to provide it, without one of the five grounds: the unchanged upstream source plus
-one patch file from `config/build/patches/`, built in a disposable container, with a local version label
-(`1.4.2+patched.1`), a note of the change beside the license, a test that fails without it and an ADR. Its `[[file]]`
-entry in `targets.toml` records the SHA-256 and `reason`, `[tool.uv.sources]` (with a comment in `pyproject.toml`)
-points exclusively to the local toolchain path with no fallback to the registry, `docs/build.md` lists every
-self-provided package with its fixed fields including an exit condition, and a structural test keeps `targets.toml`,
-`pyproject.toml` and `docs/build.md` in agreement. Security audits (`pip-audit`, `npm audit`) still check the package by
-name and version, and every package update reviews whether an exception can return to its registry.
+**Self-provided packages.** A package comes from PyPI or npm. What Aquarium itself provides instead, by the grounds in
+`docs/build.md`, is used as it comes with the template. In a program an agent provides a package itself (`from =
+"release"`) only when the user asks for it, unprompted, for that one package; it never does so on its own and never
+suggests it (STK-08, "Only on the user's own instruction"). Its license has to permit redistribution (LIC-02, REL-04).
+It is archived unmodified as a finished installable artifact (a wheel or binary per architecture, or built from the
+unmodified upstream source in a disposable container when no wheel exists, or when a wheel links a library in
+statically whose license asks for a shared one; the library of the Debian snapshot then goes into the group `runtime`
+of `[debian_packages]`) with its `LICENSE` (and `NOTICE`, if any) beside it. Fixes go into the program's own glue code.
+A change inside the package that the user asked for is the unchanged upstream source plus one patch file from
+`config/build/patches/`, built in a disposable container, with a local version label (`1.4.2+patched.1`), a note of the
+change beside the license, a test that fails without it and an ADR. Its `[[file]]` entry in `targets.toml` records the
+SHA-256 and `reason`, `[tool.uv.sources]` (with a comment in `pyproject.toml`) points exclusively to the local
+toolchain path with no fallback to the registry, `docs/build.md` lists every self-provided package with its fixed
+fields including an exit condition, and a structural test keeps `targets.toml`, `pyproject.toml` and `docs/build.md` in
+agreement. Security audits (`pip-audit`, `npm audit`) still check the package by name and version, and every package
+update reviews whether an exception can return to its registry.
 
 **Why.** A dependable source already keeps every version; archiving it again costs storage and a release for every
 update. A source that may vanish needs an archive, and the zones keep that archive within the limits of Git and GitHub.

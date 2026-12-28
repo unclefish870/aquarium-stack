@@ -11,13 +11,12 @@ from pathlib import Path
 
 from app.kernel.errors import ConfigError
 from app.kernel.program import ComponentNotice, ProgramInfo, Standards
-from app.platform import database_engine
-from app.platform.document_format import DocumentsError
-from app.platform.documents import Documents
+from app.platform.documents import Documents, DocumentsError
 from app.platform.files import read_toml
 
 # The files next to a SQLite database, counted with it (`part_sizes`).
-_COMPANION = re.compile(rf"-{database_engine.SIDE_FILES}$")
+_COMPANION = re.compile(r"-(wal|shm|mw[.\w]*)$")  # aquarium:part many-writers
+# aquarium:without many-writers _COMPANION = re.compile(r"-(wal|shm|journal)$")
 
 
 def read_program_info(pyproject: Path, targets: Path | None = None) -> ProgramInfo:

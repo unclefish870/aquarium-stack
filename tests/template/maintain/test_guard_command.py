@@ -50,6 +50,7 @@ REFUSED = [
     'bash -lc "cd x && git push --tags"',
     "bash <<'END'\ngit push --tags\nEND",
     "eval 'git push --tags'",
+    "scripts/dev python3 scripts/maintain/variant_parts.py confirm --every --why x",
     "gh release create v1.5.0",
     "gh release edit v1.5.0 --draft=false",
     "gh release upload v1.5.0 a.tar",

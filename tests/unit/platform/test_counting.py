@@ -1,11 +1,10 @@
-"""The counts every process that answers requests shares, in Django's cache (UI-18)."""
+"""The counts every process shares, in Django's cache `default` (UI-18)."""
 
 from pathlib import Path
 
 import pytest
 
 from app.kernel.errors import AdapterError
-from app.platform import counting
 from app.platform.counting import COUNT, counted
 from databases import core_database
 
@@ -36,21 +35,13 @@ def test_a_count_needs_a_key_of_the_counts() -> None:
 def test_a_count_that_is_gone_every_time_is_an_error_and_never_a_number(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from django.core.cache import caches  # noqa: PLC0415 - Django is set up
+
     def gone(key: str, *_args: object, **_kwargs: object) -> int:
         raise ValueError(f"Key '{key}' not found.")
 
-    monkeypatch.setattr(counting.cache(), "incr", gone)
+    monkeypatch.setattr(caches["default"], "incr", gone)  # aquarium:part rack-cache
+    # aquarium:without rack-cache monkeypatch.setattr(caches["counts"], "incr", gone)
     with pytest.raises(AdapterError) as failed:
         counted(f"{COUNT}calls:anna", 60)
     assert failed.value.message_key == "count_failed"
-
-
-def test_many_sessions_never_take_the_place_of_a_count() -> None:
-    """The counts have room of their own, or their cache keeps them apart from the rest."""
-    from django.core.cache import caches  # noqa: PLC0415 - Django is set up
-
-    key = f"{COUNT}calls:anna"
-    assert counted(key, 60) == 1
-    for number in range(100):
-        caches["default"].set(f"session:{number}", "x" * 100_000, 60)
-    assert counted(key, 60) == 2

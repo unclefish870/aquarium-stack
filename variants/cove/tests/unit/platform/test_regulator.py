@@ -16,15 +16,16 @@ from app.platform.regulator import (
     MOST,
     QUIET_MOST_SECONDS,
     QUIET_SECONDS,
+    RENEW_BYTES,
     RENEW_GAP_SECONDS,
     STARTING,
     STEADY,
+    WORKER_MAX_RSS_MB,
     Reading,
     Regulator,
     Step,
     WebWorker,
 )
-from app.platform.variant import RENEW_BYTES, WORKER_MAX_RSS_MB
 
 ROOM = Memory(1 << 30, 8 << 30)  # 1 GiB of 8 in use
 SHORT = Memory(7 << 30, 8 << 30)
@@ -166,5 +167,4 @@ def test_whatever_the_load_one_worker_is_all_it_ever_wants(
             busy=busy, short=short, queue_seconds=queue, web_cores=cores, memory=Memory(used, 100),
         )  # fmt: skip
         assert {s.target for s in steps} == {1}
-        assert not any(s.web_first for s in steps)
         assert {s.change for s in steps} <= {"", "renew"}

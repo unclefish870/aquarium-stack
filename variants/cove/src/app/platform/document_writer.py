@@ -16,7 +16,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 
 from app.kernel.errors import ChangedMeanwhileError
-from app.platform import database_engine, locks
+from app.platform import database_engine, locks, lost_tries
 from app.platform.config_files import LARGE, ConfigFiles
 from app.platform.document_format import DocumentsError, Tables
 from app.platform.document_record import Changeset, Write
@@ -63,16 +63,12 @@ class DocumentFiles:
             AdapterError: `config_volume_full` and other errors of the writer of /config.
         """
         path = group_file(self._folder, group)
+        lost_tries.before_change()  # before the lock, as whoever has the turn may wait for it
         with (
             locks.held(self._locks / f"{path.name}.lock"),
             _in_place(self._folder),
-            contextlib.ExitStack() as opened,
+            Documents.of(path).store() as store,
         ):
-            store = None
-            if database_engine.made(path):
-                with readable(path):
-                    store = Store(path)
-                    opened.callback(store.close)
             before = _named(store, path, changesets)
             tables: Tables = {}
             for (table, number), value in before.items():
@@ -96,7 +92,8 @@ class DocumentFiles:
         try:
             if store is not None:
                 store.change(changed)
-                store.shrink()
+                with contextlib.suppress(sqlite3.Error):  # the next change tries again
+                    store.shrink()
                 return
             self._config.make_folder(self._config.relative(path.parent))
             with contextlib.closing(Store(path, create=True)) as made:
@@ -175,16 +172,6 @@ def _in_place(folder: Path) -> Iterator[None]:
         except (sqlite3.Error, OSError) as error:
             raise DocumentsError("documents_unwritable", file=str(folder)) from error
         yield
-
-
-def switch_guards(folder: Path, locks: Path) -> tuple[tuple[Path, ...], tuple[Path, ...]]:  # noqa: ARG001 - as in every variant
-    """What a restore's switch holds so that nobody reads or writes a document (BAK-04).
-
-    Returns:
-        What it holds closed like a database, here the folder of the documents
-        (platform/documents.py, `in_place`), and the lock files it takes alone, here none.
-    """
-    return (folder,), ()
 
 
 def writer_of(environ: Mapping[str, str], files: DocumentFiles) -> Write:  # noqa: ARG001 - as in every variant

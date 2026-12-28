@@ -92,7 +92,7 @@ Every part in detail: [guide-step.md](references/guide-step.md).
 | Kind | Autonomous | Guided | Expert |
 | --- | --- | --- | --- |
 | fixed by the rules | agent | agent | agent |
-| technical and open: package, patch or custom code, module cut, interface | agent, recorded | agent, recorded | user, bundled, with a recommendation |
+| technical and open: package, code around it or custom code, module cut, interface | agent, recorded | agent, recorded | user, bundled, with a recommendation |
 | content, structure, facts, preferences | provisional, asked at the end (AUT-10) | user | user |
 | important, W1–W7 (AUT-02) | never crossed: block list, collected (AUT-08, AUT-10) | user | user |
 

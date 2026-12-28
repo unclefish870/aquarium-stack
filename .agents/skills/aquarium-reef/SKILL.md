@@ -23,7 +23,7 @@ Three things matter most:
 
 | Area | In Reef | Rule, code |
 | --- | --- | --- |
-| Web workers | from two to one per usable core by the load, each with up to 32 threads; `WEB_MAX_WORKERS` lowers the most | UI-02, CTR-16, `platform/variant.py` |
+| Web workers | from two to one per usable core by the load, each with up to 32 threads; `WEB_MAX_WORKERS` lowers the most | UI-02, CTR-16, `platform/capacity.py` |
 | Internal databases | SQLite with sqlite-multiwriter: every process writes at the same time on a snapshot of its own; no fallback to plain SQLite | DAT-11, DAT-14, `platform/database_engine.py` |
 | Documents | TinyDB, one file `<group>.tinydb` per group, read in every process, written only by the Aquarium Scribe | DAT-07, `platform/documents.py`, `platform/document_writer.py` |
 | Caches | Aquarium Halo with two levels: Halo 1 in each process, Halo 2 for the whole container | DAT-18 |

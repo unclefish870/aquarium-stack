@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any, cast
 
 # aquarium:without rack-cache from django.core.cache import caches
-# aquarium:without rack-cache from app.platform import counting
 from app.bootstrap import django_core
 from app.kernel.events import Event
 from app.platform import django_setup, reference
@@ -194,7 +193,7 @@ def core_database(
     schema_copy(path)
     django_setup.setup(_settings(path, waits, reference_file))
     # aquarium:without rack-cache caches["default"].clear()  # it lives in the test's process
-    # aquarium:without rack-cache counting.cache().clear()
+    # aquarium:without rack-cache caches["counts"].clear()
     return Database(path, locks or path.parent, waits=waits)
 
 

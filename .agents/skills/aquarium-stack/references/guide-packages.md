@@ -96,33 +96,25 @@ fast`. A whole building block is removed with `scripts/prune <block>`, never pac
 
 ## 6. The self-provided exception
 
-A package normally comes from PyPI or npm. It is archived in the attachments of the release instead only after a holistic
-review (adoption, maintainers, currency, fit with current versions; age alone is never a reason) finds one of five
-grounds, and only with the user's approval (REL-03):
-
-1. no dependable registry or official download path;
-2. an uncertain foundation (alpha or pre-stable, minimal adoption) the program still relies on;
-3. unmaintained for at least three years, no maintained replacement chosen, and working only through the program's own glue code;
-4. dubious installers run during installation;
-5. the registry's wheel links a library in statically whose license the program cannot meet in that form (an LGPL
-   library a user must be able to replace).
+A package comes from an official source (STK-08). An agent archives one itself only when the user asks for it,
+unprompted, for that one package ("Only on the user's own instruction" in STK-08); it never proposes it. What Aquarium
+provides itself, listed in `docs/build.md` with its ground, such as `adaptive-concurrency`, stays usable as it comes.
 
 It is archived unchanged as a wheel (or built from the unchanged upstream source in a disposable container when no wheel
 exists) with its license files; `[tool.uv.sources]` points only at the local file, with no fallback to the registry;
 `targets.toml` has its `[[file]]` entry with SHA-256 and reason; `docs/build.md` lists it with its exit condition; a
-structural test keeps the three in agreement. Fixes go into the glue code first. A package that STK-08 has changed
-inside needs none of the five grounds; it is built from the unchanged source plus one patch file, with a local version
-label and an ADR. Every update reviews whether it can return to its registry. `docs/build.md` lists
-the template's own, such as `adaptive-concurrency` (ground 2).
+structural test keeps the three in agreement. A package changed on the user's instruction is built from the unchanged
+source plus one patch file, with a local version label and an ADR. Every update reviews whether it can return to its
+registry.
 
-**Built from the source archive (ground 5).** In a disposable container from the base image, without network once the
-inputs are there: the unchanged source archive from PyPI and its build backend, both checked by SHA-256, Python from
-the toolchain, and the `-dev` packages of the library from the same Debian snapshot. Build one wheel per architecture
-of `[toolchain] architectures`, check with `ldd` that it links the shared library and with one call that it imports
-and works, and keep the recipe as a script of the project. The library's runtime package goes into the group
-`runtime` of `[debian_packages]`; `scripts/update_toolchain update` then adds its Debian source packages (REL-04).
-Each entry's `source` names the source archive, its exit condition the registry's wheel that links the library as a
-shared one.
+**Built from the source archive,** for example to link an LGPL library as a shared one. In a disposable container from
+the base image, without network once the inputs are there: the unchanged source archive from PyPI and its build
+backend, both checked by SHA-256, Python from the toolchain, and the `-dev` packages of the library from the same
+Debian snapshot. Build one wheel per architecture of `[toolchain] architectures`, check with `ldd` that it links the
+shared library and with one call that it imports and works, and keep the recipe as a script of the project. The
+library's runtime package goes into the group `runtime` of `[debian_packages]`; `scripts/update_toolchain update` then
+adds its Debian source packages (REL-04). Each entry's `source` names the source archive, its exit condition the
+registry's wheel that links the library as a shared one.
 
 ## 7. When it fails
 

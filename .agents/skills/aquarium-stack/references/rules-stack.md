@@ -252,7 +252,7 @@ Five things hold for every addition:
    and packages and weighs several candidates by the selection rules below. Custom code is written only where a limit of
    STK-08 is proven and recorded. A finished package that does the task with a weakness is still taken, and the weakness
    is closed with code around it rather than written again: the program's own `Disk` for diskcache (SEC-04), a lock
-   around cachetools. The package itself is changed where STK-08 calls for it.
+   around cachetools. The package itself stays as it is (STK-08).
 3. **Nothing twice.** An addition brings no second tool for a purpose of the package, not through its dependencies
    either (a second library for motion, dates, charts or HTTP). Such a candidate is dropped, or bound in so that it
    uses what is there. A blocked tool is never chosen (STK-07).
@@ -296,7 +296,8 @@ Five things hold for every addition:
 | --- | --- |
 | Native first | a browser API, a native element, the standard library or the base does it already (STK-04) |
 | License | its class (LIC-02); weak copyleft, AGPL and anything not open source only after the user's explicit decision |
-| Maintenance | recent releases, answered issues, no abandoned project |
+| Source | PyPI, npm, the Debian snapshot, or the maker's own release, preferably with a checksum (STK-08) |
+| Maintenance | a release or answered issues in the last year, or a finished standard package without open defects |
 | Platforms | x86-64 and ARM64, and the Python version of the image |
 | CSP | it works under the strict CSP of SEC-08, without inline scripts or styles and without `eval` |
 | Offline | everything is served from the image; the tool loads nothing from a CDN or another host |
@@ -376,19 +377,21 @@ The order, always:
 
 1. **What the program already has:** an existing mechanism, a package tool, a building block (STK-01, STK-02, BLK-05).
 2. **The standard library, Django, Vue, the browser** (STK-04): they are packages too, and the first ones.
-3. **A finished package or program**, searched widely: the registries (PyPI, npm, the Debian snapshot), the code hosts
-   (GitHub, GitLab, Codeberg, SourceForge), the packages of the Linux distributions and the authors' own pages. At least
+3. **A finished package or program** that is maintained and works, from an official source: PyPI, npm, the Debian
+   snapshot, or the maker's own release, preferably with a checksum. One without is the exception: the agent weighs
+   whether another good safeguard is there, such as a signature, or an archive kept with the SHA-256 of its first
+   download (REL-03), or lets the user decide. The search is wide: code hosts (GitHub, GitLab, Codeberg, SourceForge),
+   the Linux distributions and the authors' own pages help to find a package, but are no source of their own. At least
    two candidates are weighed by the selection rules of STK-06. The best one is taken and **made to fit**: a wrapper,
    glue code, a translation of names and values, an adapter behind a port, configuration, also when that costs
-   considerably more code and time than writing the function would. A weakness is closed around the package first; where
-   that does not work, costs far more, or is impossible, the package itself is changed (below). A package that is only
-   on a code host enters as an archive with its checksum (REL-03).
+   considerably more code and time than writing the function would. A weakness is closed with code around the package.
+   What such code cannot close leads to the next candidate, and only then to step 4.
 4. **Custom code,** only when one of these limits is proven:
 
 | Limit | When it holds | Evidence in the ADR |
 | --- | --- | --- |
-| **None exists** | the wide search of step 3 finds no package or program for the task | where and with which terms it was searched, what was found and why it is not for this task |
-| **Unsuitable** | every candidate misses the core of the task, and neither a wrapper, glue or adaptation around it nor a change inside it can add the missing part | per candidate: what it does, what the task needs, why the gap cannot be closed (documentation, a test, a playground experiment, PLN-20) |
+| **None exists** | the wide search of step 3 finds no maintained package or program from an official source for the task | where and with which terms it was searched, what was found and why it is not for this task |
+| **Unsuitable** | every candidate misses the core of the task, and no wrapper, glue or adaptation around it can add the missing part | per candidate: what it does, what the task needs, why the gap cannot be closed (documentation, a test, a playground experiment, PLN-20) |
 | **Out of proportion** | at least one of the three criteria below is proven | the criterion, with sizes, the list of internals touched, or the dependency tree and its measurements |
 | **Harm elsewhere** | the package would break something that matters more: a security finding, a second tool for a purpose of the package (STK-05), a blocked tool (STK-07), the CSP, the architecture or a data world (ARC-14), no wheels for both architectures or for the image's Python (QUA-01), memory or start time of its own beyond the limits of the processes, a vulnerability nobody fixes | the problem, where it shows, and the measurement or source that proves it |
 | **Excluded** by license or rule | its license class is not allowed or not chosen by the user (LIC-02, PRI-08), or a fixed rule excludes it | the license or the rule |
@@ -400,8 +403,7 @@ never enough:
    code with its tests for the same task, **and** the glue already does the core of the task, so that the package is
    left an empty shell. Larger glue alone is not enough while the package still does the core.
 2. **Fragile interventions.** Fitting it needs private internals of the package (monkey patching, undocumented
-   interfaces, private attributes), so that later updates easily break the behavior, **and** a clean, isolated change
-   inside the package (below) is not possible.
+   interfaces, private attributes), so that later updates easily break the behavior.
 3. **Extreme dependency weight.** Dependencies are accepted as such: many of them are no reason. It becomes out of
    proportion only when a tiny, narrowly bounded part of the task would pull in a foreign heavyweight (a whole other
    framework, an additional runtime, a native build chain, image growth in the hundreds of megabytes), or when its
@@ -416,30 +418,35 @@ finished package that still does its task is finished, not dead).
 around an awkward interface, a format converted before and after) and a shortcut with custom code, the detour is taken.
 The glue stays in the wrapper; the rest of the program sees the program's own interface (ARC-06).
 
-**A change inside a package.** A weakness or a bug is closed around the package first (wrapper, adapter,
-configuration, translation layer). The package itself is changed when one of these holds:
+**Only on the user's own instruction.** In no autonomy mode does an agent do one of these things on its own, and it
+never suggests or hints at them:
 
-- the fix around it does not solve the problem, or not reliably;
-- the fix around it would take far more effort or code than the change inside, or hang on private internals;
-- the problem can only be solved inside the package.
+- change a package inside, by a patch or a fork;
+- take a package or program from another place than the official sources of step 3;
+- take one that is not maintained, broken, or an early state its authors do not call ready for use;
+- provide a package itself (REL-03).
 
-The change, a targeted patch or a fork, meets all of these conditions:
+When the user asks for it unprompted, for one named package, the agent says once, in plain words, what it means (nobody
+else keeps that package current, and security fixes may not come), and then does it. The instruction covers this one
+package, nothing after it. It never lifts a license question (LIC-02, W3), a blocked tool (STK-07) or the one tool per
+purpose (STK-05). The work is done the safe way:
 
-1. The package's license clearly allows changing and redistributing it (LIC-02). Otherwise the package stays
-   unchanged, and another way is taken.
-2. The change is minimal and isolated in one place: one patch file in `config/build/patches/<package>-<version>.patch`
+1. The package's license clearly allows what is done with it: using it, changing it, redistributing it (LIC-02).
+2. A file from an unofficial place is untrusted: the agent records where it came from, compares it with the original
+   source or its checksums where possible, reads its source, and builds it only in a disposable container.
+3. A change is minimal and isolated in one place: one patch file in `config/build/patches/<package>-<version>.patch`
    (or one fork with the change as its only commits), applied to the unchanged upstream source in a disposable
-   container; the result is archived as a self-provided package with its checksum, its license and a note of the change
-   and comes only from the toolchain of the program's own release (REL-03), with a local version label
-   (`1.4.2+patched.1`). A test fails without the change. Never edits spread through an installed package, never a copy
-   of the package's code inside the program.
-3. An ADR records the problem, which of the three reasons holds and why, the change, and the condition to return to the
+   container, with a test that fails without it. Never edits spread through an installed package, never a copy of the
+   package's code inside the program. If the upstream project is maintained, the agent prepares a pull request, and the
+   user sends it (GIT-10).
+4. What is built or changed is archived as a self-provided package with its checksum, its license and a note of the
+   change, with a local version label (`1.4.2+patched.1`), and comes only from the toolchain of the program's own
+   release (REL-03).
+5. An ADR records the user's instruction, what was done and why, and the condition to return to the official,
    unchanged package; `docs/build.md` lists it.
-4. If the upstream project is still maintained, the agent checks whether the change can be offered upstream as a pull
-   request; the user sends it (GIT-10). Once upstream has it, the program returns to the unchanged package.
 
-Before custom code is chosen because a gap could only be closed inside the package, such a change is weighed
-against the custom code; the change inside wins unless it fails a condition above.
+What Aquarium itself ships, a changed package included, is used as it comes. A program that already changed or provides
+a package keeps it: the agent names it at the next package update and proposes the way back.
 
 **Existing custom code.** Custom code that was written because no package existed is not examined again at routine
 updates. It is examined for a finished package only on one of these occasions: it must be extended or rebuilt for a
@@ -447,17 +454,18 @@ business reason anyway; maintenance, stability or security problems appear in it
 program is due. Even then working custom code is replaced only when the new package is demonstrably mature, meets every
 rule of the project and noticeably lowers the long-term maintenance load.
 
-**Who decides.** The agent searches, weighs, chooses and builds; that is an expert question with this rule (PRI-09).
-In autonomous and guided mode it decides itself which package it takes, how it fits or fixes it, whether it changes
-it inside and whether it writes custom code, and records each case. Only in expert mode it asks the user these technical
-questions, bundled and with its recommendation (AUT-01). In every mode a license question is W3, and a package that
-changes the plan or the image significantly is W5 (AUT-02). Every case of custom code and every change inside a package
-gets its ADR with the evidence.
+**Who decides.** The agent searches, weighs, chooses and builds; that is an expert question with this rule (PRI-09). In
+autonomous and guided mode it decides itself which package it takes, how it makes it fit and whether it writes custom
+code, and records each case. Only in expert mode it asks the user these technical questions, bundled and with its
+recommendation (AUT-01). What needs the user's own instruction (above) it decides and suggests in no mode. In every
+mode a license question is W3, and a package that changes the plan or the image significantly is W5 (AUT-02). Every
+case of custom code and every package taken or changed on the user's instruction gets its ADR.
 
 **Why.** A maintained package is tested by many users, knows the edge cases of its format or protocol, and is kept
 current by others; custom code for a solved problem is tested by this program alone and maintained by nobody else. Glue
-around a good package is cheaper over the program's life than a second implementation of the package, and a small,
-isolated patch to a package that does 95% of the work is cheaper than rebuilding it. The limits keep the rule honest
+around a good package is cheaper over the program's life than a second implementation of the package. A patched or
+abandoned package needs someone who keeps it current for years; in a user's program nobody does, unless the user
+decides to. The limits keep the rule honest
 and give later agents hard criteria: a package that cannot do the task, empties into a shell of glue, hangs on private
 internals, drags in a heavyweight or breaks something more important is not forced in. Stable custom code is left alone,
 because replacing working code is a risk of its own.
@@ -466,12 +474,11 @@ because replacing working code is a risk of its own.
 package that handles the edge cases is never looked at again. "The standard library or custom code first, packages only
 for large tasks": that is how programs grow their own date parsers, retry loops and CSV dialects. "Packages always,
 whatever it costs": a package that breaks security, the architecture or a license is worse than custom code, so the
-limits "harm elsewhere" and "excluded" are fixed. "Never change a package inside": a bug in one place of an otherwise
-good package would force a whole rebuild. "Change a package only when no wrapper can technically solve it": a large,
-fragile workaround then has to be built and kept, although a few changed lines would do. "Patch packages freely":
-scattered edits break silently at the next update, so a change inside is isolated, licensed, recorded and offered
-upstream. "Examine custom code at every update": it unsettles stable code for no gain. "Let the agent judge without
+limits "harm elsewhere" and "excluded" are fixed. "Let the agent change a package where a fix around it is not enough":
+Aquarium does so for the packages it ships, reviews and keeps current itself; an agent in a program would leave a patch
+nobody looks after. "Never, not even when the user asks": the program is the user's, and a special package can be worth
+it to them. "Examine custom code at every update": it unsettles stable code for no gain. "Let the agent judge without
 evidence": "unsuitable" and "out of proportion" are then just preferences; the criteria and the ADR make them checkable.
 
-**Applies when.** Planning and the build, before writing any code for a general task or changing a package; when
-existing custom code is extended, causes problems or a major upgrade is planned.
+**Applies when.** Planning and the build, before writing any code for a general task; when the user asks for a special
+package; when existing custom code is extended, causes problems or a major upgrade is planned.

@@ -95,7 +95,9 @@ LICENSE_TEXTS = ".agents/skills/aquarium-main/assets/templates/licenses/"
 SHIPPED_LICENSE_TEXTS = (
     "THIRD_PARTY_NOTICES.md",
     "config/build/bundled_runtime.toml",
-    "reference/seed/reference.json",
+    "reference/seed/reference.tinydb",  # aquarium:variant reef
+    "reference/seed/reference.json",  # aquarium:variant layout
+    # aquarium:without scribe "reference/seed/reference.json",
 )
 # The variants of the family in the order they are named in; the template has the first ones.
 FAMILY = ("cove", "reef", "atoll")
@@ -112,15 +114,21 @@ def test_every_file_has_exactly_one_owner() -> None:
     for name in files():
         matches = [one for one, globs in by_owner.items() if prune.matches_any(name, globs)]
         if any(one.startswith(("variant.", "part.")) for one in matches):
-            # Where a file of a variant or a part lies in a project, a glob of the core may reach.
-            matches = [one for one in matches if one != "core"]
+            # Where a file of a variant or a part lies, a glob of the core or a pointer may reach.
+            matches = [one for one in matches if one not in {"core", "pointer.claude"}]
         assert len(matches) == 1, f"{name}: {matches or 'no owner'} (BLK-03)"
 
 
 def test_every_glob_matches_a_file() -> None:
+    # aquarium:begin variant layout
+    renames = [variant.get("renames", {}) for variant in BLOCKS["variant"].values()]
+    renamed = {place for each in renames for place in each.values()}
+    # aquarium:end variant layout
     paths = [PurePosixPath(name) for name in files()]
     for one, globs in owners().items():
         for glob in globs:
+            if glob in renamed:  # aquarium:variant layout
+                continue  # aquarium:variant layout
             assert any(path.full_match(glob) for path in paths), f"{one}: {glob} matches nothing"
 
 

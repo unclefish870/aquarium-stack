@@ -69,8 +69,8 @@ scripts/dev uv lock --upgrade-package <name>  # a newer version within the 5 day
 - Add the name to its block's `requirements` (or `requirements_dev`) in `config/build/blocks.toml`; the base is
   `[core]`.
 - Only wheels are installed (`no-build`): a package without a wheel for both architectures cannot be used as it is.
-  The ways out, in order: another version with wheels, another package, a self-provided wheel (REL-03, only with the
-  user's consent).
+  The ways out, in order: another version with wheels, another package. A self-provided wheel comes only on the
+  user's own instruction (STK-08).
 - A wheel with compiled code needs its SBOM or an entry in `config/build/licenses.toml` for `scripts/update_toolchain
   update` to write the inventory (LIC-05); the update stops and says so.
 

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Names the tests of the pruned copies a change can break, for `scripts/gates check` (QUA-14).
 
-`tests/template/test_pruned_*.py` builds copies of the program without some of its blocks, without
-German or without the parts only some variants have, and Cove without any block, and tests each
-(QUA-13). A copy is made from
-the program by taking out marked lines and whole files, so a change is one of these, file by file:
+`tests/template/test_pruned_*.py` builds copies of the program without some of its blocks or without
+German, and Cove without any block, and tests each (QUA-13). A copy is made from the program by
+taking out marked lines and whole files, so a change is one of these, file by file:
 
 - only lines the copy does not have changed: the copy is the same as before;
 - only lines the copy has as well changed: the program's own tests ran them. What is left to break
@@ -125,20 +124,6 @@ def copies(manifest: dict[str, Any]) -> list[Copy]:
         ENGLISH,
         NPM,
     )
-    parts = prune.lacking(manifest, "")  # what not every variant has
-    variant = Copy(
-        frozenset(parts.markers()) | tags({"example"}),
-        (),
-        (
-            f"{VARIANT}::test_a_program_without_the_parts_passes_its_own_tests",
-            f"{VARIANT}::test_a_program_without_the_parts_passes_its_integration_tests[1]",
-            f"{VARIANT}::test_a_program_without_the_parts_passes_its_integration_tests[2]",
-        ),
-        VARIANT,
-        PACKAGES,
-        interface=(f"{VARIANT}::test_the_interface_of_a_program_without_the_parts_stays_green",),
-        backend=(f"{VARIANT}::test_a_program_without_the_parts_passes_the_static_checks",),
-    )
     # Cove without any block. The files of Reef and the template's own are not in it.
     cove = prune.lacking(manifest, "cove")
     smallest = Copy(
@@ -168,7 +153,7 @@ def copies(manifest: dict[str, Any]) -> list[Copy]:
         )
         for name in frontend_blocks(manifest)
     ]
-    return [outside, english, variant, smallest, *interfaces]
+    return [outside, english, smallest, *interfaces]
 
 
 def _split(text: str | None, gone: frozenset[Tag]) -> tuple[str, bool, list[str]]:
