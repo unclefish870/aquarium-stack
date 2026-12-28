@@ -1,7 +1,7 @@
 {
   ".agents/skills/aquarium-backend/references/rules-jobs.md": {
     "cove": "fbedadffe75dc9af055e4795a184a6452e953e22a6693a290a2c671ac635e976",
-    "reef": "36aeb7387d93c179004838053a4ad10ae99913b2a749858ff0641b6543402ce3",
+    "reef": "28bf5cae3d6c66ff5cf07a9f8f4c66721a35218901c91d946de7f38a212c1c1f",
     "why": "changed in reef, and no twin came apart"
   },
   ".agents/skills/aquarium-backend/references/rules-server.md": {
@@ -419,14 +419,9 @@
     "reef": "aa03c03bff8ec78351b722309464c21986fda7dbf7578bf1cb7257e0f264d728",
     "why": "Cove beside Reef: the state before its first release"
   },
-  "src/app/modules/jobs/application/executor.py": {
-    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
-    "reef": "d28f6492b2b2b612de00e251dbeb9689693b60c8240c8a68c91121e6e5466f4a",
-    "why": "changed in every variant"
-  },
   "src/app/modules/jobs/application/slots.py": {
     "cove": "5517d505b78439473ab50ccfc54ae529cb0473b69f2d83c71afec92b830ef0fc",
-    "reef": "66c4b66bba64b16fa124b51bacd30dd401ebaf892e756a421f451ccbaffeabc2",
+    "reef": "357e66595ab59927a2384a55611c38068322f457c8b20c89cbea34c70d5ea9f8",
     "why": "changed in reef, and no twin came apart"
   },
   "src/app/modules/system/adapters/machine.py": {
@@ -778,11 +773,6 @@
     "cove": "476a811961693eca4222553c3c816f3bf06eed6a45cde90c8f8cd03a03cb83f3",
     "reef": "c28538cfb28120e72d1ca460d6a591f84427b6b7feb2704ea61f84c9c3f26107",
     "why": "Cove beside Reef: the state before its first release"
-  },
-  "tests/unit/modules/jobs/test_executor.py": {
-    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
-    "reef": "76a6a1c3e441d733b5abf640ac4f571a5f80e87905d82682d9041c8b8df5c901",
-    "why": "changed in every variant"
   },
   "tests/unit/modules/jobs/test_slots.py": {
     "cove": "8c196858b2afc0a24e2ad68ad5d432e60ef883b69df85a43c16a9ab1cf62288c",

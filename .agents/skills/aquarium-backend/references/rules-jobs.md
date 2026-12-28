@@ -39,8 +39,8 @@ Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies w
   get the cores the web does not use now (CTR-16).
   In Reef at most 16 jobs run at a time, and a second one starts beside the first on any machine. <!-- aquarium:variant reef -->
   Only the memory, its emergency mode, an `exclusive` command and the cap below hold that one back. <!-- aquarium:variant reef -->
-  A job that just started counts with its whole peak, since the memory in use does not hold it yet. <!-- aquarium:variant reef -->
   In Cove at most eight jobs run at a time. <!-- aquarium:variant cove -->
+  A job that just started counts with its whole peak, since the memory in use does not hold it yet.
   The optional variable `JOBS_MAX_PARALLEL` (`jobs.max_parallel`, empty by default) lowers that number, never below one,
   and changes nothing else. Thresholds are constants backed by the load test (QUA-14).
 - **Fairness without a setting:** interactive jobs before scheduled ones (a schedule that waited 15 minutes counts as
