@@ -71,3 +71,11 @@ files = [
 issue = 161
 variants = ["reef"]
 files = ["tests/support/asking_locks.py", "tests/unit/platform/test_locks.py"]
+
+[[change]]  # the tests copy the reference data without its temporary files
+issue = 166
+variants = ["reef"]
+files = [
+    "tests/conftest.py", "tests/integration/test_backup_program.py", "tests/integration/test_data_program.py",
+    "tests/integration/test_encrypted_backup_program.py", "tests/integration/test_external_db_program.py",
+]

@@ -38,7 +38,7 @@ def program(tmp_path: Path) -> AppPaths:
     """A copy of the program as in the dev container: a Git checkout with its own seeds."""
     folder = tmp_path / "app"
     for name in ("config", "reference"):
-        shutil.copytree(ROOT / name, folder / name, ignore=shutil.ignore_patterns("*.sqlite"))
+        shutil.copytree(ROOT / name, folder / name, ignore=shutil.ignore_patterns("*.sqlite", ".*"))
     shutil.copy(ROOT / "pyproject.toml", folder)
     (folder / ".git").mkdir()
     return volumes_in(tmp_path, folder)

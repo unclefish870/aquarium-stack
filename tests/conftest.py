@@ -558,7 +558,9 @@ def program_with(folder: Path, old: str, new: str) -> AppPaths:
     """A copy of the program whose app_config.yaml has `new` for `old`, with empty volumes."""
     program = folder / "app"
     for name in ("config", "reference"):
-        shutil.copytree(ROOT / name, program / name, ignore=shutil.ignore_patterns("*.sqlite"))
+        shutil.copytree(
+            ROOT / name, program / name, ignore=shutil.ignore_patterns("*.sqlite", ".*")
+        )
     shutil.copy(ROOT / "pyproject.toml", program)
     (program / ".git").mkdir()  # the dev container builds the reference database
     config = program / "config" / "backend" / "app_config.yaml"
