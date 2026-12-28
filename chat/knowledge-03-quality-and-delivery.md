@@ -4470,8 +4470,8 @@ which is expected:
   <Config Name="Program data" Target="/config" Default="/mnt/cache/appdata/<program>" Mode="rw" Type="Path" Display="always" Required="true" Mask="false" Description="On the pool by its own path, never /mnt/user">/mnt/cache/appdata/<program></Config>
   <Config Name="Data and backups" Target="/data" Default="/mnt/user/<program>" Mode="rw" Type="Path" Display="always" Required="true" Mask="false" Description="A share, best on another disk than the program data">/mnt/user/<program></Config>
   <Config Name="Time zone" Target="TZ" Default="Etc/UTC" Mode="" Type="Variable" Display="always" Required="false" Mask="false" Description="For example Europe/Berlin">Etc/UTC</Config>
-  <Config Name="Web workers (cap)" Target="WEB_MAX_WORKERS" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the web workers, at least 2"></Config>
-  <Config Name="Jobs at a time (cap)" Target="JOBS_MAX_PARALLEL" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the jobs, at least 1"></Config>
+  <Config Name="Web workers (cap)" Target="WEB_MAX_WORKERS" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the web workers; always at least 2, also with 1"></Config>
+  <Config Name="Jobs at a time (cap)" Target="JOBS_MAX_PARALLEL" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the jobs; in Reef always at least 2, also with 1"></Config>
 </Container>
 ```
 
@@ -5377,7 +5377,7 @@ What the user can set, and the agent may suggest:
 | Wish | Answer |
 | --- | --- |
 | a smaller share of the host | Docker's `cpus:` and `mem_limit:`; the program measures and fits everything to them |
-| fewer web workers or fewer jobs at once | `WEB_MAX_WORKERS` (never below 2), `JOBS_MAX_PARALLEL` (never below 1); empty by default, a value above the measured one changes nothing |
+| fewer web workers or fewer jobs at once | `WEB_MAX_WORKERS` and `JOBS_MAX_PARALLEL`, neither below 2 in Reef, also with 1; Cove has only the second, down to 1; empty by default, a value above the measured one changes nothing |
 | more speed | measure first (§7); more workers only help while requests wait for one (`steward_*` waits) |
 | a memory limit | the peak `docker stats` shows under normal use plus half of it; a limit too low keeps the program in stage 3 |
 | `memory_stage` warnings | every cache already holds its least: give the container more memory |
@@ -5968,10 +5968,11 @@ calls for the whole program, so two never run at the same time:
 
 **Optional caps.** Two variables of the deployment, empty by default, lower a limit and change nothing else:
 `WEB_MAX_WORKERS` (`web.max_workers`) the most web workers, never below two, and `JOBS_MAX_PARALLEL`
-(`jobs.max_parallel`) the most jobs at a time, never below one; a value above what the program measured changes
-nothing, and the regulator goes on up and down within the cap. The first choice for a smaller share of the host stays
-Docker's own limit (`cpus:`, `mem_limit:`), which the program measures. The deployment files of every target carry
-both as optional fields, empty (CTR-12).
+(`jobs.max_parallel`) the most jobs at a time, never below two in Reef and never below one in Cove. In Reef a 1 counts
+as 2 for both, and every text about them says so. A value above what the program measured changes nothing, and the
+regulator goes on up and down within the cap. The first choice for a smaller share of the host stays Docker's own limit
+(`cpus:`, `mem_limit:`), which the program measures. The deployment files of every target carry both as optional fields,
+empty (CTR-12).
 
 **The memory regulator** gives every cache its budget (DAT-18): the aim lies between 75% and 80% of the limit, less
 what the Stewards may hold at once (CTR-15). Above it, or while tasks wait for memory, it frees at once what lies above
@@ -11909,7 +11910,8 @@ Three things matter most:
 
 | Area | In Reef | Rule, code |
 | --- | --- | --- |
-| Web workers | from two to one per usable core by the load, each with up to 32 threads; `WEB_MAX_WORKERS` lowers the most | UI-02, CTR-16, `platform/capacity.py` |
+| Web workers | from two to one per usable core by the load, each with up to 32 threads; `WEB_MAX_WORKERS` lowers the most, never below two | UI-02, CTR-16, `platform/capacity.py` |
+| Jobs at a time | from two to 16 by the cores and the memory; `JOBS_MAX_PARALLEL` lowers the most, never below two | DAT-10, `modules/jobs/application/slots.py` |
 | Internal databases | SQLite with sqlite-multiwriter: every process writes at the same time on a snapshot of its own; no fallback to plain SQLite | DAT-11, DAT-14, `platform/database_engine.py` |
 | Documents | TinyDB, one file `<group>.tinydb` per group, read in every process, written only by the Aquarium Scribe | DAT-07, `platform/documents.py`, `platform/document_writer.py` |
 | Caches | Aquarium Halo with two levels: Halo 1 in each process, Halo 2 for the whole container | DAT-18 |

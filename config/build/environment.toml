@@ -34,13 +34,14 @@ default = "data"
 # aquarium:begin part worker-limit
 
 [variable.WEB_MAX_WORKERS]
-help = "Optional cap on the web workers, at least 2; empty: the program fits them to the cores and the load alone"
+help = "Optional cap on the web workers; empty: as the cores and the load allow; always at least 2, also with 1"
 type = "cap"
 default = ""
 # aquarium:end part worker-limit
 
 [variable.JOBS_MAX_PARALLEL]
-help = "Optional cap on the jobs at a time, at least 1; empty: the program fits them to the cores and the memory alone"
+help = "Optional cap on the jobs at a time; empty: as the machine allows; always at least 2, also with 1"  # aquarium:part many-writers
+# aquarium:without many-writers help = "Optional cap on the jobs at a time, at least 1; empty: as the machine allows"
 type = "cap"
 default = ""
 

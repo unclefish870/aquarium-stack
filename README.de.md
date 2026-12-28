@@ -60,14 +60,14 @@ Klammern dahinter: (Cove), (Reef) oder (Cove, Reef).
 | Was | Cove | Reef |
 | --- | --- | --- |
 | Web-Worker | genau einer, mit bis zu 16 Threads | von zwei bis zu einem je Kern, jeder mit bis zu 32 Threads |
-| Jobs und Zeitpläne | jeder Job in einem eigenen Prozess, bis zu 8 zugleich | jeder Job in einem eigenen Prozess, bis zu 16 zugleich |
+| Jobs und Zeitpläne | jeder Job in einem eigenen Prozess, bis zu 8 zugleich | jeder Job in einem eigenen Prozess, 2 bis 16 zugleich |
 | Interne Datenbanken | SQLite; wer schreibt, kommt in einer Warteschlange der Reihe nach dran, wer liest, wartet nie | SQLite mit sqlite-multiwriter; alle Prozesse schreiben gleichzeitig |
 | Dokumente | `dbm.sqlite3`, der Schlüssel-Wert-Speicher auf SQLite aus Python | TinyDB, geschrieben von einem Prozess, dem Scribe |
 | Cache | Aquarium Halo mit einer Stufe: Halo 1 im Speicher des Prozesses | Aquarium Halo mit zwei Stufen: Halo 1 in jedem Prozess, Halo 2 für den ganzen Container |
 | Externe Datenbank, auf Wunsch | eine SQLite-Datei | PostgreSQL, MariaDB, MySQL oder eine SQLite-Datei |
 | Zugriff für Skripte und KI-Agenten | über die Kommandozeile auf dem Rechner | über die Kommandozeile und, auf Wunsch, von außen mit Zugriffstoken, OAuth und MCP |
 | Speicher in Ruhe, ohne optionale Bausteine | rund 450 MB; mit optionalen kann es etwas mehr werden, und mit der Last steigt er | rund 600 MB; mit optionalen kann es etwas mehr werden, und mit der Last steigt er |
-| Obergrenzen in `.env` | `JOBS_MAX_PARALLEL` | `WEB_MAX_WORKERS` und `JOBS_MAX_PARALLEL` |
+| Obergrenzen in `.env` | `JOBS_MAX_PARALLEL`, bis hinunter auf einen Job zugleich | `WEB_MAX_WORKERS` und `JOBS_MAX_PARALLEL`; das Minimum ist bei beiden immer 2, auch wenn du 1 einstellst |
 | Umzug | später nach Reef, mit Code und Daten | nicht zurück nach Cove |
 
 Weboberfläche, Kommandozeile, Module, Anmeldung, Sicherung, Regeln und Tests sind in beiden dieselben.
@@ -396,7 +396,8 @@ Freiwillige Obergrenzen in `.env` senken je eine Zahl, `JOBS_MAX_PARALLEL` für 
 `WEB_MAX_WORKERS` für die Web-Worker (Reef). Innerhalb einer Grenze fährt es Jobs (Cove) oder Web-Worker und Jobs (Reef)
 trotzdem nach Last hoch und herunter, mit Reef von zwei Web-Workern bis zur Grenze, statt dauerhaft an der Grenze zu
 laufen, wenn nichts danach verlangt
-([docs/operations.md](docs/operations.md#capacity-and-memory)).
+([docs/operations.md](docs/operations.md#capacity-and-memory)). In Reef ist das Minimum bei beiden Grenzen immer 2: Auch
+bei 1 laufen zwei Web-Worker und bis zu zwei Jobs gleichzeitig. Nur Cove lässt wirklich einen einzelnen laufen.
 
 **Aquarium Halo** ist sein Cache. Halo 1 liegt im Speicher jedes Prozesses (Cove, Reef). Mit Cove genügt das: Ein
 einziger Web-Worker hat niemanden, mit dem er teilen müsste. Halo 2 nutzt der ganze Container gemeinsam (Reef):

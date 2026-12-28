@@ -823,12 +823,13 @@
         "trusted_proxies": "IP-Adressen und Netze der Reverse-Proxys vor dem Programm, durch Kommas getrennt, zum Beispiel 172.18.0.0/16 für einen Proxy-Container im selben Docker-Netz. Nur eine Anfrage von dort darf die Adresse des Clients und HTTPS nennen (X-Forwarded-For, X-Forwarded-Proto). Nie das ganze Heimnetz: Jedes Gerät darin könnte sich dann eine andere Adresse geben.",
         "base_path": "Der Pfad, unter dem ein Reverse-Proxy das Programm auf einem Hostnamen anbietet, den es mit anderen teilt, zum Beispiel /aquarium für https://nas.example.org/aquarium/. Der Proxy gibt den Pfad unverändert weiter, ohne ihn abzuschneiden. Leer: Das Programm hat den Hostnamen für sich. Direkt am Container antwortet das Programm auch ohne den Pfad.",
         "backup_key": "Sicherungen enthalten /config/web/secret_key, der die Anmeldungen signiert: Wer eine solche Sicherung lesen kann, könnte eine Anmeldung fälschen. Ohne ihn behält eine Wiederherstellung den aktuellen Schlüssel, und auf einem neuen Rechner melden sich alle neu an.",
-        "max_workers": "Leer: so viele, wie die Kerne erlauben. Eine Zahl begrenzt die Web-Worker, die das Programm nach Last startet: mindestens 2, höchstens einer je Kern; nur ihre Umgebungsvariable ändert sie.",
+        "max_workers": "Leer: so viele, wie die Kerne erlauben. Eine Zahl begrenzt die Web-Worker, die das Programm nach Last startet, höchstens einer je Kern. Das Minimum ist immer 2: Auch bei 1 laufen zwei Web-Worker. Nur ihre Umgebungsvariable ändert sie.",
         "two_factor_admins": "Administratoren müssen sich mit einem zweiten Faktor anmelden; wer noch keinen hat, richtet ihn direkt nach der Anmeldung ein."
       },
       "jobs": {
         "executor": "Threads für Dateien und externe Programme, Prozesse für rechenintensive Arbeit; nur die Umgebungsvariable ändert es.",
-        "max_parallel": "Leer: so viele, wie Kerne und Speicher erlauben, bis zur Grenze des Programms, die der Status zeigt. Eine Zahl senkt nur diese Grenze, nie unter 1; wartende Jobs bleiben in der Warteschlange. Nur ihre Umgebungsvariable ändert sie."
+        "max_parallel_from_two": "Leer: so viele, wie Kerne und Speicher erlauben, bis zur Grenze des Programms, die der Status zeigt. Eine Zahl senkt nur diese Grenze. Das Minimum ist immer 2: Auch bei 1 laufen bis zu zwei Jobs gleichzeitig. Wartende Jobs bleiben in der Warteschlange. Nur ihre Umgebungsvariable ändert sie.",
+        "max_parallel_from_one": "Leer: so viele, wie Kerne und Speicher erlauben, bis zur Grenze des Programms, die der Status zeigt. Eine Zahl senkt nur diese Grenze; bei 1 laufen die Jobs nacheinander. Wartende Jobs bleiben in der Warteschlange. Nur ihre Umgebungsvariable ändert sie."
       },
       "transfer": {
         "max_upload_gb": "Die größte Datei, die der Browser hochladen darf, zum Beispiel eine Sicherung; ein Zweck des Programms kann weniger erlauben. Der Upload braucht auch so viel freien Platz auf /config."

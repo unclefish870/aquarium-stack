@@ -194,7 +194,7 @@ from app.modules.jobs.adapters.container_capacity import ContainerCapacity
 from app.modules.jobs.adapters.django_jobs import INPUT_PURPOSE, DjangoJobStore
 from app.modules.jobs.adapters.django_output import DjangoJobOutput
 from app.modules.jobs.adapters.signals import SignalInterruption
-from app.modules.jobs.application.slots import MAX_JOBS
+from app.modules.jobs.application.slots import MAX_JOBS, MIN_JOBS
 from app.modules.protection import (
     ProtectChange,
     UndoJob,
@@ -1406,7 +1406,7 @@ def _server(paths: AppPaths, settings: Settings) -> ServeStateServer:
 
 def most_jobs(max_parallel: str) -> int:
     """The most jobs at a time: the slots' own limit, or less with `JOBS_MAX_PARALLEL` (CTR-16)."""
-    capped = ceiling(max_parallel, least=1, most=MAX_JOBS)
+    capped = ceiling(max_parallel, least=MIN_JOBS, most=MAX_JOBS)
     return MAX_JOBS if capped is None else capped
 
 

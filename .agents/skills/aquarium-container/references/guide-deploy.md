@@ -138,8 +138,8 @@ which is expected:
   <Config Name="Program data" Target="/config" Default="/mnt/cache/appdata/<program>" Mode="rw" Type="Path" Display="always" Required="true" Mask="false" Description="On the pool by its own path, never /mnt/user">/mnt/cache/appdata/<program></Config>
   <Config Name="Data and backups" Target="/data" Default="/mnt/user/<program>" Mode="rw" Type="Path" Display="always" Required="true" Mask="false" Description="A share, best on another disk than the program data">/mnt/user/<program></Config>
   <Config Name="Time zone" Target="TZ" Default="Etc/UTC" Mode="" Type="Variable" Display="always" Required="false" Mask="false" Description="For example Europe/Berlin">Etc/UTC</Config>
-  <Config Name="Web workers (cap)" Target="WEB_MAX_WORKERS" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the web workers, at least 2"></Config>
-  <Config Name="Jobs at a time (cap)" Target="JOBS_MAX_PARALLEL" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the jobs, at least 1"></Config>
+  <Config Name="Web workers (cap)" Target="WEB_MAX_WORKERS" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the web workers; always at least 2, also with 1"></Config>
+  <Config Name="Jobs at a time (cap)" Target="JOBS_MAX_PARALLEL" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the jobs; in Reef always at least 2, also with 1"></Config>
 </Container>
 ```
 

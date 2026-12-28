@@ -2517,11 +2517,12 @@ Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies w
   `exclusive` runs alone. Job processes run with a lower priority (`nice`), so that the web stays quick, and the jobs
   get the cores the web does not use now (CTR-16).
   In Reef at most 16 jobs run at a time, and a second one starts beside the first on any machine. <!-- aquarium:variant reef -->
-  Only the memory, its emergency mode, an `exclusive` command and the cap below hold that one back. <!-- aquarium:variant reef -->
-  A job that just started counts with its whole peak, since the memory in use does not hold it yet. <!-- aquarium:variant reef -->
+  Only the memory, its emergency mode and an `exclusive` command hold that one back. <!-- aquarium:variant reef -->
   In Cove at most eight jobs run at a time. <!-- aquarium:variant cove -->
-  The optional variable `JOBS_MAX_PARALLEL` (`jobs.max_parallel`, empty by default) lowers that number, never below one,
-  and changes nothing else. Thresholds are constants backed by the load test (QUA-14).
+  A job that just started counts with its whole peak, since the memory in use does not hold it yet.
+  The optional variable `JOBS_MAX_PARALLEL` (`jobs.max_parallel`, empty by default) lowers that number and
+  changes nothing else, in Reef never below two, also with 1, in Cove never below one. Thresholds are constants backed
+  by the load test (QUA-14).
 - **Fairness without a setting:** interactive jobs before scheduled ones (a schedule that waited 15 minutes counts as
   interactive), then the priority, then the share with the fewest running jobs, then the share that waited longest
   since its last start, then the oldest job; a share is an account, the terminal or the schedules, and one share alone
@@ -2691,7 +2692,7 @@ Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies w
   idle. The program starts with two; the capacity regulator in the Watcher adds one at a time by the load, up to one
   per usable core (the CPU affinity and the cgroup quota, the smaller value), and drains them again (CTR-16). These
   limits are constants in the code, never settings; the one exception is the optional cap `WEB_MAX_WORKERS`, empty by
-  default, which only lowers the most, never below two (CTR-16).
+  default, which only lowers the most, never below two, also with 1 (CTR-16).
 <!-- aquarium:end variant reef -->
 <!-- aquarium:begin variant cove -->
 - **Exactly one web worker** with up to **16 threads**, which grow under load and shrink when idle. The Regulator

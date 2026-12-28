@@ -20,7 +20,7 @@ Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies w
   idle. The program starts with two; the capacity regulator in the Watcher adds one at a time by the load, up to one
   per usable core (the CPU affinity and the cgroup quota, the smaller value), and drains them again (CTR-16). These
   limits are constants in the code, never settings; the one exception is the optional cap `WEB_MAX_WORKERS`, empty by
-  default, which only lowers the most, never below two (CTR-16).
+  default, which only lowers the most, never below two, also with 1 (CTR-16).
 <!-- aquarium:end variant reef -->
 <!-- aquarium:begin variant cove -->
 - **Exactly one web worker** with up to **16 threads**, which grow under load and shrink when idle. The Regulator

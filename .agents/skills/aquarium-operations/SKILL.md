@@ -173,7 +173,7 @@ What the user can set, and the agent may suggest:
 | Wish | Answer |
 | --- | --- |
 | a smaller share of the host | Docker's `cpus:` and `mem_limit:`; the program measures and fits everything to them |
-| fewer web workers or fewer jobs at once | `WEB_MAX_WORKERS` (never below 2), `JOBS_MAX_PARALLEL` (never below 1); empty by default, a value above the measured one changes nothing |
+| fewer web workers or fewer jobs at once | `WEB_MAX_WORKERS` and `JOBS_MAX_PARALLEL`, neither below 2 in Reef, also with 1; Cove has only the second, down to 1; empty by default, a value above the measured one changes nothing |
 | more speed | measure first (§7); more workers only help while requests wait for one (`steward_*` waits) |
 | a memory limit | the peak `docker stats` shows under normal use plus half of it; a limit too low keeps the program in stage 3 |
 | `memory_stage` warnings | every cache already holds its least: give the container more memory |

@@ -70,9 +70,15 @@
       <choice>thread</choice>
       <choice>process</choice>
     </setting>
+    <!-- aquarium:begin part many-writers -->
     <setting key="jobs.max_parallel" type="string" default="" scopes="" restart="true" env="JOBS_MAX_PARALLEL"
              pattern="([0-9]{1,4})?" label="settings.label.jobs.max_parallel"
-             help="settings.help.jobs.max_parallel"/>
+             help="settings.help.jobs.max_parallel_from_two"/>
+    <!-- aquarium:end part many-writers -->
+    <!-- aquarium:without many-writers <setting key="jobs.max_parallel" type="string" default="" scopes="" -->
+    <!-- aquarium:without many-writers          restart="true" env="JOBS_MAX_PARALLEL" pattern="([0-9]{1,4})?" -->
+    <!-- aquarium:without many-writers          label="settings.label.jobs.max_parallel" -->
+    <!-- aquarium:without many-writers          help="settings.help.jobs.max_parallel_from_one"/> -->
   </group>
   <!-- aquarium:begin block external-access -->
   <group name="mcp" label="settings.group.mcp">

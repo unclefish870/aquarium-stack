@@ -196,10 +196,11 @@ calls for the whole program, so two never run at the same time:
 
 **Optional caps.** Two variables of the deployment, empty by default, lower a limit and change nothing else:
 `WEB_MAX_WORKERS` (`web.max_workers`) the most web workers, never below two, and `JOBS_MAX_PARALLEL`
-(`jobs.max_parallel`) the most jobs at a time, never below one; a value above what the program measured changes
-nothing, and the regulator goes on up and down within the cap. The first choice for a smaller share of the host stays
-Docker's own limit (`cpus:`, `mem_limit:`), which the program measures. The deployment files of every target carry
-both as optional fields, empty (CTR-12).
+(`jobs.max_parallel`) the most jobs at a time, never below two in Reef and never below one in Cove. In Reef a 1 counts
+as 2 for both, and every text about them says so. A value above what the program measured changes nothing, and the
+regulator goes on up and down within the cap. The first choice for a smaller share of the host stays Docker's own limit
+(`cpus:`, `mem_limit:`), which the program measures. The deployment files of every target carry both as optional fields,
+empty (CTR-12).
 
 **The memory regulator** gives every cache its budget (DAT-18): the aim lies between 75% and 80% of the limit, less
 what the Stewards may hold at once (CTR-15). Above it, or while tasks wait for memory, it frees at once what lies above

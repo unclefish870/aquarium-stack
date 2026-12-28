@@ -99,7 +99,7 @@ def test_with_nothing_running_the_next_job_starts_unless_jobs_are_stopped() -> N
     assert admit(huge, [huge] * MIN_JOBS, busy) == "web_first"
     assert admit(huge, [huge], replace(busy, memory_used=65)) == "memory"
     assert admit(huge, [huge], replace(busy, stage=1)) == "emergency"
-    assert admit(huge, [huge], replace(busy, most_jobs=1)) == "limit"  # JOBS_MAX_PARALLEL=1
+    assert admit(huge, [huge], replace(busy, most_jobs=1)) == "limit"
     assert admit(replace(huge, exclusive=True), [huge], busy) == "exclusive"
     # aquarium:end part many-writers
 

@@ -15,9 +15,10 @@ Two pure decisions the executor makes whenever it looks for work:
   still runs, alone.
   # aquarium:begin part many-writers
   In the same way a second job starts beside it, whatever the cores, the pressure and the web
-  say, once the memory has room. A job that just started counts with its peak on top of the
-  memory in use, which does not hold it yet.
+  say, once the memory has room.
   # aquarium:end part many-writers
+  A job that just started counts with its peak on top of the memory in use, which does not hold
+  it yet.
 
 The thresholds are constants, backed by the load test (QUA-14); there are no settings.
 """
@@ -36,8 +37,10 @@ MAX_JOBS = 16  # aquarium:part many-writers
 # aquarium:without many-writers MAX_JOBS = 8
 # aquarium:begin part many-writers
 # So many start whatever the cores, the pressure and the web say, as long as the memory has room.
-MIN_JOBS = 2
 # aquarium:end part many-writers
+# `JOBS_MAX_PARALLEL` never lowers the most below this.
+MIN_JOBS = 2  # aquarium:part many-writers
+# aquarium:without many-writers MIN_JOBS = 1
 # A command without earlier runs is taken to need one core and this share of the memory limit.
 UNKNOWN_CORES = 1.0
 UNKNOWN_MEMORY_SHARE = 0.10
@@ -102,14 +105,12 @@ class Load:
     Attributes:
         demand: What it needs.
         exclusive: It runs alone (`exclusive` in the catalog).
-        # aquarium:begin part many-writers
         starting: It started so recently that the memory in use does not hold it yet.
-        # aquarium:end part many-writers
     """
 
     demand: Demand
     exclusive: bool = False
-    starting: bool = False  # aquarium:part many-writers
+    starting: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,8 +179,7 @@ def admit(candidate: Load, running: Sequence[Load], supply: Supply) -> str | Non
 def _room(candidate: Load, running: Sequence[Load], supply: Supply) -> str | None:
     """Whether the web, the cores, the memory and the pressure leave room for one more job."""
     cores = sum(_cores(load.demand) for load in (*running, candidate))
-    new = [candidate]
-    new += [load for load in running if load.starting]  # aquarium:part many-writers
+    new = [candidate, *(load for load in running if load.starting)]
     checks = [
         ("web_first", supply.web_first),
         ("cores", cores > supply.cores),

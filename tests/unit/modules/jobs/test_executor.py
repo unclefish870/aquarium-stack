@@ -98,19 +98,17 @@ def test_with_nothing_running_the_next_job_always_starts() -> None:
     job = _backup(store)
     executor.round()
     assert executor.running == (job,)
-    # aquarium:begin part many-writers
     # The first one's peak counts until the memory in use holds it; then the second starts.
     store.record_usage(job, Usage(cpu_seconds=1.0, max_rss=25, seconds=1.0))
     processes.started[job].end(0)
     first, second = _backup(store, n=1), _backup(store, n=2)
     clock.now += 60.0
-    capacity.offer = Supply(1, memory_used=30, memory_limit=100, cpu_pressure=90.0)
+    capacity.offer = Supply(2, memory_used=30, memory_limit=100)
     executor.round()
     assert (executor.running, executor.waiting) == ((first,), (second, "memory"))
     clock.now += executor_module.STARTING_SECONDS
     executor.round()
     assert set(executor.running) == {first, second}
-    # aquarium:end part many-writers
 
 
 def test_the_slots_are_shared_by_turns_between_accounts() -> None:

@@ -823,12 +823,13 @@
         "trusted_proxies": "IP addresses and networks of the reverse proxies in front of the program, comma-separated, for example 172.18.0.0/16 for a proxy container in the same Docker network. Only a request from these may name the client's address and HTTPS (X-Forwarded-For, X-Forwarded-Proto). Never the whole home network: any device in it could then claim another address.",
         "base_path": "The path under which a reverse proxy serves the program on a host name it shares with others, for example /aquarium for https://nas.example.org/aquarium/. The proxy passes the path on as it came, without cutting it off. Empty: the program has the host name to itself. Directly at the container the program answers without the path as well.",
         "backup_key": "Backups hold /config/web/secret_key, which signs the logins: whoever can read such a backup could forge a login. Without it a restore keeps the current key, and on a new computer everyone signs in again.",
-        "max_workers": "Empty: as many as the cores allow. A number caps the web workers the program starts by the load: at least 2, at most one per core; only its environment variable changes it.",
+        "max_workers": "Empty: as many as the cores allow. A number caps the web workers the program starts by the load, at most one per core. The least is always 2: with 1, two web workers run all the same. Only its environment variable changes it.",
         "two_factor_admins": "Administrators must sign in with a second factor; one without it sets it up right after signing in."
       },
       "jobs": {
         "executor": "Threads for files and external programs, processes for CPU-bound work; only its environment variable changes it.",
-        "max_parallel": "Empty: as many as the cores and the memory allow, up to the program's limit, which the status shows. A number only lowers that limit, never below 1; waiting jobs stay in the queue. Only its environment variable changes it."
+        "max_parallel_from_two": "Empty: as many as the cores and the memory allow, up to the program's limit, which the status shows. A number only lowers that limit. The least is always 2: with 1, up to two jobs run at a time all the same. Waiting jobs stay in the queue. Only its environment variable changes it.",
+        "max_parallel_from_one": "Empty: as many as the cores and the memory allow, up to the program's limit, which the status shows. A number only lowers that limit; with 1, the jobs run one after the other. Waiting jobs stay in the queue. Only its environment variable changes it."
       },
       "transfer": {
         "max_upload_gb": "The largest file the browser may upload, for example a backup; a purpose of the program may allow less. The upload also needs this much free space on /config."
