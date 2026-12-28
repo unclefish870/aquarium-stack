@@ -94,6 +94,7 @@ def test_with_nothing_running_the_next_job_starts_unless_jobs_are_stopped() -> N
     # A second one too, on a single core as well, unless the memory or a rule holds it back.
     huge = Load(Demand(cores=64.0, memory=10))
     busy = Supply(1, 10, 100, cpu_pressure=99.0, io_pressure=99.0, web_first=True)
+    assert MIN_JOBS == 2
     assert admit(huge, [huge], busy) is None
     assert admit(huge, [huge] * MIN_JOBS, busy) == "web_first"
     assert admit(huge, [huge], replace(busy, memory_used=65)) == "memory"

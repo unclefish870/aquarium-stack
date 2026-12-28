@@ -33,3 +33,5 @@ def test_the_watcher_reads_web_max_workers_as_settings_xml_defines_it(
 )
 def test_jobs_max_parallel_only_lowers_the_most_jobs_at_a_time(value: str, most: int) -> None:
     assert most_jobs(value) == most
+    assert MAX_JOBS == 16  # aquarium:part many-writers
+    # aquarium:without many-writers assert MAX_JOBS == 8

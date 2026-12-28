@@ -828,7 +828,7 @@
       },
       "jobs": {
         "executor": "Threads für Dateien und externe Programme, Prozesse für rechenintensive Arbeit; nur die Umgebungsvariable ändert es.",
-        "max_parallel": "Leer: so viele, wie Kerne und Speicher erlauben, bis zur Grenze des Programms, die der Status zeigt. Eine Zahl senkt nur diese Grenze, mindestens auf 1; wartende Jobs bleiben in der Warteschlange. Nur ihre Umgebungsvariable ändert sie."
+        "max_parallel": "Leer: so viele, wie Kerne und Speicher erlauben, bis zur Grenze des Programms, die der Status zeigt. Eine Zahl senkt nur diese Grenze, nie unter 1; wartende Jobs bleiben in der Warteschlange. Nur ihre Umgebungsvariable ändert sie."
       },
       "transfer": {
         "max_upload_gb": "Die größte Datei, die der Browser hochladen darf, zum Beispiel eine Sicherung; ein Zweck des Programms kann weniger erlauben. Der Upload braucht auch so viel freien Platz auf /config."

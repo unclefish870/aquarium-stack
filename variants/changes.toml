@@ -84,8 +84,10 @@ files = [
 issue = 168
 variants = ["reef"]
 files = [
-    ".agents/skills/aquarium-backend/references/rules-jobs.md", "config/frontend/i18n/*.json", "docs/configuration.md",
-    "docs/operations.md", "src/app/entrypoints/web/metrics.py", "src/app/kernel/settings.py",
+    ".agents/skills/aquarium-backend/references/rules-jobs.md",
+    ".agents/skills/aquarium-operations/references/rules-processes.md", "config/frontend/i18n/*.json",
+    "docs/configuration.md", "docs/operations.md", "src/app/modules/jobs/application/executor.py",
+    ""src/app/entrypoints/web/metrics.py", "src/app/kernel/settings.py",
     "src/app/modules/jobs/application/slots.py", "src/app/modules/system/domain/status.py",
     "src/app/platform/regulator.py", "src/app/platform/serve_state.py", "src/app/platform/watcher_state.py",
     "tests/fakes/jobs.py", "tests/unit/entrypoints/test_ceilings.py", "tests/unit/modules/jobs/test_executor.py",

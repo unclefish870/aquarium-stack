@@ -5948,8 +5948,8 @@ two:
   `serve` ends it once its requests are done, and the answers that flow continue on another worker (CTR-15).
 - **Renewal:** a worker that ran a day, or whose memory grew beyond 768 MiB, is replaced, a new one first and the old
   one drained once the new one answers, five minutes apart; the Watcher's 25 hours are the net behind it (CTR-15).
-- **The web first:** the jobs get the cores the web does not use now, and none beside those that run while the web
-  wants more workers and the CPU is full.
+- **The web first:** the jobs get the cores the web does not use now; while the web wants more workers and the CPU is
+  full, none starts beyond the second.
 <!-- aquarium:end variant reef -->
 <!-- aquarium:begin variant cove -->
 **The web worker** is exactly one, with 16 threads (UI-02). It keeps the caches, the sessions and the counts of the API

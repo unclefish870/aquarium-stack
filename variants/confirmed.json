@@ -1,8 +1,8 @@
 {
   ".agents/skills/aquarium-backend/references/rules-jobs.md": {
     "cove": "fbedadffe75dc9af055e4795a184a6452e953e22a6693a290a2c671ac635e976",
-    "reef": "28bf5cae3d6c66ff5cf07a9f8f4c66721a35218901c91d946de7f38a212c1c1f",
-    "why": "changed in every variant"
+    "reef": "36aeb7387d93c179004838053a4ad10ae99913b2a749858ff0641b6543402ce3",
+    "why": "changed in reef, and no twin came apart"
   },
   ".agents/skills/aquarium-backend/references/rules-server.md": {
     "reef": "40f903db6e8b3c61f44df15bf85b0abd9765406bfb3b1b2c27aa70e743652aa8",
@@ -40,9 +40,9 @@
     "why": "changed in every variant"
   },
   ".agents/skills/aquarium-operations/references/rules-processes.md": {
-    "reef": "9673fcf4dda5884520cf258c0e10615b5ab4e4c613f3eb3d652dc5f39e53d276",
     "cove": "bd5da9c51cc471bebb40e6bb6598762b926d83c6308fca0f90ed22e520a0b4b9",
-    "why": "the renewal of the only web worker"
+    "reef": "9105216bc65bc6982dc18932dd79fa3aea84a3bc25ba3257954d530924f81556",
+    "why": "changed in reef, and no twin came apart"
   },
   ".agents/skills/aquarium-stack/references/guide-updates.md": {
     "reef": "e8e5f8f7c574169e810cb8f58f05704c995f1bc1947e71e796310853513a6342",
@@ -273,7 +273,7 @@
   },
   "processes and capacity": {
     "cove": "7f58ef58395c924d5c071350042d3c9baeac7455d87c64a5987cb90713c56294",
-    "reef": "06543414d37143ae9d51da1e4dd671d385b1c496474963a277ce391b99d55e98",
+    "reef": "9f919aeebaa650caf51192d19fe2ef906c10f6a1ab5c5d12717e9816bbdf7759",
     "why": "changed in reef, and no twin came apart",
     "alike": [
       "src/app/platform/regulator.py _renew_reason",
@@ -419,10 +419,15 @@
     "reef": "aa03c03bff8ec78351b722309464c21986fda7dbf7578bf1cb7257e0f264d728",
     "why": "Cove beside Reef: the state before its first release"
   },
+  "src/app/modules/jobs/application/executor.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "d28f6492b2b2b612de00e251dbeb9689693b60c8240c8a68c91121e6e5466f4a",
+    "why": "changed in every variant"
+  },
   "src/app/modules/jobs/application/slots.py": {
     "cove": "5517d505b78439473ab50ccfc54ae529cb0473b69f2d83c71afec92b830ef0fc",
-    "reef": "07600d5923fedf1715be59e5f7c60c70f285fb2843700a140575677bb10464d7",
-    "why": "changed in every variant"
+    "reef": "66c4b66bba64b16fa124b51bacd30dd401ebaf892e756a421f451ccbaffeabc2",
+    "why": "changed in reef, and no twin came apart"
   },
   "src/app/modules/system/adapters/machine.py": {
     "cove": "e2110c4568b78ba9c8ad04c6edc76e157c04ea06b376d81ce4690ec3bda7d022",
@@ -735,9 +740,9 @@
     "why": "Cove beside Reef: the state before its first release"
   },
   "tests/unit/entrypoints/test_ceilings.py": {
-    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
-    "reef": "94e0fac3af79d7883f70c962b6ecb018c8cf728a7193e66264bd173dace28f69",
-    "why": "Cove beside Reef: the state before its first release"
+    "cove": "e8b2c7ff11096f93ab5d700d5c65b93afeacae8c14af042eaa729fb04b20659d",
+    "reef": "464a517b16a23c047bdcc525b0aa6609165c3eb7b7a637ace6389ca77d800795",
+    "why": "changed in every variant"
   },
   "tests/unit/entrypoints/test_watcher.py": {
     "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
@@ -774,10 +779,15 @@
     "reef": "c28538cfb28120e72d1ca460d6a591f84427b6b7feb2704ea61f84c9c3f26107",
     "why": "Cove beside Reef: the state before its first release"
   },
+  "tests/unit/modules/jobs/test_executor.py": {
+    "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "reef": "76a6a1c3e441d733b5abf640ac4f571a5f80e87905d82682d9041c8b8df5c901",
+    "why": "changed in every variant"
+  },
   "tests/unit/modules/jobs/test_slots.py": {
     "cove": "8c196858b2afc0a24e2ad68ad5d432e60ef883b69df85a43c16a9ab1cf62288c",
-    "reef": "cac85d89abe4fbf4ec0481fd8a6f2ea9584c21d007a89f07dd717eb60c414300",
-    "why": "changed in every variant"
+    "reef": "4eaf4b32f5343ab0ee68f85bba0cf3c809af7b080ff23007a4de1ef2bb1eac94",
+    "why": "changed in reef, and no twin came apart"
   },
   "tests/unit/modules/system/test_serve_probe.py": {
     "cove": "c0397fd1b9c726fa3fb5ac876d405bde6bf6f049890916e85f89821a99417bd0",

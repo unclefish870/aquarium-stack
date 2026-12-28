@@ -828,7 +828,7 @@
       },
       "jobs": {
         "executor": "Threads for files and external programs, processes for CPU-bound work; only its environment variable changes it.",
-        "max_parallel": "Empty: as many as the cores and the memory allow, up to the program's limit, which the status shows. A number only lowers that limit, at least to 1; waiting jobs stay in the queue. Only its environment variable changes it."
+        "max_parallel": "Empty: as many as the cores and the memory allow, up to the program's limit, which the status shows. A number only lowers that limit, never below 1; waiting jobs stay in the queue. Only its environment variable changes it."
       },
       "transfer": {
         "max_upload_gb": "The largest file the browser may upload, for example a backup; a purpose of the program may allow less. The upload also needs this much free space on /config."

@@ -14,7 +14,9 @@ Two pure decisions the executor makes whenever it looks for work:
   the next job, except in stage 3 of the emergency mode, so that a job larger than the container
   still runs, alone.
   # aquarium:begin part many-writers
-  A second job starts beside it on any machine, as long as the memory has room for both.
+  In the same way a second job starts beside it, whatever the cores, the pressure and the web
+  say, once the memory has room. A job that just started counts with its peak on top of the
+  memory in use, which does not hold it yet.
   # aquarium:end part many-writers
 
 The thresholds are constants, backed by the load test (QUA-14); there are no settings.
@@ -100,10 +102,14 @@ class Load:
     Attributes:
         demand: What it needs.
         exclusive: It runs alone (`exclusive` in the catalog).
+        # aquarium:begin part many-writers
+        starting: It started so recently that the memory in use does not hold it yet.
+        # aquarium:end part many-writers
     """
 
     demand: Demand
     exclusive: bool = False
+    starting: bool = False  # aquarium:part many-writers
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,10 +178,12 @@ def admit(candidate: Load, running: Sequence[Load], supply: Supply) -> str | Non
 def _room(candidate: Load, running: Sequence[Load], supply: Supply) -> str | None:
     """Whether the web, the cores, the memory and the pressure leave room for one more job."""
     cores = sum(_cores(load.demand) for load in (*running, candidate))
+    new = [candidate]
+    new += [load for load in running if load.starting]  # aquarium:part many-writers
     checks = [
         ("web_first", supply.web_first),
         ("cores", cores > supply.cores),
-        ("memory", _memory_short(candidate.demand, supply)),
+        ("memory", _memory_short(new, supply)),
         ("cpu_pressure", supply.cpu_pressure >= CPU_PRESSURE),
         ("io_pressure", supply.io_pressure >= IO_PRESSURE),
     ]
@@ -186,13 +194,13 @@ def _room(candidate: Load, running: Sequence[Load], supply: Supply) -> str | Non
     return next((reason for reason, short in checks if short), None)
 
 
-def _memory_short(demand: Demand, supply: Supply) -> bool:
-    """Whether the job's peak would take memory above `MEMORY_SHARE` of the limit."""
+def _memory_short(new: Iterable[Load], supply: Supply) -> bool:
+    """Whether the peaks of the new jobs would take memory above `MEMORY_SHARE` of the limit."""
     if not supply.memory_limit or supply.memory_used is None:
         return False
-    memory = demand.memory
-    if memory is None:
-        memory = int(UNKNOWN_MEMORY_SHARE * supply.memory_limit)
+    unknown = int(UNKNOWN_MEMORY_SHARE * supply.memory_limit)
+    peaks = [load.demand.memory for load in new]
+    memory = sum(unknown if peak is None else peak for peak in peaks)
     return supply.memory_used + memory > MEMORY_SHARE * supply.memory_limit
 
 

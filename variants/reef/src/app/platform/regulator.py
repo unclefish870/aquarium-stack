@@ -44,7 +44,7 @@ processes, so that its rules are tested with readings alone.
   regulator (platform/memory_regulator.py) has nothing left to take from the caches; what the
   caches hold above their least counts as room, since they give it back for a worker.
 - **The web first:** the jobs get the cores the web does not use now; while the web wants more
-  workers and the CPU is full (`web_first`), none starts beyond the two that always may run.
+  workers and the CPU is full (`web_first`), none starts beyond the second.
 """
 
 import math

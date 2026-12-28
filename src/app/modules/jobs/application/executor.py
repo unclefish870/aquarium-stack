@@ -14,7 +14,10 @@ import logging
 import threading
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import (
+    dataclass,
+    replace,  # aquarium:part many-writers
+)
 from datetime import datetime
 
 from app.kernel.events import Event
@@ -43,6 +46,10 @@ KILL_WAIT_SECONDS = 5.0
 LOAD_SECONDS = 5.0
 # How often the executor looks for questions nobody answered in time.
 EXPIRE_SECONDS = 60.0
+# aquarium:begin part many-writers
+# So long the peak of a started job counts on top of the memory in use, until that holds it.
+STARTING_SECONDS = 10.0
+# aquarium:end part many-writers
 
 
 @dataclass(slots=True)
@@ -195,6 +202,14 @@ class JobExecutor:
             running = [entry.job for entry in self._running]
             job = fair_order(heads, running, now)[0]
             loads = [self._load(other) for other in running]
+            # aquarium:begin part many-writers
+            since = self._clock() - STARTING_SECONDS
+            starts = [entry.started for entry in self._running]
+            loads = [
+                replace(load, starting=started > since)
+                for load, started in zip(loads, starts, strict=True)
+            ]
+            # aquarium:end part many-writers
             reason = admit(self._load(job), loads, self._capacity.supply())
             if reason is not None:
                 if self.waiting != (job.id, reason):
