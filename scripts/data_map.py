@@ -11,6 +11,8 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+import prune  # aquarium:variant layout
+
 PATH = Path("config/build/data_map.toml")
 KINDS = frozenset(
     {"database", "config-file", "config-folder", "data-folder", "external-path", "external-db"}
@@ -26,6 +28,7 @@ COMPANIONS = (
 _SEGMENT = re.compile(r"-mw\.\d+")  # aquarium:variant reef
 # The ending of a group of documents.
 DOCUMENTS = ".tinydb"  # aquarium:variant reef
+# aquarium:without scribe DOCUMENTS = ".dbm"
 # Where each kind lies.
 _WHERE = {
     "database": "/config",
@@ -95,12 +98,33 @@ def load(root: Path) -> tuple[Place, ...]:
         Place(**entry, regions=around)
         for entry, around in zip(entries, _regions(text), strict=True)
     )
+    places = _of_the_folder(places)  # aquarium:variant layout
     problems = check(places)
     if problems:
         raise ValueError("; ".join(problems))
     return places
 
 
+# aquarium:begin variant layout
+def _of_the_folder(places: Iterable[Place]) -> tuple[Place, ...]:
+    """The places of the variant this folder runs as; those of the others stand beside them."""
+    own = f"variant {prune.FIRST_VARIANT}"
+    return tuple(
+        place
+        for place in places
+        if all(not around.startswith("variant ") or around == own for around in place.regions)
+    )
+
+
+def every(root: Path) -> tuple[Place, ...]:
+    """The places of every variant, for the documents of the folder."""
+    text = (root / PATH).read_text(encoding="utf-8")
+    entries = tomllib.loads(text)["place"]
+    regions = _regions(text)
+    return tuple(Place(**one, regions=around) for one, around in zip(entries, regions, strict=True))
+
+
+# aquarium:end variant layout
 def check(places: Iterable[Place]) -> list[str]:
     """What is wrong with the entries, each named; empty when the map is sound."""
     problems, seen = [], set()
@@ -162,7 +186,8 @@ def known_files(places: Iterable[Place]) -> tuple[str, ...]:
         if place.where != "/config":
             continue
         found.append(place.name)
-        if place.kind == "database":
+        # aquarium:without scribe if place.kind == "database" or place.name.endswith(".dbm"):
+        if place.kind == "database":  # aquarium:part scribe
             found.extend(place.name + suffix for suffix in COMPANIONS)
     return tuple(found)
 

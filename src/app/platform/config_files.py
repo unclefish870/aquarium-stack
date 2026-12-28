@@ -25,7 +25,9 @@ from pathlib import Path, PurePosixPath
 from typing import IO
 
 from app.kernel.errors import AdapterError, PathNotAllowedError
-from app.platform import safe_walk
+
+# aquarium:without many-writers from app.platform import lost_tries, safe_walk
+from app.platform import safe_walk  # aquarium:part many-writers
 from app.platform.sizes import size_text
 
 # Files are readable and writable for the group too, so that any user ID in group 0 can use the
@@ -203,7 +205,18 @@ class ConfigFiles:
                 except BaseException:
                     os.ftruncate(fd, before.st_size)
                     raise
+        # aquarium:without many-writers lost_tries.when_lost(
+        # aquarium:without many-writers     lambda: self._cut(relative, before.st_size)
+        # aquarium:without many-writers )
 
+    # aquarium:without many-writers def _cut(self, path: str | PurePosixPath, size: int) -> None:
+    # aquarium:without many-writers     """Cuts a file back to the size it had."""
+    # aquarium:without many-writers     *folders, name = self._steps(path)
+    # aquarium:without many-writers     with self._folder(folders, create=False) as parent:
+    # aquarium:without many-writers         fd = os.open(name, _APPEND, dir_fd=parent)
+    # aquarium:without many-writers         with os.fdopen(fd, "ab", buffering=0):
+    # aquarium:without many-writers             os.ftruncate(fd, size)
+    # aquarium:without many-writers             os.fsync(fd)
     def copy(self, source: Path, relative: str | PurePosixPath, *, mode: int = FILE_MODE) -> None:
         """Copies a regular file atomically into the volume, with its modification time.
 
@@ -239,6 +252,7 @@ class ConfigFiles:
         Raises:
             FileNotFoundError: The source is missing.
         """
+        # aquarium:without many-writers lost_tries.before_change()
         *source_folders, source_name = self._steps(source)
         *target_folders, target_name = self._steps(target)
         with (

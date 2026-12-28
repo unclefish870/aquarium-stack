@@ -99,7 +99,8 @@ class KeptResults:
             (str(document.get("at")), document.doc_id, _size(document))
             for document in self._documents.all(TABLE)
         )
-        total = self._path.stat().st_size if kept else 0
+        total = self._path.stat().st_size if kept else 0  # aquarium:part scribe
+        # aquarium:without scribe total = self._documents.stored_bytes() if kept else 0
         removed = 0
         with transaction(lambda changes: self._write(GROUP, changes)) as change:
             for _, number, size in kept:

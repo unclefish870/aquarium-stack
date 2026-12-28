@@ -10,6 +10,9 @@ owner's yes to its text, and so does every new check, test or test project
 
 ## The two kinds of releases
 
+Aquarium has one version and one release for all its variants, and its toolchain is one archive per architecture, never
+one per variant.
+
 There are two kinds, a release and a release candidate, and nothing else: no alpha, no beta, no release for the
 toolchain, no release with single files. A candidate is a complete release. Only this differs:
 
@@ -19,7 +22,7 @@ toolchain, no release with single files. A candidate is a complete release. Only
 | when | the owner asks for one | an archived file changed since the last release (below), or the owner asks for one |
 | CI of its pull request | the long run: `full` and the whole mutation suite | the short check, never the long run |
 | package check before it | yes | no, it belongs to the release |
-| mark on GitHub | latest | pre-release, never latest; a project gets it only when it asks for one (`--include-prerelease`) |
+| mark on GitHub | latest | pre-release, never latest; a project never takes one (REL-12); `--include-prerelease` is there for Aquarium's own test projects |
 
 Everything else is the same for both: the branch, the changelog entry, [the page](#the-page-of-a-release), all six
 attachments, the checks, the draft and [the way it goes online](#4-publishing).
@@ -89,7 +92,8 @@ form; nobody writes or changes one by hand. `check`, `notes` and `publish` refus
 
 ## The CI of the template
 
-The template runs the same `ci.yml` as a project (REL-06), and the plan job knows the template by
+The template runs the same `ci.yml` as a project (REL-06), for each variant in jobs of its own, whose checkout is
+settled on it first ([docs/development.md](../docs/development.md#variants)). The plan job knows the template by
 `.github/workflows/standards-release.yml`, which the setup step removes. What each of its three stages tests and how
 long it may take is in [MAINTAINING.md](../MAINTAINING.md#the-three-stages-of-the-ci), how a project's CI differs in
 [docs/development.md](../docs/development.md#the-gates). Each stage runs in parts side by side; GitHub runs 20 jobs at
@@ -97,9 +101,17 @@ once on a free account, so no stage has more than 20:
 
 | Stage | Parts |
 | --- | --- |
-| pull request, also that of a candidate `release-X.Y.Z-rc.N`; test package `light` | on both architectures three each: `static`, the fast gates without their tests, with Vitest; `unit-1/2` and `unit-2/2`, the unit, contract and structural tests, every second test by name (`pytest --slice K/N`) |
-| push to `main`, after a merge; test package `complete`, with the stress tests (`deep`) | on both architectures the same ten jobs: `image-run`; `image-serve`; `image-gateways`; `static`, `audits`, the audits of the packages and licenses and the history, and all of `unit`; `int-1/1`, the integration tests; `serial`, the tests that need the machine for themselves; `heavy-1/1`, the browser tests and the tests with a program of their own; `pruned-1/3` to `pruned-3/3`, the program without its parts |
-| pull request of a release branch `release-X.Y.Z` of the repository itself, and `full` started by hand; test package `complete` | `full` in the same four jobs on both architectures (`image`, `checks unit integration`, `heavy serial` and `pruned`), and `scripts/gates mutation --all` on x86-64 in 12 parallel shards, checked against the combined 80% |
+| pull request, also that of a candidate `release-X.Y.Z-rc.N`; test package `light` | on both architectures and in every variant the change reaches, three each: `static`, the fast gates without their tests, with Vitest; `unit-1/2` and `unit-2/2`, the unit, contract and structural tests, every second test by name (`pytest --slice K/N`) |
+| push to `main`, after a merge; test package `complete`, with the stress tests (`deep`) | on both architectures the same ten jobs. Six in the folder itself, which is Reef: `image-run image-serve`; `image-gateways static audits unit-1/1`, with the audits of the packages and licenses and the history, and all of `unit`; `int-1/1 heavy-1/1`, the integration tests, the browser tests and the tests with a program of their own; `serial`, the tests that need the machine for themselves, with `pruned-1/5`, and `pruned-2/5` to `pruned-5/5` in two jobs, the program without its parts and Cove without any building block. Four in Cove, with the same parts but the audits and `pruned`. When since the last green run on `main` only Cove's own files changed, Reef runs only `static audits unit-1/1`, which holds the tests of the template; when only Reef's did, Cove runs nothing |
+| push to `main` after the merge of a release branch `release-X.Y.Z` | on both architectures only `static` in the folder itself, with the build of the dev images, which the next pull requests take from the cache of `main` |
+| pull request of a release branch `release-X.Y.Z` of the repository itself, and `full` started by hand; test package `complete` | `full` in both variants on both architectures (`image heavy serial` and `checks unit integration`, in Reef also `pruned` in three slices, the first of them beside `checks unit integration`), and `scripts/gates mutation --all` on x86-64 in 10 parallel shards, checked against the combined 80%; the code it mutates is the same in every variant, so it runs once |
+
+The short run after a release takes the place of the whole one only when all of this holds, asked from Git and GitHub
+(`_is_tested_release` in `scripts/workflow.py`, with the checks of `scripts/standards_release.py`): the commit is the
+merged pull request of the branch `release-X.Y.Z` of this repository, it holds exactly the tree of that pull request's
+head, and the CI of that head is green with a green job `Mutation scores`. When one of them does not hold or GitHub does
+not answer, the whole run starts, and so it does after the merge of a candidate, whose pull request ran only the short
+check.
 
 Other pushes run nothing; the summary of such a push is named `CI status (not run)`, so it never counts as the required
 `CI status`, and a push has a concurrency group of its own, so it never cancels the run of its pull request; only a
@@ -181,12 +193,17 @@ merge run on `main` is green, before the release branch starts.
 ## 3. The release branch
 
 The release itself is a commit `chore(release): prepare vX.Y.Z` on its own branch `release-X.Y.Z` with its own pull
-request, never in the same commit or pull request as fixes or features, not even for a small patch. What the release
-contains is on `main` before, through its own pull requests. The pull request closes the issue of the release (`Closes
-#<n>`, [the scope](#1-the-scope)). A candidate goes the same way with its own version (`chore(release): prepare
-vX.Y.Z-rc.N` on `release-X.Y.Z-rc.N`), and the issue of the release stays open. In all steps below, `X.Y.Z` stands for
-its version too. A bug found while a release is prepared, by a check or otherwise, is fixed in the release branch and
-goes into the release pull request, without a branch or a run of its own; then only the red test and what never ran are
+request, never in the same commit or pull request as features or fixes, not even for a small patch; only a bug that its
+own checks find is fixed there (below). What the release contains is on `main` before, through its own pull requests.
+The pull request closes the issue of the release (`Closes #<n>`, [the scope](#1-the-scope)) and names how many files
+each variant has for itself, now and at the last release (`scripts/dev python3 scripts/maintain/variant_parts.py
+count`): when the numbers grow, the variants drift apart, and the pull request says why. After the release, the first
+change empties `variants/changes.toml`, whose entries belong to the release before
+([docs/development.md](../docs/development.md#variants)). A candidate goes the same way with its own version
+(`chore(release): prepare vX.Y.Z-rc.N` on `release-X.Y.Z-rc.N`), and the issue of the release stays open. In all steps
+below, `X.Y.Z` stands for its version too. A bug that the checks of the release find, above all its run on GitHub, is
+fixed in the release branch and goes into the release pull request, without a branch or a run of its own; every other
+one was fixed in a branch before the release branch starts. After such a fix, only the red test and what never ran are
 repeated, nothing from the start.
 
 1. **Set the version everywhere:** `[standards].version` in `config/build/targets.toml`, `[project].version` in
@@ -219,7 +236,10 @@ repeated, nothing from the start.
      does without them. The branch holds the newest `main` when it is merged, since the tag check of
      `standards-release.yml` accepts only the tree that ran green there;
    - **one test project for a version, before its first push:** a project of the last release, with removed blocks
-     (`--external-access no`), a module of its own and a changed file of Aquarium Core. It is updated once, with the
+     (in Reef `--external-access no`), a module of its own and a changed file of Aquarium Core. Its variant changes from
+     release to release: Reef in one, Cove in the next; the pull request names it. The first release with a new variant
+     has no older project of it and takes one of Reef. Moving a project to a larger variant needs no test project: the
+     normal tests move the real program (`tests/template/test_variants.py`). It is updated once, with the
      `scripts/update_standards apply` it has and the steps of the changelog; then one removed block is restored. The
      module and the change are still there, nothing of the update is missing, and `scripts/gates full` is green in it on
      the host (x86-64 is enough), once, after the last change of the release branch. When a step of the changelog turns
@@ -243,7 +263,8 @@ its run on `main` is green:
 1. **The tag.** Set `vX.Y.Z` on the squashed commit of the release pull request on `main` and push only that single tag
    (never `--tags`, never another form of name). The workflow `standards-release.yml` checks that the commit belongs to
    the release branch, holds the exact tree that its pull request's CI ran green (for a release with `Mutation scores`)
-   and that the run on `main` is green, checks the versions and creates the release as a **draft** with its page.
+   and that the run on `main` is green, the short one or the whole one, which it names, checks the versions and creates
+   the release as a **draft** with its page.
 2. **The attachments.** `scripts/update_toolchain release vX.Y.Z` shows all six; with the owner's confirmation
    `--confirm` attaches them to the draft and checks every one: the toolchain per architecture, the license sources, the
    SBOMs, the list of every file and `SHA256SUMS`.

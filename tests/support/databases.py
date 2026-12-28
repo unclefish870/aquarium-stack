@@ -193,6 +193,7 @@ def core_database(
     schema_copy(path)
     django_setup.setup(_settings(path, waits, reference_file))
     # aquarium:without rack-cache caches["default"].clear()  # it lives in the test's process
+    # aquarium:without rack-cache caches["counts"].clear()
     return Database(path, locks or path.parent, waits=waits)
 
 

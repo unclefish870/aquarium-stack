@@ -29,8 +29,9 @@ from app.entrypoints.web.steward_state import (
 from app.modules.jobs import QueueFigures
 from app.modules.system import ConnectionStatus, ServerStatus
 from app.platform import system
-from app.platform.capacity import MIN_WORKERS, quota_cores
+from app.platform.capacity import MIN_WORKERS, quota_cores  # aquarium:part many-workers
 
+# aquarium:without many-workers from app.platform.capacity import quota_cores
 # aquarium:begin variant reef
 from app.platform.document_writer import ScribeCounts, read_scribe_counts
 
@@ -162,12 +163,14 @@ def _server(prefix: str, state: ServeState) -> Iterator[str]:
         ("cores", "The usable cores, measured at the start (UI-02).", state.cores),
         ("cpu_quota_cores", "The cgroup CPU quota in cores.", quota_cores(state.quota)),
         ("web_workers", "The web workers that take requests now.", state.workers),
+        # aquarium:begin part many-workers
         ("web_workers_min", "The fewest web workers.", MIN_WORKERS),
         (
             "web_workers_by_cores",
             "The most web workers: one per usable core.",
             state.workers_by_cores,
         ),
+        # aquarium:end part many-workers
         ("web_workers_draining", "The web workers being drained now.", len(state.draining)),
         ("web_threads_limit", "The most threads per web worker.", state.threads_limit),
         ("web_threads", "The threads of all web workers now.", state.threads),
@@ -467,18 +470,22 @@ def _operation(prefix: str, server: ServerStatus | None) -> Iterator[str]:
     if server is None:
         return
     values: list[tuple[str, str, float | None]] = [
+        # aquarium:begin part many-workers
         (
             "web_workers_most",
             "The most web workers the regulator starts: one per core, or fewer with a cap.",
             server.workers_most,
         ),
+        # aquarium:end part many-workers
         # aquarium:begin part worker-limit
         ("web_workers_ceiling", "The cap of WEB_MAX_WORKERS.", server.workers_ceiling),
         # aquarium:end part worker-limit
         ("jobs_most", "The most jobs at a time: 8, or JOBS_MAX_PARALLEL.", server.jobs_most),
         ("jobs_ceiling", "The cap of JOBS_MAX_PARALLEL.", server.jobs_ceiling),
+        # aquarium:begin variant reef
         ("shm_bytes", "The size of /dev/shm, where the database engine maps.", server.shm_size),
         ("shm_used_bytes", "What the database engine's files take of it.", server.shm_used),
+        # aquarium:end variant reef
         # aquarium:begin part rack-cache
         ("cache_rack_entries", "The entries of the rack cache.", server.cache_entries),
         # aquarium:end part rack-cache

@@ -12,8 +12,8 @@ in the same pull request. Why the things exist is in [why.md](why.md).
 | --- | --- |
 | **Aquarium** | the family and the template it comes from: Aquarium Core, the rule set for agents, and the tools to build, check, update and release a program on it |
 | **variant** | one member of the family: Aquarium Cove, Aquarium Reef or Aquarium Atoll, each for another size of program, all of equal rank. A program is made from exactly one, chosen in the setup. Beside each other in a sentence, Cove, Reef and Atoll are enough. Not to be confused with an Aquarium Edition, which is a package |
-| **Aquarium Reef** | the middle variant and the one the template offers today: one container with many processes |
-| **Aquarium Cove** | the light variant, in development: for small programs, with fewer functions and the same security and quality |
+| **Aquarium Reef** | the middle variant, for mid-sized programs: one container with many processes |
+| **Aquarium Cove** | the light variant, for small programs and a few users: one web worker, fewer functions, the same security and quality |
 | **Aquarium Atoll** | the large variant, planned: several containers, with room for more load and for a GPU |
 | **program** | what a user builds with Aquarium, in a repository made with "Use this template"; it carries its own name everywhere |
 | **Aquarium Edition** | a package with Aquarium's own code around it that closes a gap for this kind of program, tested together; the package is as its authors publish it, unless [build.md](build.md#self-provided-packages) lists a change |
@@ -26,9 +26,10 @@ in the same pull request. Why the things exist is in [why.md](why.md).
 | **serve** | the first process of the container (PID 1): holds the instance lock, starts every other process and starts it again when it ends |
 | **the Steward** | takes every request, gives it an ID, hands it to a free worker and holds it while none is free; sends it again when a worker dies mid-request. The web and the command line each have one |
 | **the Watcher** | watches every process, notices within seconds when one ends or hangs, logs its stack traces and ends it; runs the Regulator and the emergency modes |
-| **the Regulator** | fits web workers, jobs and caches to the cores and the memory the container has, every second |
-| **the Scribe** | the sole writer of the program's documents; bundles the changes of all processes into one safe write per file |
-| **Aquarium Halo** | the caches, never the only copy of anything: **Halo 1, the blade cache,** in each process; **Halo 2, the rack cache,** shared by every process on a tmpfs. Version counters in the database keep every copy current |
+| **the Regulator** | fits jobs and caches (Cove) or web workers, jobs and caches (Reef) to the cores and the memory the container has, every second; renews the one web worker in a quiet moment (Cove) |
+| **the write queue** | in Cove, the one queue of everyone who writes the internal databases: each gets its turn, in order, and reads never wait |
+| **the Scribe** | in Reef, the sole writer of the program's documents; bundles the changes of all processes into one safe write per file |
+| **Aquarium Halo** | the caches, never the only copy of anything: **Halo 1, the blade cache,** in each process (Cove, Reef); **Halo 2, the rack cache,** shared by every process on a tmpfs (Reef). Version counters in the database keep every copy current |
 | **the worker process** | runs the jobs, the clock of the schedules and the upkeep; starts one process per job |
 | **emergency mode** | how the program keeps running with less when memory runs short, in stages from `0` (normal) to `3` (no new job starts), and says so; it never loses data for it |
 | **exactly once** | a request that changes data stores its response in the same transaction as its change; sent again, it returns the stored response instead of running twice |
@@ -45,7 +46,7 @@ in the same pull request. Why the things exist is in [why.md](why.md).
 | **the Aquarium Gateways** | the only ways to external data: the **file gateway** for files and folders, local and on WebDAV or SFTP servers, and the **relational database gateway** for an external database |
 | **the way out** | the one client for calls to other services, with time limits and checks of the address |
 | **`core.sqlite`**, **`program.sqlite`** | the internal databases: the first for the base and its building blocks, the second for the program's own modules |
-| **documents** | information without a fixed structure, read often and written seldom, kept in TinyDB on `/config/documents/` and written only by the Scribe |
+| **documents** | information without a fixed structure, read often and written seldom, kept on `/config/documents/`: in `dbm.sqlite3` from Python, written by every process, one after the other (Cove), or in TinyDB, written only by the Scribe (Reef) |
 | **reference database** | the shipped lookup data that never changes while the program runs, built from seeds in Git |
 | **seed** | a file in Git that holds shipped rows, the source of the reference database |
 | **bound** | the stated limit of every internal table and folder, in days, entries or both; the cleanup enforces it every ten minutes |

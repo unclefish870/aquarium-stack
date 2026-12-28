@@ -11,6 +11,8 @@ import pytest
 
 from app.kernel.errors import ConfigError
 from app.kernel.program import Standards
+
+# aquarium:without scribe from app.platform.documents import build_shipped, shipped_file
 from app.platform.system import (
     base_image,
     free_bytes,
@@ -115,13 +117,16 @@ def test_the_version_of_a_package_is_the_installed_one() -> None:
 
 def test_the_shared_license_texts_come_from_the_reference_data(tmp_path: Path) -> None:
     """LIC-05: each text once by its id; missing or unreadable data leaves the page usable."""
-    data = tmp_path / "reference.json"
+    data = tmp_path / "reference.json"  # aquarium:part scribe
+    # aquarium:without scribe data = shipped_file(tmp_path)
     assert read_notice_texts(data) == {}
-    data.write_text(
+    # aquarium:without scribe (tmp_path / "reference.json").write_text(
+    data.write_text(  # aquarium:part scribe
         '{"components": {"1": {"name": "libc", "texts": ["a1"]}},'
         ' "notice_texts": {"1": {"id": "a1", "files": ["LICENSE"], "text": "MIT text"}}}',
         encoding="utf-8",
     )
+    # aquarium:without scribe build_shipped(tmp_path)
     assert read_notice_texts(data) == {"a1": "MIT text"}
     assert [item.texts for item in read_components(data)] == [("a1",)]
     broken = tmp_path / "broken.json"

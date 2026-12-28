@@ -102,12 +102,12 @@ from app.platform.memory_regulator import (
     rack_most,  # aquarium:part rack-cache
 )
 from app.platform.regulator import (
-    CPU_FULL,
+    CPU_FULL,  # aquarium:part many-workers
     LIFETIME_SECONDS,
-    MEMORY_SHORT,
+    MEMORY_SHORT,  # aquarium:part many-workers
     MOST,
     RENEW,
-    UP,
+    UP,  # aquarium:part many-workers
     Reading,
     Regulator,
     Step,
@@ -208,7 +208,8 @@ CACHE_FULL_SHARE = 0.80
 CACHE_RELIEF_SHARE = 0.70
 # aquarium:end part rack-cache
 # The states of the regulator that hold the web back, logged once each time they begin.
-_LIMITED = frozenset({MOST, CPU_FULL, MEMORY_SHORT})
+_LIMITED = frozenset({MOST, CPU_FULL, MEMORY_SHORT})  # aquarium:part many-workers
+# aquarium:without many-workers _LIMITED = frozenset({MOST})
 
 
 class Verdict(Enum):
@@ -1344,7 +1345,7 @@ class Watcher:
         state.status = step.status
         state.stage = step.stage
         state.job_cores = step.job_cores
-        state.web_first = step.web_first
+        state.web_first = step.web_first  # aquarium:part many-workers
         state.busy = reading.busy
         state.short = reading.short
         state.queue_seconds = reading.queue_seconds
@@ -1394,8 +1395,10 @@ class Watcher:
         state.steps[step.change] = state.steps.get(step.change, 0) + 1
         if step.change == RENEW:
             state.renewals[step.reason] = state.renewals.get(step.reason, 0) + 1
+        # aquarium:begin part many-workers
         if step.change == UP:
             state.ups[step.reason] = state.ups.get(step.reason, 0) + 1
+        # aquarium:end part many-workers
         state.last = {"change": step.change, "reason": step.reason, "worker": step.worker}
         self._dirty = True
         logger.info(

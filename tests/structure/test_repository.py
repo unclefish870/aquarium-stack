@@ -96,6 +96,8 @@ SHIPPED_LICENSE_TEXTS = (
     "THIRD_PARTY_NOTICES.md",
     "config/build/bundled_runtime.toml",
     "reference/seed/reference.tinydb",  # aquarium:variant reef
+    "reference/seed/reference.json",  # aquarium:variant layout
+    # aquarium:without scribe "reference/seed/reference.json",
 )
 # The variants of the family in the order they are named in; the template has the first ones.
 FAMILY = ("cove", "reef", "atoll")
@@ -112,15 +114,21 @@ def test_every_file_has_exactly_one_owner() -> None:
     for name in files():
         matches = [one for one, globs in by_owner.items() if prune.matches_any(name, globs)]
         if any(one.startswith(("variant.", "part.")) for one in matches):
-            # Where a file of a variant or a part lies in a project, a glob of the core may reach.
-            matches = [one for one in matches if one != "core"]
+            # Where a file of a variant or a part lies, a glob of the core or a pointer may reach.
+            matches = [one for one in matches if one not in {"core", "pointer.claude"}]
         assert len(matches) == 1, f"{name}: {matches or 'no owner'} (BLK-03)"
 
 
 def test_every_glob_matches_a_file() -> None:
+    # aquarium:begin variant layout
+    renames = [variant.get("renames", {}) for variant in BLOCKS["variant"].values()]
+    renamed = {place for each in renames for place in each.values()}
+    # aquarium:end variant layout
     paths = [PurePosixPath(name) for name in files()]
     for one, globs in owners().items():
         for glob in globs:
+            if glob in renamed:  # aquarium:variant layout
+                continue  # aquarium:variant layout
             assert any(path.full_match(glob) for path in paths), f"{one}: {glob} matches nothing"
 
 
@@ -770,7 +778,7 @@ def _calls_and_imports(path: Path) -> list[str]:
             {
                 "src/app/platform/tools.py",
                 "src/app/modules/jobs/adapters/child_processes.py",
-                "variants/reef/src/app/entrypoints/web/supervisor.py",
+                "src/app/entrypoints/web/supervisor.py",
                 "src/app/entrypoints/web/serve.py",
                 "src/app/platform/volumes.py",
                 "src/app/entrypoints/cli/parent.py",
@@ -2208,7 +2216,8 @@ def test_every_skill_names_its_area_and_says_when_to_use_it() -> None:
 def _map_of_skills() -> list[tuple[str, str]]:
     """The rows of the main skill's map: each skill and what it is for."""
     text = (MAIN_SKILL / "SKILL.md").read_text(encoding="utf-8")
-    return re.findall(r"^\| `(aquarium-[\w-]+)` \| ([^|]+) \| [^|]+ \|$", text, re.MULTILINE)
+    row = r"^\| `(aquarium-[\w-]+)` \| ([^|]+) \| [^|]+ \|(?: <!-- aquarium:variant [\w-]+ -->)?$"
+    return re.findall(row, text, re.MULTILINE)
 
 
 def _skills_of_pruned_blocks() -> set[str]:

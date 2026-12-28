@@ -15,13 +15,20 @@ Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies w
   loop for schedules and the job runner, and the **Steward**, the one listener on the
   published port, which sends every request to a web worker and again until an answer comes. The processes talk only
   through the databases and the files of the run folder; no Python objects are shared.
+<!-- aquarium:begin variant reef -->
 - **Web workers from 2 to the logical cores**, each with up to **32 threads**, which grow under load and shrink when
   idle. The program starts with two; the capacity regulator in the Watcher adds one at a time by the load, up to one
   per usable core (the CPU affinity and the cgroup quota, the smaller value), and drains them again (CTR-16). These
   limits are constants in the code, never settings; the one exception is the optional cap `WEB_MAX_WORKERS`, empty by
   default, which only lowers the most, never below two (CTR-16).
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+- **Exactly one web worker** with up to **16 threads**, which grow under load and shrink when idle. The Regulator
+  renews it in a quiet moment, and the Steward holds the requests meanwhile (CTR-16). These numbers are constants in the
+  code, never settings.
+<!-- aquarium:end variant cove -->
 - No state that must hold for all users lives in a worker's memory (ARC-01); sessions, sign-in protection, events and
-  the queue are in the databases, so any worker can answer any request.
+  the queue are in the databases, so any worker can answer any request, also one that just started.
 - Live updates use **polling**: endpoints with `after=<id>` and ETag, `304 Not Modified` when nothing changed; the
   Vue app polls through Pinia Colada and pauses in a hidden tab. No Server-Sent Events, no WebSockets.
 - Inside the container the Steward binds to `0.0.0.0`, so **authentication is always on**. The Compose templates

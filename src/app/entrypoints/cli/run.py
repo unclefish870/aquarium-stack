@@ -67,7 +67,7 @@ from app.modules.system import CheckResult, HealthReport, PreferencesExport
 from app.modules.transfer import ExportReport
 from app.platform import request_ids, restore_handover
 from app.platform.audit import Way
-from app.platform.database import is_busy
+from app.platform.database import DatabaseBusyError, is_busy
 from app.platform.files import parse_json
 from app.platform.i18n import Translator
 from app.platform.log import MASK, as_fields, console_level
@@ -565,7 +565,16 @@ def _committed[R](  # noqa: PLR0913 - the call and how its answer is kept
         goes_out=lambda _done: True,
         what=f"cli {command.name}",
     )
+    # aquarium:begin part many-writers
     done = _until_committed(lambda: run_once(key, refusable, shape, development=_dev(app)))
+    # aquarium:end part many-writers
+    # aquarium:without many-writers apart = command.long  # it waits for someone outside
+    # aquarium:without many-writers dev = _dev(app)
+    # aquarium:without many-writers done = _until_committed(
+    # aquarium:without many-writers     lambda: run_once(
+    # aquarium:without many-writers         key, refusable, shape, development=dev, apart=apart
+    # aquarium:without many-writers     )
+    # aquarium:without many-writers )
     if isinstance(done, _Refused):
         raise done.error
     return done
@@ -578,7 +587,10 @@ def _dev(app: Application) -> bool:
 def _until_committed[R](attempt: Callable[[], R]) -> R:
     """Runs a call again while its commit loses against another writer (DAT-11).
 
-    As the web's steward sends a request again; after `CONFLICT_SECONDS` the last loss is the error.
+    As the web's steward sends a request again, for `CONFLICT_SECONDS`.
+
+    Raises:
+        DatabaseBusyError: It lost for that long; the change was not made.
     """
     began = time.monotonic()
     tries = 0
@@ -586,9 +598,10 @@ def _until_committed[R](attempt: Callable[[], R]) -> R:
         tries += 1
         try:
             return attempt()
-        except LostCommit:
+        except LostCommit as lost:
             if time.monotonic() - began >= CONFLICT_SECONDS:
-                raise
+                name = "program.sqlite" if PROGRAM in lost.tables else "core.sqlite"
+                raise DatabaseBusyError("database_busy", file=name, tries=tries) from lost
             time.sleep(random.random() * min(tries, 8) * CONFLICT_STEP_SECONDS)  # noqa: S311 - a random wait, no secret
 
 

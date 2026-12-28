@@ -29,10 +29,10 @@ Levels: `debug` for details, `info` for runs, phases and changes, `warning` for 
 operations, `critical` when the program aborts. Granian, the web server, writes a few lines of its own in its own form
 (`[INFO]`, `[WARNING]`); its warnings that are only noise stay out of the log. Its warning "Killing worker-1 after it
 refused to gracefully stop" appears only when a web worker really ran on past its time to end, for example with an
-answer that still flowed, which the Steward continues on another worker. One exception: when Granian replaces a worker
-at its memory limit, the warning can also name a worker that ended on its own; it is harmless there. Commands show
-warnings and above on stderr, `-v` adds `info`, `-vv` adds `debug`, `-q` shows errors only. `serve` logs at `log.level`.
-Secret values never appear in the log.
+answer that still flowed, which the Steward continues on a worker that runs. One exception: when Granian replaces a
+worker at its memory limit, the warning can also name a worker that ended on its own; it is harmless there. Commands
+show warnings and above on stderr, `-v` adds `info`, `-vv` adds `debug`, `-q` shows errors only. `serve` logs at
+`log.level`. Secret values never appear in the log.
 
 ## Error IDs
 
@@ -149,8 +149,11 @@ message explains what to change, without an ID.
 | `tools_recorded` | info | the start found other tools or another system than the last one and replaced the tool directory: `tools` (how many) | |
 | `tool_unusable` | warning | the start that replaced the tool directory found an external program it cannot use; jobs that need it do not start: `tool`, `path`, `state` (`missing`, `failed`: it did not answer as expected, `unfit`: its version does not fit) | |
 | `tools_not_recorded` | warning | the tool directory could not be written, for example because its file in `/config/documents/` is damaged; `status` shows the last record: `error` | |
-| `documents_not_written` | warning | the writer of the documents could not write a file, for example because it is damaged or `/config` is full; the processes whose changes it held get the error; an error of the writer itself is logged as error with its stack: `group`, `error`, `changes` | |
+| `documents_not_written` | warning | the writer of the documents could not write a file, for example because it is damaged or `/config` is full; the processes whose changes it held get the error; an error of the writer itself is logged as error with its stack: `group`, `error`, `changes` | | <!-- aquarium:variant reef -->
 | `scribe_started` | info | the Scribe, the one writer of the program's documents, takes changes on its socket: `socket` | | <!-- aquarium:variant reef -->
+| `database_disk_failed` | error | the disk could not keep a change of a database; from now on every change is refused and `health` is unhealthy, reading goes on: `file`, `detail` | the worker process repairs the database itself; make room on `/config` or look at the disk | <!-- aquarium:variant cove -->
+| `database_disk_repaired` | warning | the database is written to the disk anew and checked, and changes are taken again: `file` | | <!-- aquarium:variant cove -->
+| `database_repair_failed` | error | a try to repair the database failed; the next one follows within a minute, and a lasting failure is logged once: `file`, `detail` | look at the disk; if it is broken, replace it and restore a backup | <!-- aquarium:variant cove -->
 | `backup_created` | info | a backup was created: `backup`, `reason`, `files`, `size`, `removed`, `waiting` (it waits on `/config` for `/data`) | |
 | `backup_failed` | error | a backup failed: `backup`, `reason`, `error` | |
 | `backup_dropped` | warning | a backup that waited on `/config` for `/data` was removed, because more than `backup.keep` waited and it was the oldest: `backup`, `keep` | |
@@ -167,13 +170,13 @@ message explains what to change, without an ID.
 | `list_exported` | info | `export <object>` wrote a list as a CSV file to download: `list`, `rows`, `file`, `user` (empty in the terminal) | |
 | `notification_failed` | warning | a notification could not be sent: `title` | |
 | `password_changed` | info | the password of the user `user` was set, wherever it was set; `signed_out` other sessions of the user ended | |
-| `web_started` | info | `serve` answers on `port` (and with access from outside MCP on `mcp_port`); `cores` and `quota` as measured, `workers` started (2), `most_workers` the cores allow (one per core), `threads` per worker at most, `steward_requests` the web's Steward holds at once by the memory (a tenth of it, 8 MiB each, 32 to 256; with access from outside `mcp_steward_requests` for MCP's, a fortieth, 8 to 64; the memory regulator keeps what they may hold free), and, where the processes share a cache, the size of its tmpfs and what it may hold of that (half) | |
+| `web_started` | info | `serve` answers on `port` (and with access from outside MCP on `mcp_port`); `cores` and `quota` as measured, `workers` started, `most_workers` the cores and the variant allow, `threads` per worker at most, `steward_requests` the web's Steward holds at once by the memory (a tenth of it, 8 MiB each, 32 to 256; with access from outside `mcp_steward_requests` for MCP's, a fortieth, 8 to 64; the memory regulator keeps what they may hold free), and, where the processes share a cache, the size of its tmpfs and what it may hold of that (half) | |
 | `web_stopped` | info | `serve` ended after `docker stop` or Ctrl+C | |
 | `process_restarted` | warning | a child of `serve` (`child`: `web-<n>`, `worker`, `mcp`, `steward`, `steward-mcp` or `steward-cli`) ended with `exit_code` and starts again after `pause` seconds | |
 | `steward_gave_up` | error | a Steward found no worker that answered a request within a minute (`why` `deadline`), or the kernel's OOM killer ended its worker three times (`why` `memory`: memory runs short in the container, no fault of the request), and answered it 503 with `Retry-After`; the app says the program is recovering: `request_id`, `method`, `path`, `tries`, `why` | |
 | `steward_poison_request` | error | a request ended a worker twice; the Steward sends it no more and answers 500 with its request ID. An end by the Watcher after a freeze or by the kernel's OOM killer does not count: `request_id`, `method`, `path`, `tries` | |
 | `steward_answer_broken` | warning | a worker ended in the middle of an answer that had begun and the Steward could not continue it (no download with `Range`, no stream of events, or the file changed); the caller's connection ended with it: `request_id`, `method`, `path` | |
-| `steward_answer_resumed` | info | a worker ended in the middle of a download or a stream of events; the Steward continues it on another worker with `Range` or `Last-Event-ID`: `request_id`, `method`, `path` | |
+| `steward_answer_resumed` | info | a worker ended in the middle of a download or a stream of events; the Steward continues it on a worker that runs, with `Range` or `Last-Event-ID`: `request_id`, `method`, `path` | |
 | `steward_complained` | warning | a request has waited five seconds in a Steward; it writes the complaint file for `serve` until none waits that long: `request_id`, `seconds` | |
 | `steward_call_restarted` | warning | the process of a command line ended in the middle, by `signal`; the command line's Steward lets it start again with the same request ID, and a change it made already is not made twice: `request_id`, `call`, `kind`, `signal`, `tries`, `why` (`ended`, `recovered` after the Watcher ended it, `memory` after the kernel's OOM killer did) | |
 | `steward_call_not_restarted` | warning | the process of a call ended in the middle, by `signal`, and it is not started again: a session, a line of the shell, a job or a command that reads the standard input, or a call the kernel's OOM killer ended three times; the command line reports it with its request ID: `request_id`, `call`, `kind`, `signal`, `tries`, `why` | |
@@ -301,11 +304,11 @@ still due (`cleanups_due` in `status --json`): `del user` names the cleanups tha
 fails stays due until the worker's upkeep ran it. Who is no administrator sees the cleanups without the user name. Then
 the web server and the Regulator (Capacity and memory, below):
 
-- the usable cores and the CPU quota; the web workers now and their range (2 to one per core, or fewer with a cap), the
-  threads per worker at most and of all workers now; the jobs at most at a time (the program's limit, or
-  `JOBS_MAX_PARALLEL`),
-- the state of the capacity regulator (steady, waits for a new web worker, drains one, CPU full …) and its last step
-  with the reason,
+- the usable cores and the CPU quota; the web workers now and their range (in Reef 2 to one per core, or fewer with a
+  cap; in Cove always one), the threads per worker at most and of all workers now; the jobs at most at a time (the
+  program's limit, or `JOBS_MAX_PARALLEL`),
+- the state of the capacity regulator (steady, waits for a new web worker, drains or renews one, CPU full …) and its
+  last step with the reason,
 - the memory in use against the limit with its pressure, what the caches hold against the budget the memory regulator
   allows, and the stage of the memory emergency mode,
 - Halo 2, the rack cache, with its entries, and what it may hold of its tmpfs `/run/aquarium`, <!-- aquarium:part rack-cache -->
@@ -340,9 +343,10 @@ Every name starts with the program's name (`<program>_`):
 | write transactions of each database, from their start to the commit with every try, and the tries lost against another writer with the time they cost | `sqlite_commits_*`, `sqlite_retries_*` | `database` |
 | operations of the rack cache that waited for a locked shard, and entries it refused | `cache_waits_*`, `cache_refused_*` | `operation` | <!-- aquarium:part rack-cache -->
 | jobs waiting and running, the finished runs per command with their time, the jobs at most and the cores the web leaves them | `jobs`, `job_run*`, `jobs_most`, `jobs_ceiling`, `job_cores` | `state`, `command` |
-| the Stewards: requests taken, sent again, held for a free worker, given up after a minute, poison requests, too large ones, answers continued on another worker, their waits and the places busy | `steward_*` | `door` (`web`, `mcp`) |
+| the Stewards: requests taken, sent again, held for a free worker, given up after a minute, poison requests, too large ones, answers continued on a worker that runs, their waits and the places busy | `steward_*` | `door` (`web`, `mcp`) |
 | the Watcher: processes watched, ends without a clean exit, crashes, freezes and recoveries, stuck requests, workers that answered no more or ran 25 hours | `watcher_*` | |
-| the Regulator: cores, CPU quota and throttling, CPU pressure, web workers now, least, most, wanted, draining and capped, threads | `cores`, `cpu_*`, `web_workers*`, `web_threads*`, `regulator_*` | |
+| the Regulator: cores, CPU quota and throttling, CPU pressure, web workers now, least, most, wanted, draining and capped, threads | `cores`, `cpu_*`, `web_workers*`, `web_threads*`, `regulator_*` | | <!-- aquarium:part many-workers -->
+| the Regulator in Cove: cores, CPU quota and throttling, CPU pressure, the web worker now, wanted, draining and capped, threads | `cores`, `cpu_*`, `web_workers*`, `web_threads*`, `regulator_*` | | <!-- aquarium:variant cove -->
 | memory: in use, the limit, the aim, what is kept free for the Stewards, the pressure, the stage of the emergency mode; per kind of cache what it holds, its budget, its hits and misses | `memory_*` | `cache`, and `halo` (`1`, `2`) for Aquarium Halo |
 | the shared memory `/dev/shm` | `shm_*` | |
 | the tmpfs of the rack cache and its entries | `cache_tmpfs_bytes`, `cache_rack_*` | | <!-- aquarium:part rack-cache -->
@@ -415,7 +419,8 @@ cache of files does not) against its limit, and the pressure of CPU, memory and 
 is what the container uses and what the host has available, so that the other services of the host come first. On
 hosts with cgroup v1, older NAS systems, it reads the files of v1.
 
-**Web workers.** The program starts with two web workers and runs between two and one per usable core, each with up to
+<!-- aquarium:begin variant reef -->
+**Web workers in Reef.** The program starts with two web workers and runs between two and one per usable core, each with up to
 32 threads. The capacity regulator adds one, one at a time, when requests waited for a free worker longer than two
 seconds, when more than 80% of the places are busy, or when the web workers kept 0.9 cores each busy for 30 seconds;
 only while the CPU has room and the memory stays below 70% with one more worker. After a step it waits until the new
@@ -424,6 +429,15 @@ load fits into one fewer for 15 seconds: the Steward sends the oldest worker not
 requests are done, and an answer that still flows continues on another worker. A worker that ran a day, or whose memory
 grew beyond 768 MiB, is renewed: a new one first, the old one drained once the new one answers. Each step is the event
 `capacity_step`; `capacity_limited` tells when the load wants more workers than the regulator may start.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+**The web worker in Cove.** Exactly one web worker runs, with up to 16 threads. It keeps the caches, the sessions and the counts
+of the API calls for the whole program. When it ran a day, or its memory grew beyond 512 MiB, it is renewed: the
+regulator waits for a moment without open requests (half an hour at most, and not at all beyond 768 MiB), `serve` ends
+it, and a new one starts. The
+Steward holds the requests that come meanwhile, so the caller only waits a little longer, and an answer that still
+flows continues on the new worker. Each renewal is the event `capacity_step`.
+<!-- aquarium:end variant cove -->
 
 **Jobs.** The jobs get the cores the web does not use now, at most 8 at a time (Jobs, above). The web comes first: no
 job starts beside the running ones while the web wants more workers and the CPU is full.
@@ -452,7 +466,8 @@ ceilings and reserve nothing:
 | --- | --- | --- |
 | `/run/aquarium` (tmpfs) | `size=33%`, a third of the host's memory, at least 64 MiB | the sockets, the marks of running requests, the state files of `serve` and the Watcher |
 | `/run/aquarium/cache` | at most half of `/run/aquarium` | the cache the processes share | <!-- aquarium:part rack-cache -->
-| `/dev/shm` (`shm_size`) | `1g` | the files the processes of a database share; every process checks at its start that those of three databases fit whole |
+| `/dev/shm` (`shm_size`) in Reef | `1g` | the files the processes of a database share; every process checks at its start that those of three databases fit whole | <!-- aquarium:variant reef -->
+| `/dev/shm` in Cove | Docker's own 64 MiB | the lock files of the databases and the documents, empty files that need almost nothing | <!-- aquarium:variant cove -->
 | `/tmp` (tmpfs) | `128m` | the temporary files of the tools, and in `aquarium-work/` the temporary databases of large intermediate data and the local copies of remote files for a tool, which leave three quarters of it free (DAT-08, SEC-02) |
 
 ## Emergency modes
@@ -467,21 +482,29 @@ at most every ten minutes; after ten minutes below 70% without that pressure it 
 | --- | --- |
 | `0` | normal |
 | `1` | new jobs start one at a time |
-| `2` | one web worker less than run now, and one less at each further step, never below 2; the capacity regulator drains it |
+| `2` | in Reef, one web worker less than run now, and one less at each further step, never below 2; the capacity regulator drains it | <!-- aquarium:variant reef -->
+| `2` | in Cove, nothing: there is only one web worker | <!-- aquarium:variant cove -->
 | `3` | no new job starts; running ones go on |
 
 It never stops a running job itself. If the memory still runs out, the kernel ends a process of the container, `serve`
-starts it again, and the Steward sends its requests again to another worker. Each change is logged as `memory_stage`
+starts it again, and the Steward sends its requests again. Each change is logged as `memory_stage`
 with the reason and the measurements, and notifies when the event is among `notifications.events`; `status`, the
 status page and its memory chart, and `/metrics` (`memory_stage`) show the stage. A container that reaches stage 3
 often needs more memory.
 
 **A web worker that ends or hangs.** The caller notices nothing but a longer wait: the Steward sends the request again
-with the same request ID to another worker, and a request that changed data already gets its stored answer instead of
-running twice. The Watcher ends a process that froze within about ten seconds and `serve` starts it again. A request
+with the same request ID to a worker that runs, and a request that changed data already gets its stored answer instead
+of running twice. The Watcher ends a process that froze within about ten seconds and `serve` starts it again. A request
 that found no worker that answered within a minute gets 503 with `Retry-After`; one that ended a worker twice is a
 poison request and gets 500 with its request ID (`steward_poison_request`), and is not sent again.
 
+<!-- aquarium:begin variant cove -->
+**A disk that fails, in Cove.** When the disk cannot keep a change, nobody gets an answer that says otherwise: the
+change fails, and every further one is refused at once with `database_disk_failed`, in every process. Reading goes on,
+and `health` is unhealthy. The worker process tries every 30 seconds to write everything the program sees to the disk
+anew and checks the database; once both went well, changes are taken again, without a restart.
+
+<!-- aquarium:end variant cove -->
 **A failed update.** Every request gets 503 with a page that names both versions and the backup
 ([installation.md](installation.md#updates)).
 
@@ -517,13 +540,14 @@ workers (`--cpus 2`):
 
 `serve` starts the web interface on port 8080 of the container. The image runs it when the container gets no command;
 `compose.yaml` publishes the port on `127.0.0.1` only. First a short-lived process brings the databases up to date; then
-the web's Steward listens on the port and sends every request to one of the web workers, each a Granian with Django on a
-socket of its own, 2 at the start and up to one per usable core by the load (Capacity and memory, above), next to the
-worker process for jobs and schedules ([architecture.md](architecture.md#processes)). The Steward takes a request body
-of at most 8 MiB (larger uploads come in pieces) and refuses a larger one with 413. `docker stop` ends it cleanly, also
-during the migrations of the start: the Steward takes no more requests while the workers finish theirs, running jobs get
-the signal and save their state, and the ones that can be repeated run again after the next start. It logs at
-`log.level`.
+the web's Steward listens on the port and sends every request to a web worker, a Granian with Django on a socket of its
+own, next to the worker process for jobs and schedules ([architecture.md](architecture.md#processes)).
+In Reef, there are 2 web workers at the start and up to one per usable core by the load (Capacity and memory, above). <!-- aquarium:variant reef -->
+In Cove, there is exactly one, and the Steward holds the requests while it is renewed (Capacity and memory, above). <!-- aquarium:variant cove -->
+The Steward takes a request body of at most 8 MiB (larger uploads come in pieces) and refuses a larger one with 413.
+`docker stop` ends it cleanly, also during the migrations of the start: the Steward takes no more requests while the
+workers finish theirs, running jobs get the signal and save their state, and the ones that can be repeated run again
+after the next start. It logs at `log.level`.
 
 Every page needs a sign-in; `/health` (for proxies), `/llms.txt` (for AI agents), the program's icon `/icon.svg` (and
 `/icon-alert.svg`, the same with a red dot) and the app's service worker `/app/sw.js` do not, nor, with an installable

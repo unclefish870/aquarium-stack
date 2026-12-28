@@ -7,7 +7,8 @@ command an agent wants to run (MAINTAINING.md, Locks):
 - refused: what switches the Git hooks off (`--no-verify`, `git commit -n`, another
   `core.hooksPath`), a push of more than one named branch or tag (`--tags`, `--all`, `--mirror`,
   `--follow-tags`), a release made or changed by hand (`gh release create|edit|upload`), and the
-  same through `gh api`, where a branch or tag made there would pass by `check_push.py` too;
+  same through `gh api`, where a branch or tag made there would pass by `check_push.py` too; and
+  `variant_parts.py confirm`, an exception only the maintainer grants;
 - asked: what the maintainer decides, once each: to cancel, delete or repeat a run, to delete a
   release, to switch a workflow on or off, and every other deletion through `gh api`;
 - checked: `gh pr create` and `gh workflow run` start a run on GitHub without a push, so they
@@ -85,6 +86,8 @@ _MANY = (
 )
 _OTHER_HOOKS = "another core.hooksPath switches the checks of Git off"
 _OWN_HOOKS = "scripts/hooks"  # what scripts/dev sets
+_VARIANT_PARTS = re.compile(r"(?:^|[/.])variant_parts(?:\.py)?$")  # as a file or as a module
+_CONFIRM = "only the maintainer confirms that a change is one variant's alone: ask for it"
 _API_VALUES = frozenset(
     {"-X", "--method", "-H", "--header", "-f", "--raw-field", "-F", "--field", "--input", "-q"}
     | {"--jq", "-t", "--template", "--cache", "-p", "--preview", "--hostname"}
@@ -643,6 +646,9 @@ def _judge(words: list[str], depth: int) -> list[Verdict]:
     command = unwrapped(words)
     if not command:
         return []
+    places = [place for place, word in enumerate(command) if _VARIANT_PARTS.search(word)]
+    if places and "confirm" in command[places[0] :]:
+        return [Verdict(DENY, _CONFIRM)]
     name, rest = _name(command[0]), command[1:]
     inner = _inner(name, rest)
     if inner is not None:

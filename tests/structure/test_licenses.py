@@ -2,14 +2,18 @@
 
 from pathlib import Path
 
+# aquarium:without scribe from app.platform.documents import build_shipped, shipped_file
 from app.platform.system import read_components, read_notice_texts
-from licenses import REFERENCE_PATH
+from licenses import REFERENCE_PATH  # aquarium:part scribe
 
 ROOT = Path(__file__).resolve().parents[2]
+# aquarium:without scribe SEED = ROOT / "reference" / "seed"
+# aquarium:without scribe build_shipped(SEED, stale=True)
 
 
 def test_the_reference_document_holds_shipped_components_and_no_dev_tools() -> None:
-    components = read_components(ROOT / REFERENCE_PATH)
+    components = read_components(ROOT / REFERENCE_PATH)  # aquarium:part scribe
+    # aquarium:without scribe components = read_components(shipped_file(SEED))
     assert len(components) > 100
     by_key = {(item.ecosystem, item.name): item for item in components}
 
@@ -55,7 +59,8 @@ def test_the_reference_document_holds_shipped_components_and_no_dev_tools() -> N
     assert by_key[("native", "sqlite")].part_of == "CPython (_sqlite3)"
     # Replaced by Python's json (PYSEC-2026-4403 to 4406): neither shipped nor compiled in.
     assert all(item.name != "orjson" and "orjson" not in item.part_of for item in components)
-    texts = read_notice_texts(ROOT / REFERENCE_PATH)
+    texts = read_notice_texts(ROOT / REFERENCE_PATH)  # aquarium:part scribe
+    # aquarium:without scribe texts = read_notice_texts(shipped_file(SEED))
     assert any("Apache License" in texts[key] for key in by_key[("native", "openssl")].texts)
     # LIC-05: every crate and library compiled into a binary ships its license texts, each once.
     compiled = [item for item in components if item.ecosystem in {"cargo", "native"}]

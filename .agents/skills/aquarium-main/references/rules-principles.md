@@ -317,10 +317,10 @@ unused code still has to be tested, understood and updated.
 ## PRI-12 Dependency quality
 
 **Rule.** Packages come before custom code (STK-08); the standard library, Django and Vue come first among them and
-count as prescribed means. Every dependency must fit the license
-matrix (LIC-02), be actively maintained and have few transitive dependencies. Every dependency appears in the plan
-with purpose, license class and reason; a new one during the build is asked as W3 (license) or W5 (changes the plan
-or the image significantly), otherwise in expert mode only (AUT-01, AUT-02).
+count as prescribed means. Every dependency must fit the license matrix (LIC-02) and be actively maintained. Few
+transitive dependencies are best, but many are no reason against a package that fits (STK-08). Every dependency appears
+in the plan with purpose, license class and reason; a new one during the build is asked as W3 (license) or W5 (changes
+the plan or the image significantly), otherwise in expert mode only (AUT-01, AUT-02).
 
 Choose the kind of dependency by these criteria:
 

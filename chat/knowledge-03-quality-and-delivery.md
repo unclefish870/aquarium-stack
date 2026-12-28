@@ -14,6 +14,8 @@
 - `aquarium-documentation`: documentation as part of every step (`SKILL.md`, `rules-documentation.md`, `guide-decisions.md`, `guide-documents.md`, `guide-writing.md`)
 - `aquarium-release`: how versions are released and how newer Aquarium versions come in (`SKILL.md`, `rules-release.md`, `guide-changelog.md`, `guide-compatibility.md`, `guide-publishing.md`, `guide-standards.md`, `guide-versions.md`)
 - `aquarium-external-access`: letting other programs and AI agents reach the program from outside; only with the block `external-access`, gone with it (`SKILL.md`, `rules-mcp.md`, `guide-accesses.md`, `guide-commands.md`, `guide-mcp.md`) <!-- aquarium:block external-access -->
+- `aquarium-cove`: what makes the program Aquarium Cove, what that asks of new code, and when it has outgrown it (`SKILL.md`) <!-- aquarium:variant cove -->
+- `aquarium-reef`: what makes the program Aquarium Reef, and what that asks of new code (`SKILL.md`) <!-- aquarium:variant reef -->
 
 ---
 
@@ -517,6 +519,7 @@ do not count: `docs/*.md`, `AGENTS.md`, `src/app/catalog/commands.py`, `config/f
 `config/build/gates.toml`, `config/build/doc_headings.toml`, `docs/openapi.json`, `frontend/src/api/generated.ts`,
 `THIRD_PARTY_NOTICES.md`; the fast gate and the license audit check them against the code and the locks.
 The component directory `reference/seed/reference.tinydb` is one of them. <!-- aquarium:variant reef -->
+The component directory `reference/seed/reference.json` is one of them. <!-- aquarium:variant cove -->
 Some files count only by their part that is Aquarium Core's (`scripts/core_changed.py`):
 `uv.lock` and `frontend/package-lock.json` when anything of a package locked before changes (its version, source, files
 or dependencies) or it goes, never for a new package of the project or the project's own version;
@@ -1499,8 +1502,7 @@ is cheaper than jumping several versions later. Missing wheels are the one legit
 **Rejected alternatives.** "Stay on an older version for stability": security support ends, and the eventual jump is
 larger. "Build missing wheels ourselves": the image would contain files nobody else verified; uv builds no package
 (`no-build`, FMT-14). The one exception is a self-provided package (REL-03): built once, outside the build, from the
-upstream source, unmodified or with the one recorded patch of STK-08, archived with its checksum, and only with the
-user's approval.
+upstream source, archived with its checksum, by Aquarium itself or on the user's own instruction (STK-08).
 
 **Applies when.** Always; on every update of `targets.toml` and before every release.
 
@@ -3793,7 +3795,7 @@ CTR-15, CTR-16, LOG (in `aquarium-operations`); DAT-05, DAT-11, DAT-18 (in `aqua
 | `npm install` in the Dockerfile | `npm ci` from `package-lock.json` in `fetch`, without install scripts |
 | `ADD https://…`, `curl` in a later stage, a model loaded at start | `scripts/update_toolchain add`, loaded and checked in `fetch` |
 | a `.dockerignore` that lists what to leave out | an allow list: `*`, then only the paths the Dockerfile takes |
-| `ARG TOKEN`, `ENV API_KEY`, `--mount=type=secret` for a private index | the build needs no credentials: PyPI and npm only; a package without a public source is self-provided (REL-03) |
+| `ARG TOKEN`, `ENV API_KEY`, `--mount=type=secret` for a private index | the build needs no credentials: PyPI and npm only; a package without a public source is taken only on the user's own instruction (STK-08) |
 | `RUN useradd app` and `USER app` | `USER 10001:0`; any user ID the platform sets works |
 | an entry point with `chown` and `gosu` | owners are set on the host; the program stops with a message that names `--user` |
 | `image: myprog:latest`, `restart: always` | a fixed version (`X.Y.Z` or `X`), `unless-stopped` |
@@ -4766,8 +4768,8 @@ scripts/dev uv lock --upgrade-package <name>  # a newer version within the 5 day
 - Add the name to its block's `requirements` (or `requirements_dev`) in `config/build/blocks.toml`; the base is
   `[core]`.
 - Only wheels are installed (`no-build`): a package without a wheel for both architectures cannot be used as it is.
-  The ways out, in order: another version with wheels, another package, a self-provided wheel (REL-03, only with the
-  user's consent).
+  The ways out, in order: another version with wheels, another package. A self-provided wheel comes only on the
+  user's own instruction (STK-08).
 - A wheel with compiled code needs its SBOM or an entry in `config/build/licenses.toml` for `scripts/update_toolchain
   update` to write the inventory (LIC-05); the update stops and says so.
 
@@ -5250,7 +5252,8 @@ the map of all skills are there. How a command, a job or a call to another servi
 
 | Process | What module code meets there |
 | --- | --- |
-| web worker (`web-1`, `web-2` …), Granian WSGI with Django, 32 threads, its own Unix socket | every request of the Vue app and the API; ten seconds before the answer begins |
+| web worker (`web-1`, `web-2` …), Granian WSGI with Django, 32 threads, its own Unix socket | every request of the Vue app and the API; ten seconds before the answer begins | <!-- aquarium:variant reef -->
+| the one web worker (`web-1`), Granian WSGI with Django, 16 threads, its own Unix socket | every request of the Vue app and the API; ten seconds before the answer begins | <!-- aquarium:variant cove -->
 | worker process | the clock loop and the job runner; jobs run in it or in job processes (DAT-10) |
 | job process | a queued command or task with items; its command's `time_limit`, no ten seconds |
 | command line (`docker compose exec app <program> …`) | a call announced to the command line's Steward; ten seconds, `long` commands 600 |
@@ -5269,7 +5272,7 @@ user reads it, in `docs/operations.md`.
 | Limit | Holds for | What to do |
 | --- | --- | --- |
 | **ten seconds** before the answer begins | every request of the web and the API, every plain command line call | longer work is `queued`; `long` gives only the command line 600 seconds, the web still ten |
-| **32 threads per worker, several workers and processes** | all module code | no module-level state that changes; state lives in the database or in Halo (`aquarium-data`); `ProgramThread` for a thread, never a bare one (`kernel/threads.py`) |
+| **many threads per web worker, several processes** | all module code | no module-level state that changes; state lives in the database or in Halo (`aquarium-data`); `ProgramThread` for a thread, never a bare one (`kernel/threads.py`) |
 | **8 MiB per request body** | uploads, imports | the program's chunked upload (UI-19); a larger body gets 413 |
 | **an answer may flow for days** | downloads, feeds | it must be resumable: `Range` + `If-Match` on a strong `ETag`, or `Last-Event-ID` (`tests/structure/test_streams.py`) |
 | **memory the Regulator budgets** | caches, lists, files read whole | every collection has a bound; data that grows with the input is streamed (DAT-08); caches only through Halo (DAT-18) |
@@ -5364,10 +5367,12 @@ The checklists for hot paths, memory, leaks, concurrency and outside calls, the 
 
 ## 8. Capacity, memory limits and the emergency mode
 
-The program measures cores, quota, memory and pressure every second and fits itself (CTR-16): web workers between two
-and one per core, jobs on the cores the web leaves, caches within budgets aimed at 75–80% of the limit, and only then
-the emergency mode (stage 1: jobs one at a time; 2: one web worker fewer per step; 3: no new jobs). What the user
-can set, and the agent may suggest:
+The program measures cores, quota, memory and pressure every second and fits itself (CTR-16): jobs on the cores the web
+leaves, caches within budgets aimed at 75–80% of the limit, and only then the emergency mode (stage 1: jobs one at a
+time; 2: one web worker fewer per step, where more than the least run; 3: no new jobs).
+Web workers run between two and one per core, by the load. <!-- aquarium:variant reef -->
+Exactly one web worker runs, whatever the load. <!-- aquarium:variant cove -->
+What the user can set, and the agent may suggest:
 
 | Wish | Answer |
 | --- | --- |
@@ -5454,7 +5459,8 @@ DAT-10, UI-02, UI-16, UI-19, UI-20 (in `aquarium-backend`); QUA-08 (in `aquarium
 | Sentry or another error service, sending logs out | logs stay local; the error ID connects the user's message to the record (LOG-05, LOG-11) |
 | `prometheus_client`, a counter per user or per path | custom counters with a few fixed label values (LOG-13) |
 | Granian's `--workers`, `--workers-lifetime`, `--access-log`, `--metrics`, TLS options | `serve` starts Granian with fixed options; the Regulator, the Watcher, `web_request` and `/metrics` do that work |
-| `gunicorn -w $((2*CPU+1))`, `WEB_CONCURRENCY` | the Regulator, between two and one worker per core |
+| `gunicorn -w $((2*CPU+1))`, `WEB_CONCURRENCY` | the Regulator, between two and one worker per core | <!-- aquarium:variant reef -->
+| `gunicorn -w $((2*CPU+1))`, `WEB_CONCURRENCY` | one web worker, fixed: it counts and caches for the whole program | <!-- aquarium:variant cove -->
 | a view that waits 30 seconds for a service, `time.sleep` in a request | a job; inside a request only a call the service answers within seconds, through `outgoing` |
 | `threading.Thread(...)`, a `ThreadPoolExecutor` of a module's own | a job with items; a platform thread is a `ProgramThread` |
 | a module-level dict as cache, `functools.lru_cache` over data | Halo (`aquarium-data`), whose budget the memory regulator controls |
@@ -5924,6 +5930,7 @@ first. The pressure of CPU, memory and I/O comes from the container's cgroup, el
 cgroup v1 (older NAS systems) it reads the v1 files (`memory.limit_in_bytes`, `cpu.cfs_quota_us`); only without them
 does it work with the machine's memory and cores.
 
+<!-- aquarium:begin variant reef -->
 **The web workers** run between two and one per usable core, each with 32 threads (UI-02); the program starts with
 two:
 
@@ -5943,6 +5950,21 @@ two:
   one drained once the new one answers, five minutes apart; the Watcher's 25 hours are the net behind it (CTR-15).
 - **The web first:** the jobs get the cores the web does not use now, and none beside those that run while the web
   wants more workers and the CPU is full.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+**The web worker** is exactly one, with 16 threads (UI-02). It keeps the caches, the sessions and the counts of the API
+calls for the whole program, so two never run at the same time:
+
+- **Renewal in a quiet moment:** a worker that ran a day, or whose memory grew beyond 512 MiB, ends first, and a new one
+  starts once it is gone. The regulator waits for that until no short request has been open for five seconds, half an
+  hour at most; beyond 768 MiB it does not wait. The Steward holds the requests that come meanwhile, and the answers that flow continue on the new worker
+  (CTR-15); the Watcher's 25 hours are the net behind it.
+- **After a crash** the worker starts again at once, without the first pause of the other children, since no second one
+  answers meanwhile.
+- **More at once** than the four short requests the worker takes wait at the Steward, first come, first served. Work
+  that takes long is a job (DAT-10), so that it never holds one of the places.
+- **The jobs** get the cores the web does not use now.
+<!-- aquarium:end variant cove -->
 
 **Optional caps.** Two variables of the deployment, empty by default, lower a limit and change nothing else:
 `WEB_MAX_WORKERS` (`web.max_workers`) the most web workers, never below two, and `JOBS_MAX_PARALLEL`
@@ -5965,11 +5987,12 @@ limit, or 10% of the time tasks waited for memory, for a minute:
 | --- | --- |
 | normal | workers and jobs as above |
 | 1 | new jobs start only one at a time; running jobs go on |
-| 2 | one web worker fewer than run now, and one fewer with each further step, never fewer than two; the drained worker finishes its requests |
+| 2 | one web worker fewer than run now, and one fewer with each further step, never fewer than two; the drained worker finishes its requests | <!-- aquarium:variant reef -->
+| 2 | nothing: there is only one web worker | <!-- aquarium:variant cove -->
 | 3 | no new jobs start; a clear warning |
 
 It changes one stage at a time and at most once every ten minutes, and returns only after ten minutes of relief (below
-70%); while only two web workers run, stage 2 has none to take, and stage 1 steps down to 3 at once. It never stops
+70%); while only the fewest web workers run, stage 2 has none to take, and stage 1 steps down to 3 at once. It never stops
 running jobs itself; if memory still runs out, the kernel ends a process and `serve` or Granian starts it again
 (CTR-15), whose requests the Steward sends again. Every change is an event, a log entry, visible on the status page and
 in `/metrics`, and a notification when the event is among `notifications.events` (UI-16).
@@ -5977,13 +6000,27 @@ in `/metrics`, and a notification when the event is among `notifications.events`
 Thresholds and waiting times are constants in the code, backed by the load test and the measurements (QUA-14), never
 settings beyond the two caps.
 
-**Why.** Small NAS devices run many containers with little memory; large servers have cores to spare. A fixed number of
-workers is wrong for both, and for the same host at another hour. Measuring every second fits the program to what the
-machine gives now: caches give back memory first, workers come and go by the load, and only when nothing is left to
+**Why.** Small NAS devices run many containers with little memory; large servers have cores to spare. Measuring every
+second fits the program to what the machine gives now: caches give back memory first, and only when nothing is left to
 give does the program step down in a controlled way instead of being ended by the kernel at an arbitrary moment.
+<!-- aquarium:begin variant reef -->
+A fixed number of workers is wrong for both kinds of machine, and for the same one at another hour, so workers come and
+go by the load.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+A few users never fill one web worker, and a second one would cost its memory all day. What one process keeps for the
+whole program needs no store the processes share.
+<!-- aquarium:end variant cove -->
 
+<!-- aquarium:begin variant reef -->
 **Rejected alternatives.** "A fixed number of workers, or one measured at start": wrong for every host but one, and for
-the same host under another load. "Settings for the thresholds": values that are hard to choose and easy to get wrong;
+the same host under another load.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+**Rejected alternatives.** "A second web worker under load": the sessions and the counts would need a shared store, and
+the memory it saves is what this variant is for; a program that outgrows one worker moves to the larger variant.
+<!-- aquarium:end variant cove -->
+"Settings for the thresholds": values that are hard to choose and easy to get wrong;
 the measurements back the constants. "Only a warning": the program would still be ended by the kernel. "Hand open
 connections over with `net.ipv4.tcp_migrate_req`": the Steward holds the requests instead, and the setting stops the
 container from starting on kernels older than 5.14. "A cap that also raises the limit": a value above the machine only
@@ -6488,8 +6525,10 @@ its worker ends in the middle, the Steward continues it on another worker, which
 
 ## 5. Threads and processes
 
-A web worker has up to 32 threads, the Regulator runs between two and one worker per core, jobs run in their own
-processes, and the command line is a process of its own. Every one of them may run the same code at the same moment.
+A web worker has many threads, jobs run in their own processes, and the command line is a process of its own. Every one
+of them may run the same code at the same moment.
+Up to 32 threads run in a web worker, and the Regulator runs between two and one worker per core. <!-- aquarium:variant reef -->
+The one web worker runs up to 16 threads. <!-- aquarium:variant cove -->
 
 - **No module-level state that changes.** A dict, a list, a counter or a "last value" at module level is per process
   and per moment: another worker never sees it, a renewed worker loses it, two threads change it at once. State lives
@@ -6499,7 +6538,7 @@ processes, and the command line is a process of its own. Every one of them may r
   with the condition in its `WHERE` (`UPDATE … SET n = n + 1`), or a version (`versioned`, If-Match).
 - **A lock in memory protects one process only.** A `threading.Lock` is right for a structure of the process itself,
   never for data other processes write.
-- **Lazy setup at the first call** happens in 32 threads at once: build it at the start in the module's wiring (`src/app/wiring.py`), or guard it.
+- **Lazy setup at the first call** happens in many threads at once: build it at the start in the module's wiring (`src/app/wiring.py`), or guard it.
 - **Threads** in `src/` are `ProgramThread` (`kernel/threads.py`), so that their database connections are closed; a
   module starts none for its work, it uses a job with items, whose pool the program sizes.
 - **A process pool** of a job logs through a queue to its parent (`platform/parallel.py`, LOG-07); a module never
@@ -6535,7 +6574,7 @@ workers only to wait. A module gets this by calling out only through the gateway
 ## 8. Start and stop
 
 - **Start:** a short child migrates the databases and makes the one-time setup code; then the Watcher, the Stewards,
-  two web workers and the worker process start. While `serve` starts, `health` is unhealthy; Docker's start
+  the first web workers and the worker process start. While `serve` starts, `health` is unhealthy; Docker's start
   period covers it.
 - **Stop:** `docker stop` gives 60 seconds (`stop_grace_period`). The Stewards stop taking requests first, the workers
   finish theirs, running jobs get `jobs.shutdown_grace` (45 seconds) to end their item and save their state, then they
@@ -6638,18 +6677,19 @@ table "Purpose table" of `docs/architecture.md`, each with its ADR.
 3. **A pruned building block?** Restore it (BLK-05).
 4. **A blocked tool?** Never (STK-07, `config/build/blocked.toml`); also not through a dependency the program
    imports.
-5. **Otherwise extend (STK-06, STK-08):** search widely for finished tools (registries, code hosts, the
-   distributions); weigh at least two candidates by the selection rules (native first, license, maintenance, both
-   architectures and the image's Python, CSP, offline, size, accessibility, overlap, data). The best one is taken and
-   made to fit with a wrapper, glue and translation, even at considerable effort; a weakness is closed around it
-   first; where that does not work, costs far more or is impossible, the package itself is changed, if its license
-   allows it (isolated patch, provided through the program's own release, recorded, offered upstream). A
+5. **Otherwise extend (STK-06, STK-08):** search widely for finished tools (registries, code hosts, the distributions);
+   weigh at least two candidates by the selection rules (native first, license, maintenance, both architectures and the
+   image's Python, CSP, offline, size, accessibility, overlap, data). The best one is taken and made to fit with a
+   wrapper, glue and translation, even at considerable effort; a weakness is closed with code around it. Only
+   maintained packages that work, from an official source: PyPI, npm, the Debian snapshot or the maker's own release,
+   preferably with a checksum. Changing a package inside, another source, an unmaintained package or providing one
+   yourself happens only on the user's own instruction for one named package, never as your suggestion (STK-08). A
    detour that keeps a package beats a shortcut with custom code, and a tie goes to the package. Custom code only where
-   a limit is proven: none exists; unsuitable (misses the core even with a change inside); out of proportion (the glue
-   does the core and leaves an empty shell, fragile private internals, or an extreme dependency weight); harm elsewhere
-   (security, architecture, a second tool, a blocked one); or excluded by license or rule. The ADR holds the evidence;
-   the agent decides and records it, and asks only in expert mode (AUT-01). Existing custom code is examined again only
-   when it must change anyway, causes problems, or a major upgrade is due.
+   a limit is proven: none exists; unsuitable (misses the core, and nothing around it can add it); out of proportion
+   (the glue does the core and leaves an empty shell, fragile private internals, or an extreme dependency weight); harm
+   elsewhere (security, architecture, a second tool, a blocked one); or excluded by license or rule. The ADR holds the
+   evidence; the agent decides and records it, and asks only in expert mode (AUT-01). Existing custom code is examined
+   again only when it must change anyway, causes problems, or a major upgrade is due.
 6. **Integrate once:** one component or composable in the interface, one adapter behind a port in the backend, one
    wrapper of the tool runner for an external program; tokens, i18n texts, a workbench section for a visible part,
    tests.
@@ -6658,7 +6698,7 @@ table "Purpose table" of `docs/architecture.md`, each with its ADR.
    of `docs/architecture.md`.
 
 The agent chooses the tool; that is an expert question with a rule. In autonomous and guided mode the agent decides
-packages, fixes, changes inside a package and custom code itself and records them (ADR, `records/decisions.md`, the
+packages, the code around them and custom code itself and records them (ADR, `records/decisions.md`, the
 report); only in expert mode it asks, with purpose, tool, license class, weight and its recommendation (AUT-01). A
 license question is W3 in every mode; a package that changes the plan or the image significantly is W5. In planning, every dependency is in the
 plan's `dependencies` with purpose and license class (PRI-12). Details, how to check each point and the ADR:
@@ -6764,7 +6804,7 @@ The procedure with the checks before and after, TypeScript and Python updates, D
 | STK-05 | No alternative to a package tool, not even on request; the rule cannot be loosened |
 | STK-06 | Extending beyond the package: base first, search, nothing twice, one wrapper, an ADR; the selection rules |
 | STK-07 | The blocked tools in `config/build/blocked.toml`, checked by a structural test |
-| STK-08 | Packages before custom code: made to fit even at effort, a tie goes to the package; custom code only under a proven limit (none exists, unsuitable, out of proportion by three criteria, harm elsewhere, excluded); a package is changed inside, if its license allows it, where a fix around it does not work, costs far more or is impossible; existing custom code left alone unless an occasion comes |
+| STK-08 | Packages before custom code: made to fit even at effort, a tie goes to the package; custom code only under a proven limit (none exists, unsuitable, out of proportion by three criteria, harm elsewhere, excluded); only maintained packages from official sources, never changed inside, unless the user asks for it with one named package; existing custom code left alone unless an occasion comes |
 | LIC-01 | The program's license is the user's choice; the Aquarium notice stays visible |
 | LIC-02 | The class matrix decides what may be imported, linked or called |
 | LIC-03 | Calling a program is aggregation; its license does not reach the program's code |
@@ -6792,7 +6832,7 @@ QUA-01 (in `aquarium-code-quality`); SEC-02, SEC-13 (in `aquarium-security`); UI
 | a protocol library's own `requests` or `httpx` imported in an adapter | `RequestsAdapter`, `HttpxTransport` or `httpx2_transport` of `outgoing` (STK-06 item 3) |
 | a GPL library imported "because it is only used internally" | never in the program; the program as a separate tool through the tool runner (LIC-03) |
 | `license-checker`, `pip-licenses`, a hand-written notices file | `scripts/licenses generate` and `audit` |
-| building a wheel from source because ARM64 or the image's Python has none | uv builds nothing; another package, the previous Python (W5), or a self-provided package with the user's approval (REL-03) |
+| building a wheel from source because ARM64 or the image's Python has none | uv builds nothing; another package, or the previous Python (W5); a self-provided package only on the user's own instruction (STK-08) |
 | npm `overrides` to force a fixed version under a tool | an update of the tool, or the exception path of SEC-13 for a development-only package |
 | `ignoreDeprecations`, `// @ts-ignore`, `any` or a weaker `tsconfig` to get through an update | fix the code; a check is never loosened for an update |
 | TypeScript 7, plainly or beside 6 | the tools load the TypeScript API of 6.0, which 7 no longer ships: TypeScript stays on 6 until every tool works with 7 alone ([guide-updates.md](references/guide-updates.md) §5) |
@@ -6809,8 +6849,9 @@ QUA-01 (in `aquarium-code-quality`); SEC-02, SEC-13 (in `aquarium-security`); UI
   the purpose table.
 - Custom code for a general task without a proven limit of STK-08 and its ADR; "fewer lines", "fewer dependencies" or
   "custom code would be just as good" as the reason.
-- A change inside a package without the reasons and conditions of STK-08: edits in an installed package, a copy of its
-  code in the program, a patch without its ADR.
+- A change inside a package, a package from an unofficial source, an unmaintained or a self-provided one, done or
+  suggested without the user's own instruction (STK-08); with it, never edits in an installed package, a copy of its
+  code in the program, or a patch without its ADR.
 - Replacing an Aquarium part (base, building block, Aquarium Core) with another package (STK-05).
 - `pip`, a hand-edited lock file, a range instead of an exact pin, a package younger than 5 days without a recorded
   reason.
@@ -7042,7 +7083,8 @@ of the interface with a visible part a section in the workbench (UI-12).
 | Base image and runtime | `debian:13-slim` by digest, Python from python-build-standalone (CTR-02, CTR-03) | missing system parts as Debian packages from a fixed snapshot (CTR-05) | base |
 | Packages | uv for Python (`uv.lock`), npm for the frontend (`package-lock.json`), each with checksums and 5 days of waiting time (CTR-05, REL-02) | add, update and remove only with them, in the dev container; never pip | base |
 | Processes | one container; `serve` is PID 1 and supervises the web server and the worker process (UI-02) | the processes talk only through the database | base |
-| HTTP server | Granian (WSGI) (UI-02) | one Granian per web worker, from 2 up to one per usable core by the load, up to 32 threads each (CTR-16) | base |
+| HTTP server | Granian (WSGI) (UI-02) | one Granian per web worker, from 2 up to one per usable core by the load, up to 32 threads each (CTR-16) | base | <!-- aquarium:variant reef -->
+| HTTP server | Granian (WSGI) (UI-02) | one Granian for the one web worker, up to 16 threads (CTR-16) | base | <!-- aquarium:variant cove -->
 | Web framework | Django (UI-04) | its ORM only for accounts, sessions and sign-in protection | base |
 | Static files | WhiteNoise, with Brotli and gzip copies written at build (`scripts/vue.py build`, the image's `build` stage) | hashed names `immutable`, `index.html` `no-store` (UI-10); never compressed per request | base |
 | Commands | the command catalog (CLI-02) | single source for CLI, API, MCP, schedules and the command palette | base |
@@ -7055,10 +7097,12 @@ of the interface with a visible part a section in the workbench (UI-12).
 | Items of a job at a time | `adaptive-concurrency`'s `Controller` behind `platform/parallel.py` (DAT-11) | only the decision; pool, order and progress stay the program's | base |
 | Schedules | the program's own clock loop in the worker process, `croniter` only in `platform/cron.py` | cron string plus short forms | base |
 | Job load | `psutil` in the adapter of the job processes, imported only by the worker that measures | share of a core and memory per job | base |
-| Internal data | SQLite (`core.sqlite` for the frame, `program.sqlite` for the modules' own data, DAT-03) through Django's ORM and the one database engine, migrations per app (DAT-04, DAT-11, DAT-14) | the program's own information first in the database; every process writes at once, every write transaction runs again after a conflict; never another engine as a fallback | base |
+| Internal data | SQLite (`core.sqlite` for the frame, `program.sqlite` for the modules' own data, DAT-03) through Django's ORM and the one database engine, migrations per app (DAT-04, DAT-11, DAT-14) | the program's own information first in the database; every process writes at once, every write transaction runs again after a conflict; never another engine as a fallback | base | <!-- aquarium:variant reef -->
+| Internal data | SQLite (`core.sqlite` for the frame, `program.sqlite` for the modules' own data, DAT-03) through Django's ORM and the one database engine, migrations per app (DAT-04, DAT-11, DAT-14) | the program's own information first in the database; every process writes, one after the other in the write queue, so a transaction stays short; never another engine as a fallback | base | <!-- aquarium:variant cove -->
 | Other files on `/config` | `ConfigFiles` (`platform/config_files.py`), the one writer of `/config` (DAT-05, ARC-14) | atomic, relative paths, never through a symbolic link, free space checked | base |
 | Working files | the file gateway (`platform/gateways/file_gateway/`): fsspec for reading, listing, moving and removing, boltons' `AtomicSaver` for writing, pathvalidate for names (ARC-14); for a remote area webdav4 on the httpx bridge (WebDAV) and sshfs with asyncssh (SFTP) (DAT-01, UI-20) | `/data` and the external paths only through `FileArea`; the packages nowhere else | base |
-| External database | SQLAlchemy 2 (ORM for the program's own database, Core with reflection for a foreign one), Alembic, `psycopg` 3 on Debian's `libpq5`, `PyMySQL` (DAT-13) | PostgreSQL, MariaDB, MySQL, a SQLite file; only in `platform/gateways/relational_gateway/` and `adapters/sql_*.py`; silent without `DB_HOST` or a file | building block `external-db` |
+| External database | SQLAlchemy 2 (ORM for the program's own database, Core with reflection for a foreign one), Alembic, `psycopg` 3 on Debian's `libpq5`, `PyMySQL` (DAT-13) | PostgreSQL, MariaDB, MySQL, a SQLite file; only in `platform/gateways/relational_gateway/` and `adapters/sql_*.py`; silent without `DB_HOST` or a file | building block `external-db` | <!-- aquarium:variant reef -->
+| External database | SQLAlchemy 2 (ORM for the program's own database, Core with reflection for a foreign one), Alembic (DAT-13) | a SQLite file; only in `platform/gateways/relational_gateway/` and `adapters/sql_*.py`; silent without a file | building block `external-db` | <!-- aquarium:variant cove -->
 | Retries on the way out | `stamina` (file gateway, relational database gateway, notifications, tool runner) | growing waits with a limit, then an error after ARC-09 | base |
 | External programs | the tool runner `platform/tools.py`, one wrapper per tool behind a port, the tool directory (SEC-02) | never `subprocess` anywhere else; a job starts only while its tools are there and fit | base |
 | Notifications to the outside | Apprise in `platform/notify.py` (UI-16) | chosen log events; the service is the user's, its URLs a Docker secret; never a client per service | base |
@@ -7068,8 +7112,10 @@ of the interface with a visible part a section in the workbench (UI-12).
 | Encrypted backups | AES-256-GCM from `cryptography` in `app.platform.encryption`, the key derived with scrypt from the password of the Docker secret `backup_password` (BAK-07) | only when the plan asks for encrypted backups; never a second cipher | building block `backup-encryption` |
 | Secrets in the database | `Sealer` in `app.platform.sealed` (AES-256-GCM from `cryptography`, key per purpose from the program's secret key, owner-bound, SEC-05) | every secret a module keeps in the database; never a second AES-GCM or Fernet wrapper | base |
 | Access data of users | `SecretVault` of the module `vault`, the page "My access data" (SEC-05) | what one user signs in with at another service; what every user shares is a connection (UI-20) | building block `user-secrets` |
-| Caches | Aquarium Halo through Django's cache framework: Halo 1, the blade cache, with cachetools in each process; Halo 2, the rack cache, with diskcache on a tmpfs for the container; the kept results among the documents (DAT-18) | one cache per kind of data, copies only, never pickled; kept current by versions; sized by the memory regulator | base |
-| Document-like program information | the program's documents, one file per group, behind `platform/documents.py`; every change a changeset of whole documents (`app.platform.document_record`), written by the document writer (DAT-07) | read in every process, written by one; every change sets or deletes a whole document | base |
+| Caches | Aquarium Halo through Django's cache framework: Halo 1, the blade cache, with cachetools in each process; Halo 2, the rack cache, with diskcache on a tmpfs for the container; the kept results among the documents (DAT-18) | one cache per kind of data, copies only, never pickled; kept current by versions; sized by the memory regulator | base | <!-- aquarium:variant reef -->
+| Caches | Aquarium Halo through Django's cache framework: Halo 1, the blade cache, with cachetools in each process, and in the one web worker also for the sessions and the counts of the API calls; the kept results among the documents (DAT-18) | one cache per kind of data, copies only, never pickled; kept current by versions; sized by the memory regulator | base | <!-- aquarium:variant cove -->
+| Document-like program information | the program's documents, one file per group, behind `platform/documents.py`; every change a changeset of whole documents (`app.platform.document_record`), written by the document writer (DAT-07) | read in every process, written by one; every change sets or deletes a whole document | base | <!-- aquarium:variant reef -->
+| Document-like program information | the program's documents, one file of `dbm.sqlite3` per group, behind `platform/documents.py`; every change a changeset of whole documents (`app.platform.document_record`) in one transaction (DAT-07) | read and written in every process, one writer at a time per file; every change sets or deletes a whole document | base | <!-- aquarium:variant cove -->
 | Reference data | reference database from CSV seeds (DAT-09) | – | base |
 | Configuration | files in JSON, YAML and XML, TOML for the build (FMT) | values may be loaded into the database at start | base |
 | Passwords | Django (scrypt), catalog commands with secret arguments (SEC-09) | never through MCP, only in a `POST` body | base |
@@ -7238,7 +7284,7 @@ Five things hold for every addition:
    and packages and weighs several candidates by the selection rules below. Custom code is written only where a limit of
    STK-08 is proven and recorded. A finished package that does the task with a weakness is still taken, and the weakness
    is closed with code around it rather than written again: the program's own `Disk` for diskcache (SEC-04), a lock
-   around cachetools. The package itself is changed where STK-08 calls for it.
+   around cachetools. The package itself stays as it is (STK-08).
 3. **Nothing twice.** An addition brings no second tool for a purpose of the package, not through its dependencies
    either (a second library for motion, dates, charts or HTTP). Such a candidate is dropped, or bound in so that it
    uses what is there. A blocked tool is never chosen (STK-07).
@@ -7282,7 +7328,8 @@ Five things hold for every addition:
 | --- | --- |
 | Native first | a browser API, a native element, the standard library or the base does it already (STK-04) |
 | License | its class (LIC-02); weak copyleft, AGPL and anything not open source only after the user's explicit decision |
-| Maintenance | recent releases, answered issues, no abandoned project |
+| Source | PyPI, npm, the Debian snapshot, or the maker's own release, preferably with a checksum (STK-08) |
+| Maintenance | a release or answered issues in the last year, or a finished standard package without open defects |
 | Platforms | x86-64 and ARM64, and the Python version of the image |
 | CSP | it works under the strict CSP of SEC-08, without inline scripts or styles and without `eval` |
 | Offline | everything is served from the image; the tool loads nothing from a CDN or another host |
@@ -7362,19 +7409,21 @@ The order, always:
 
 1. **What the program already has:** an existing mechanism, a package tool, a building block (STK-01, STK-02, BLK-05).
 2. **The standard library, Django, Vue, the browser** (STK-04): they are packages too, and the first ones.
-3. **A finished package or program**, searched widely: the registries (PyPI, npm, the Debian snapshot), the code hosts
-   (GitHub, GitLab, Codeberg, SourceForge), the packages of the Linux distributions and the authors' own pages. At least
+3. **A finished package or program** that is maintained and works, from an official source: PyPI, npm, the Debian
+   snapshot, or the maker's own release, preferably with a checksum. One without is the exception: the agent weighs
+   whether another good safeguard is there, such as a signature, or an archive kept with the SHA-256 of its first
+   download (REL-03), or lets the user decide. The search is wide: code hosts (GitHub, GitLab, Codeberg, SourceForge),
+   the Linux distributions and the authors' own pages help to find a package, but are no source of their own. At least
    two candidates are weighed by the selection rules of STK-06. The best one is taken and **made to fit**: a wrapper,
    glue code, a translation of names and values, an adapter behind a port, configuration, also when that costs
-   considerably more code and time than writing the function would. A weakness is closed around the package first; where
-   that does not work, costs far more, or is impossible, the package itself is changed (below). A package that is only
-   on a code host enters as an archive with its checksum (REL-03).
+   considerably more code and time than writing the function would. A weakness is closed with code around the package.
+   What such code cannot close leads to the next candidate, and only then to step 4.
 4. **Custom code,** only when one of these limits is proven:
 
 | Limit | When it holds | Evidence in the ADR |
 | --- | --- | --- |
-| **None exists** | the wide search of step 3 finds no package or program for the task | where and with which terms it was searched, what was found and why it is not for this task |
-| **Unsuitable** | every candidate misses the core of the task, and neither a wrapper, glue or adaptation around it nor a change inside it can add the missing part | per candidate: what it does, what the task needs, why the gap cannot be closed (documentation, a test, a playground experiment, PLN-20) |
+| **None exists** | the wide search of step 3 finds no maintained package or program from an official source for the task | where and with which terms it was searched, what was found and why it is not for this task |
+| **Unsuitable** | every candidate misses the core of the task, and no wrapper, glue or adaptation around it can add the missing part | per candidate: what it does, what the task needs, why the gap cannot be closed (documentation, a test, a playground experiment, PLN-20) |
 | **Out of proportion** | at least one of the three criteria below is proven | the criterion, with sizes, the list of internals touched, or the dependency tree and its measurements |
 | **Harm elsewhere** | the package would break something that matters more: a security finding, a second tool for a purpose of the package (STK-05), a blocked tool (STK-07), the CSP, the architecture or a data world (ARC-14), no wheels for both architectures or for the image's Python (QUA-01), memory or start time of its own beyond the limits of the processes, a vulnerability nobody fixes | the problem, where it shows, and the measurement or source that proves it |
 | **Excluded** by license or rule | its license class is not allowed or not chosen by the user (LIC-02, PRI-08), or a fixed rule excludes it | the license or the rule |
@@ -7386,8 +7435,7 @@ never enough:
    code with its tests for the same task, **and** the glue already does the core of the task, so that the package is
    left an empty shell. Larger glue alone is not enough while the package still does the core.
 2. **Fragile interventions.** Fitting it needs private internals of the package (monkey patching, undocumented
-   interfaces, private attributes), so that later updates easily break the behavior, **and** a clean, isolated change
-   inside the package (below) is not possible.
+   interfaces, private attributes), so that later updates easily break the behavior.
 3. **Extreme dependency weight.** Dependencies are accepted as such: many of them are no reason. It becomes out of
    proportion only when a tiny, narrowly bounded part of the task would pull in a foreign heavyweight (a whole other
    framework, an additional runtime, a native build chain, image growth in the hundreds of megabytes), or when its
@@ -7402,30 +7450,35 @@ finished package that still does its task is finished, not dead).
 around an awkward interface, a format converted before and after) and a shortcut with custom code, the detour is taken.
 The glue stays in the wrapper; the rest of the program sees the program's own interface (ARC-06).
 
-**A change inside a package.** A weakness or a bug is closed around the package first (wrapper, adapter,
-configuration, translation layer). The package itself is changed when one of these holds:
+**Only on the user's own instruction.** In no autonomy mode does an agent do one of these things on its own, and it
+never suggests or hints at them:
 
-- the fix around it does not solve the problem, or not reliably;
-- the fix around it would take far more effort or code than the change inside, or hang on private internals;
-- the problem can only be solved inside the package.
+- change a package inside, by a patch or a fork;
+- take a package or program from another place than the official sources of step 3;
+- take one that is not maintained, broken, or an early state its authors do not call ready for use;
+- provide a package itself (REL-03).
 
-The change, a targeted patch or a fork, meets all of these conditions:
+When the user asks for it unprompted, for one named package, the agent says once, in plain words, what it means (nobody
+else keeps that package current, and security fixes may not come), and then does it. The instruction covers this one
+package, nothing after it. It never lifts a license question (LIC-02, W3), a blocked tool (STK-07) or the one tool per
+purpose (STK-05). The work is done the safe way:
 
-1. The package's license clearly allows changing and redistributing it (LIC-02). Otherwise the package stays
-   unchanged, and another way is taken.
-2. The change is minimal and isolated in one place: one patch file in `config/build/patches/<package>-<version>.patch`
+1. The package's license clearly allows what is done with it: using it, changing it, redistributing it (LIC-02).
+2. A file from an unofficial place is untrusted: the agent records where it came from, compares it with the original
+   source or its checksums where possible, reads its source, and builds it only in a disposable container.
+3. A change is minimal and isolated in one place: one patch file in `config/build/patches/<package>-<version>.patch`
    (or one fork with the change as its only commits), applied to the unchanged upstream source in a disposable
-   container; the result is archived as a self-provided package with its checksum, its license and a note of the change
-   and comes only from the toolchain of the program's own release (REL-03), with a local version label
-   (`1.4.2+patched.1`). A test fails without the change. Never edits spread through an installed package, never a copy
-   of the package's code inside the program.
-3. An ADR records the problem, which of the three reasons holds and why, the change, and the condition to return to the
+   container, with a test that fails without it. Never edits spread through an installed package, never a copy of the
+   package's code inside the program. If the upstream project is maintained, the agent prepares a pull request, and the
+   user sends it (GIT-10).
+4. What is built or changed is archived as a self-provided package with its checksum, its license and a note of the
+   change, with a local version label (`1.4.2+patched.1`), and comes only from the toolchain of the program's own
+   release (REL-03).
+5. An ADR records the user's instruction, what was done and why, and the condition to return to the official,
    unchanged package; `docs/build.md` lists it.
-4. If the upstream project is still maintained, the agent checks whether the change can be offered upstream as a pull
-   request; the user sends it (GIT-10). Once upstream has it, the program returns to the unchanged package.
 
-Before custom code is chosen because a gap could only be closed inside the package, such a change is weighed
-against the custom code; the change inside wins unless it fails a condition above.
+What Aquarium itself ships, a changed package included, is used as it comes. A program that already changed or provides
+a package keeps it: the agent names it at the next package update and proposes the way back.
 
 **Existing custom code.** Custom code that was written because no package existed is not examined again at routine
 updates. It is examined for a finished package only on one of these occasions: it must be extended or rebuilt for a
@@ -7433,17 +7486,18 @@ business reason anyway; maintenance, stability or security problems appear in it
 program is due. Even then working custom code is replaced only when the new package is demonstrably mature, meets every
 rule of the project and noticeably lowers the long-term maintenance load.
 
-**Who decides.** The agent searches, weighs, chooses and builds; that is an expert question with this rule (PRI-09).
-In autonomous and guided mode it decides itself which package it takes, how it fits or fixes it, whether it changes
-it inside and whether it writes custom code, and records each case. Only in expert mode it asks the user these technical
-questions, bundled and with its recommendation (AUT-01). In every mode a license question is W3, and a package that
-changes the plan or the image significantly is W5 (AUT-02). Every case of custom code and every change inside a package
-gets its ADR with the evidence.
+**Who decides.** The agent searches, weighs, chooses and builds; that is an expert question with this rule (PRI-09). In
+autonomous and guided mode it decides itself which package it takes, how it makes it fit and whether it writes custom
+code, and records each case. Only in expert mode it asks the user these technical questions, bundled and with its
+recommendation (AUT-01). What needs the user's own instruction (above) it decides and suggests in no mode. In every
+mode a license question is W3, and a package that changes the plan or the image significantly is W5 (AUT-02). Every
+case of custom code and every package taken or changed on the user's instruction gets its ADR.
 
 **Why.** A maintained package is tested by many users, knows the edge cases of its format or protocol, and is kept
 current by others; custom code for a solved problem is tested by this program alone and maintained by nobody else. Glue
-around a good package is cheaper over the program's life than a second implementation of the package, and a small,
-isolated patch to a package that does 95% of the work is cheaper than rebuilding it. The limits keep the rule honest
+around a good package is cheaper over the program's life than a second implementation of the package. A patched or
+abandoned package needs someone who keeps it current for years; in a user's program nobody does, unless the user
+decides to. The limits keep the rule honest
 and give later agents hard criteria: a package that cannot do the task, empties into a shell of glue, hangs on private
 internals, drags in a heavyweight or breaks something more important is not forced in. Stable custom code is left alone,
 because replacing working code is a risk of its own.
@@ -7452,15 +7506,14 @@ because replacing working code is a risk of its own.
 package that handles the edge cases is never looked at again. "The standard library or custom code first, packages only
 for large tasks": that is how programs grow their own date parsers, retry loops and CSV dialects. "Packages always,
 whatever it costs": a package that breaks security, the architecture or a license is worse than custom code, so the
-limits "harm elsewhere" and "excluded" are fixed. "Never change a package inside": a bug in one place of an otherwise
-good package would force a whole rebuild. "Change a package only when no wrapper can technically solve it": a large,
-fragile workaround then has to be built and kept, although a few changed lines would do. "Patch packages freely":
-scattered edits break silently at the next update, so a change inside is isolated, licensed, recorded and offered
-upstream. "Examine custom code at every update": it unsettles stable code for no gain. "Let the agent judge without
+limits "harm elsewhere" and "excluded" are fixed. "Let the agent change a package where a fix around it is not enough":
+Aquarium does so for the packages it ships, reviews and keeps current itself; an agent in a program would leave a patch
+nobody looks after. "Never, not even when the user asks": the program is the user's, and a special package can be worth
+it to them. "Examine custom code at every update": it unsettles stable code for no gain. "Let the agent judge without
 evidence": "unsuitable" and "out of proportion" are then just preferences; the criteria and the ADR make them checkable.
 
-**Applies when.** Planning and the build, before writing any code for a general task or changing a package; when
-existing custom code is extended, causes problems or a major upgrade is planned.
+**Applies when.** Planning and the build, before writing any code for a general task; when the user asks for a special
+package; when existing custom code is extended, causes problems or a major upgrade is planned.
 
 > **File:** `.agents/skills/aquarium-stack/references/guide-choosing.md`
 
@@ -7522,7 +7575,8 @@ series type), and the standard library. Take at least two candidates into the we
 | --- | --- |
 | Native first | the browser's API (`Intl`, `<input type="date">`, `navigator.clipboard`, Web Audio), the standard library (`zipfile`, `csv`, `email`, `sqlite3`), or the base already does it |
 | License | the package's metadata, then its license file (LIC-02, [guide-licenses.md](guide-licenses.md)); weak copyleft, AGPL and anything not open source only after the user's decision (W3) |
-| Maintenance | releases in the last year, issues answered, more than one maintainer or a known organization; "no commit for two years" is a warning, not a verdict on its own |
+| Source | PyPI, npm, the Debian snapshot, or the maker's own release, preferably with a checksum; a code host or an author's page helps to find a package but is no source (STK-08) |
+| Maintenance | a release or answered issues in the last year, or a finished standard package without open defects; more than one maintainer or a known organization is a plus |
 | Platforms | a Python package: wheels for Linux x86-64 and ARM64 on the image's Python (look at the files of the release on PyPI); a compiled npm package: binaries for both architectures; an external program: a binary per architecture or a Debian package |
 | CSP | no inline script or style, no `eval` or `new Function`, no `<style>` element written at run time; the workbench's browser test fails on every CSP violation in the console |
 | Offline | it loads nothing from a CDN or another host: fonts, icons, maps, language files come from the image |
@@ -7534,19 +7588,18 @@ series type), and the standard library. Take at least two candidates into the we
 **Packages before custom code** (STK-08). The best candidate is taken and made to fit: a wrapper, glue code, a
 translation of names and values, configuration, also when that costs more code and time than writing the function would.
 A finished package with a weakness is taken, and the weakness closed with code around it first: the program's own `Disk`
-for diskcache, a lock around cachetools. Where that does not work, costs far more than a change inside, or is
-impossible, the package itself is changed (STK-08): if its license allows it, with one patch file in
-`config/build/patches/` built into a self-provided package (REL-03), an ADR, and a pull request upstream if the project
-is maintained; never a copy of the package's code in the program. A detour that keeps a package beats a shortcut with
+for diskcache, a lock around cachetools. What such code cannot close leads to the next candidate. The package itself is
+changed only on the user's own instruction for this one package, which the agent neither asks for nor suggests; how it
+is then done is in STK-08, "Only on the user's own instruction". A detour that keeps a package beats a shortcut with
 custom code, and a tie goes to the package.
 
 **Custom code** only under a proven limit, each with its evidence in the ADR:
 
 | Limit | Holds when | Not enough |
 | --- | --- | --- |
-| none exists | the wide search (registries, code hosts, distributions, authors' pages) finds nothing for the task | one search on PyPI or npm |
+| none exists | the wide search (registries, code hosts, distributions, authors' pages) finds no maintained package from an official source for the task | one search on PyPI or npm |
 | unsuitable | every candidate misses the core of the task, and nothing around it can add the missing part | "its interface is awkward", "it does more than we need" |
-| out of proportion | (1) the glue is larger or more complex than custom code with tests **and** already does the core, the package an empty shell; (2) it needs private internals that updates break, and no isolated patch is possible; (3) a tiny part would pull in a foreign heavyweight (another framework or runtime, a native build chain, hundreds of MB), or the dependencies break a rule | "the glue is longer than the function" while the package still does the core; "many dependencies"; "custom code would be just as good" |
+| out of proportion | (1) the glue is larger or more complex than custom code with tests **and** already does the core, the package an empty shell; (2) it needs private internals that updates break; (3) a tiny part would pull in a foreign heavyweight (another framework or runtime, a native build chain, hundreds of MB), or the dependencies break a rule | "the glue is longer than the function" while the package still does the core; "many dependencies"; "custom code would be just as good" |
 | harm elsewhere | a security finding, a second tool for a purpose (STK-05), a blocked tool, the CSP, a data world, no wheel for an architecture, memory or start time beyond the limits | "one more dependency", "it is large" without a measured limit |
 | excluded by license or rule | the class is not allowed or not chosen (LIC-02, PRI-08), or a rule excludes it | – |
 
@@ -7866,33 +7919,25 @@ fast`. A whole building block is removed with `scripts/prune <block>`, never pac
 
 ## 6. The self-provided exception
 
-A package normally comes from PyPI or npm. It is archived in the attachments of the release instead only after a holistic
-review (adoption, maintainers, currency, fit with current versions; age alone is never a reason) finds one of five
-grounds, and only with the user's approval (REL-03):
-
-1. no dependable registry or official download path;
-2. an uncertain foundation (alpha or pre-stable, minimal adoption) the program still relies on;
-3. unmaintained for at least three years, no maintained replacement chosen, and working only through the program's own glue code;
-4. dubious installers run during installation;
-5. the registry's wheel links a library in statically whose license the program cannot meet in that form (an LGPL
-   library a user must be able to replace).
+A package comes from an official source (STK-08). An agent archives one itself only when the user asks for it,
+unprompted, for that one package ("Only on the user's own instruction" in STK-08); it never proposes it. What Aquarium
+provides itself, listed in `docs/build.md` with its ground, such as `adaptive-concurrency`, stays usable as it comes.
 
 It is archived unchanged as a wheel (or built from the unchanged upstream source in a disposable container when no wheel
 exists) with its license files; `[tool.uv.sources]` points only at the local file, with no fallback to the registry;
 `targets.toml` has its `[[file]]` entry with SHA-256 and reason; `docs/build.md` lists it with its exit condition; a
-structural test keeps the three in agreement. Fixes go into the glue code first. A package that STK-08 has changed
-inside needs none of the five grounds; it is built from the unchanged source plus one patch file, with a local version
-label and an ADR. Every update reviews whether it can return to its registry. `docs/build.md` lists
-the template's own, such as `adaptive-concurrency` (ground 2).
+structural test keeps the three in agreement. A package changed on the user's instruction is built from the unchanged
+source plus one patch file, with a local version label and an ADR. Every update reviews whether it can return to its
+registry.
 
-**Built from the source archive (ground 5).** In a disposable container from the base image, without network once the
-inputs are there: the unchanged source archive from PyPI and its build backend, both checked by SHA-256, Python from
-the toolchain, and the `-dev` packages of the library from the same Debian snapshot. Build one wheel per architecture
-of `[toolchain] architectures`, check with `ldd` that it links the shared library and with one call that it imports
-and works, and keep the recipe as a script of the project. The library's runtime package goes into the group
-`runtime` of `[debian_packages]`; `scripts/update_toolchain update` then adds its Debian source packages (REL-04).
-Each entry's `source` names the source archive, its exit condition the registry's wheel that links the library as a
-shared one.
+**Built from the source archive,** for example to link an LGPL library as a shared one. In a disposable container from
+the base image, without network once the inputs are there: the unchanged source archive from PyPI and its build
+backend, both checked by SHA-256, Python from the toolchain, and the `-dev` packages of the library from the same
+Debian snapshot. Build one wheel per architecture of `[toolchain] architectures`, check with `ldd` that it links the
+shared library and with one call that it imports and works, and keep the recipe as a script of the project. The
+library's runtime package goes into the group `runtime` of `[debian_packages]`; `scripts/update_toolchain update` then
+adds its Debian source packages (REL-04). Each entry's `source` names the source archive, its exit condition the
+registry's wheel that links the library as a shared one.
 
 ## 7. When it fails
 
@@ -8060,6 +8105,13 @@ SQLite matches, or take the pair from a standards update that tested it. Changin
 version with a label such as `+patched.1` is built with the patch of its name in `config/build/patches/`: for a newer
 one, check first whether it still needs the patch (the exit condition in `docs/build.md`, STK-08).
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+**The SQLite inside Python.** The program's databases run on the SQLite of the bundled Python, whatever its version from
+3.51.3 on; an older one refuses to start (`sqlite_too_old`, `platform/database_engine.py`). A new Python build may bring
+a new SQLite: read its release notes for changes of WAL and of `dbm.sqlite3`, whose connection the documents use, and
+run `scripts/gates full`. The stage `native` compiles scratchvfs against the header of Debian's `libsqlite3-dev`, which
+stays older than that SQLite; SQLite keeps its interface for extensions compatible.
+<!-- aquarium:end variant cove -->
 
 **Node.js, actionlint, gitleaks, syft, zizmor, oasdiff, the browser.** The version in `[tools]` (the browser follows the Playwright pin in
 `uv.lock`), then `scripts/update_toolchain update`. A Node.js major also raises what the npm packages may require;
@@ -8092,7 +8144,8 @@ instead of answering it.
 
 - **Self-provided packages** (`[tool.uv.sources]`, the table in `docs/build.md`): every update round checks the exit
   condition of each; when it is met, the package returns to its registry with the user's yes, and the archive entry,
-  the source and the table row go.
+  the source and the table row go. A package the program changed or provides itself from an earlier time stays: the
+  agent names it and proposes the way back (STK-08).
 - **The traps in the skills** name what an agent may know from older versions. When an update makes one of them wrong,
   the skill is not edited in the project (it is template-owned and replaced by every standards update): the finding
   goes into `records/standards-feedback.md`, sent to Aquarium only with the user's consent (`aquarium-main`).
@@ -9783,37 +9836,29 @@ large zones, to its source (FIN-10).
 
 A file from its source loses only the archive guarantee: if the source disappears, that version can no longer be
 rebuilt (images already in `ghcr.io` and the `.tar` archives remain). The same holds for the packages of the lock
-files. When the agent takes a file from a source that is not dependable, it says so openly, and the choice is recorded
-as an ADR. The license check is unchanged (LIC-02).
+files. When the agent takes a file from its maker's source that is not dependable, it says so openly, and the choice is
+recorded as an ADR. A file from any other place is taken only on the user's own instruction (STK-08). The license check
+is unchanged (LIC-02).
 
 **Model files** (for example AI weights) follow the same rules: from a model hub with a fixed revision and SHA-256 they
 come from their source, loaded in `fetch`, never at container start.
 
-**Self-provided packages.** By exception, a package that would normally come from PyPI or npm may be archived with the
-toolchain of the release (`from = "release"`) when a holistic review of adoption, maintainer base, currency and fit to
-current versions meets one of five grounds — **age alone is never a reason**:
-
-1. no dependable registry or official download path, or pieces gathered from unofficial places;
-2. uncertain foundation (alpha or pre-stable status with minimal adoption that the program still relies on);
-3. unmaintained for at least three years with no maintained replacement chosen, **and** it works with current versions
-   only through the program's own glue code;
-4. the package runs dubious installers of its own during installation;
-5. the registry's wheel links a library in statically whose license the program cannot meet in that form, such as an
-   LGPL library a user must be able to replace.
-
-Every self-provided package requires the user's approval and a license that permits redistribution (LIC-02, REL-04). It
-is archived unmodified as a finished installable artifact (a wheel or binary per architecture, or built from the
-unmodified upstream source in a disposable container when no wheel exists or for ground 5, there against the shared
-library of the Debian snapshot, which then goes into the group `runtime` of `[debian_packages]`) with its `LICENSE` (and
-`NOTICE`, if any) beside it. Fixes go into the program's own glue code first. Where STK-08 calls for a change inside the
-package, that change is the reason to provide it, without one of the five grounds: the unchanged upstream source plus
-one patch file from `config/build/patches/`, built in a disposable container, with a local version label
-(`1.4.2+patched.1`), a note of the change beside the license, a test that fails without it and an ADR. Its `[[file]]`
-entry in `targets.toml` records the SHA-256 and `reason`, `[tool.uv.sources]` (with a comment in `pyproject.toml`)
-points exclusively to the local toolchain path with no fallback to the registry, `docs/build.md` lists every
-self-provided package with its fixed fields including an exit condition, and a structural test keeps `targets.toml`,
-`pyproject.toml` and `docs/build.md` in agreement. Security audits (`pip-audit`, `npm audit`) still check the package by
-name and version, and every package update reviews whether an exception can return to its registry.
+**Self-provided packages.** A package comes from PyPI or npm. What Aquarium itself provides instead, by the grounds in
+`docs/build.md`, is used as it comes with the template. In a program an agent provides a package itself (`from =
+"release"`) only when the user asks for it, unprompted, for that one package; it never does so on its own and never
+suggests it (STK-08, "Only on the user's own instruction"). Its license has to permit redistribution (LIC-02, REL-04).
+It is archived unmodified as a finished installable artifact (a wheel or binary per architecture, or built from the
+unmodified upstream source in a disposable container when no wheel exists, or when a wheel links a library in
+statically whose license asks for a shared one; the library of the Debian snapshot then goes into the group `runtime`
+of `[debian_packages]`) with its `LICENSE` (and `NOTICE`, if any) beside it. Fixes go into the program's own glue code.
+A change inside the package that the user asked for is the unchanged upstream source plus one patch file from
+`config/build/patches/`, built in a disposable container, with a local version label (`1.4.2+patched.1`), a note of the
+change beside the license, a test that fails without it and an ADR. Its `[[file]]` entry in `targets.toml` records the
+SHA-256 and `reason`, `[tool.uv.sources]` (with a comment in `pyproject.toml`) points exclusively to the local
+toolchain path with no fallback to the registry, `docs/build.md` lists every self-provided package with its fixed
+fields including an exit condition, and a structural test keeps `targets.toml`, `pyproject.toml` and `docs/build.md` in
+agreement. Security audits (`pip-audit`, `npm audit`) still check the package by name and version, and every package
+update reviews whether an exception can return to its registry.
 
 **Why.** A dependable source already keeps every version; archiving it again costs storage and a release for every
 update. A source that may vanish needs an archive, and the zones keep that archive within the limits of Git and GitHub.
@@ -11746,3 +11791,152 @@ The program tells a connected agent how to use it: the server's instructions say
 command's English text (`aquarium-backend`, CLI-11). When the agent improves those texts, every connected agent
 benefits at its next `tools/list`, without a change of the client.
 <!-- aquarium:end block external-access -->
+<!-- aquarium:begin variant cove -->
+
+---
+
+# Skill: aquarium-cove
+> **When to use:** What makes a program Aquarium Cove, the light variant for a few users: one web worker with 16 threads, SQLite with one writer at a time behind a write queue, documents in SQLite's key-value store, one cache level, an external database only as a SQLite file, no access from outside; what that asks of new code, which passages of the other skills do not apply, and when the program has outgrown it. Use when: the program is Aquarium Cove (variant in config/build/targets.toml) and a plan, a write transaction, a document, a cache, a job or a number of processes is decided; another skill names a part this variant lacks; the user asks for many users, more workers, MCP, API tokens or a database server. Not for: the rules every variant shares (the skill of the area), the choice of a variant for a new program (aquarium-planning).
+> **Files:** `SKILL.md`
+
+> **File:** `.agents/skills/aquarium-cove/SKILL.md`
+
+# aquarium-cove
+
+This program is Aquarium Cove: the same interface, modules, rules, security and tests as every variant of the family,
+on a lighter core for a few users and little memory. The other skills hold unchanged, except for what stands here.
+`aquarium-main` comes first: precedence, the binding rules summary and the map of all skills are there.
+
+Three things matter most:
+
+1. **Everybody writes in one queue.** A write transaction that takes long holds up the whole program. Keep it short.
+2. **One web worker answers everything.** What takes long is a job, never a request.
+3. **What Cove lacks is not rebuilt.** A wish for it is a sign that the program needs the larger variant.
+
+## 1. What is different
+
+| Area | In Cove | Rule, code |
+| --- | --- | --- |
+| Web workers | exactly one, up to 16 threads, four short requests at once; the others wait at the Steward | UI-02, CTR-16, `platform/capacity.py` |
+| Renewal of the web worker | in a quiet moment: the old one ends first, then the new one starts; the Steward holds the requests | CTR-16, `platform/regulator.py` |
+| Internal databases | SQLite of the bundled Python in WAL mode; every write transaction waits for its turn, then `BEGIN IMMEDIATE`; a request joins the queue at its first write | DAT-11, `platform/write_queue.py`, `platform/once_run.py` |
+| The disk | commits of the same moment wait for it together; after a failure every change is refused until the program has repaired the database itself | DAT-14, `platform/shared_sync.py`, `platform/disk_repair.py` |
+| Documents | `dbm.sqlite3`, one file `<group>.dbm` per group; every process writes itself, one after the other | DAT-07, `platform/documents.py` |
+| Caches | Aquarium Halo with one level, Halo 1 in each process; the sessions and the counts of the API calls live there, in the one web worker | DAT-18 |
+| External database (block `external-db`) | a SQLite file on a local disk, nothing else | DAT-13 |
+| Access from outside | none: no tokens, no OAuth clients, no MCP; the API answers the session of the Vue app only | UI-18 |
+
+## 2. What it asks of new code
+
+- **Prepare, then write,** in a request as well. Read, check rights, read files, run tools and compute first; the
+  first write takes the turn, and nobody else writes until the answer. Nothing after it waits for the network, a file or
+  a lock of its own.
+- **A request may run twice.** When someone else saved between its first read and its first write, it is rolled back
+  and runs again. What reaches outside the two internal databases, a row in the external database too, comes after the
+  commit (`transaction.on_commit()`), as in every variant. Documents, uploads and the local file gateway take care of
+  it themselves (`platform/lost_tries.py`).
+- **Many rows in batches,** each a short transaction of its own (about two seconds of work at most, DAT-11), so that
+  the web gets its turn between them.
+- **What would take more than a moment is `queued`** (DAT-10): four long requests hold every place for short ones, while
+  a job runs in a process of its own. `long` in the catalog is for a command that waits for someone outside.
+- **State still belongs in the database** (ARC-01). That only one web worker runs is no reason for a dictionary in a
+  module: the worker is renewed every day, and jobs and the command line are other processes.
+- **Never open the file of a database or of documents yourself,** also not to copy, hash or look at it: closing it drops
+  the locks SQLite holds for the process. Use `platform/documents.py`, the ORM, and a backup for a copy.
+- **No second worker, no second writer process, no other engine.** The numbers in `platform/capacity.py` and
+  `platform/regulator.py` are measured constants, never settings.
+
+## 3. What other skills say that does not apply
+
+Skills explain parts that only some variants have. In Cove, skip what they say about these:
+
+| Named there | Why it is not here |
+| --- | --- |
+| `WEB_MAX_WORKERS`, also in the templates for a deployment, `web.max_workers`, adding and draining web workers by the load | there is exactly one |
+| Halo 2, the rack cache, `/run/aquarium/cache`, `cache_not_tmpfs`, emptying it before a restore | with one web worker there is nobody to share a cache with, so its Halo 1 also holds the sessions |
+| a large `/dev/shm`: `shm_size: 1g`, `--shm-size`, `shm_too_small` | it holds only empty lock files; Docker's own 64 MiB are enough |
+| PostgreSQL, MariaDB, MySQL, `DB_HOST`, `db_password` | the external database is a SQLite file |
+| the block `external-access`, MCP, port 8081, access tokens, Swagger UI | the block is not offered |
+| stage 2 of the memory emergency mode | there is no second web worker to take |
+
+## 4. When the program outgrows it
+
+Signs: many people write at the same moment and wait; `database_busy` in the events; the memory or the one core of the
+web worker is full while the machine has room; the user needs access from outside or a database server. Then:
+
+1. Measure first (QUA-08): a slow query or a long transaction is fixed, not moved.
+2. If the need stays, say it plainly and recommend the move to Aquarium Reef. It is a decision of the user.
+3. The interface, the modules, the accounts and the data stay: a backup made here restores there. The way is in
+   `docs/installation.md`, "Moving to a larger variant" (`scripts/update_standards variant reef`). Back to Cove there is
+   no way.
+4. The move is a milestone of its own on its own branch, never mixed with new functions. Each file Git marks as changed
+   on both sides is shown to the user with both sides; the project's change stays where it still applies. It is done
+   when `scripts/gates full` is green and a real backup of the program was restored into it.
+
+Never rebuild a missing part by hand: a home-made token, a second worker or a driver for a server has none of the tests
+the larger variant brings.
+
+## 5. Before "done"
+
+- [ ] No write transaction waits for a file, a tool or a service.
+- [ ] What may take long is a job with items.
+- [ ] Nothing opens a database or a file of documents past the platform.
+- [ ] No part from §3 was planned, promised or rebuilt.
+<!-- aquarium:end variant cove -->
+<!-- aquarium:begin variant reef -->
+
+---
+
+# Skill: aquarium-reef
+> **When to use:** What makes a program Aquarium Reef, the variant for mid-sized programs in one container: two web workers and more by the load, many writers at once through sqlite-multiwriter, documents in TinyDB written by the Scribe, two cache levels, external databases on PostgreSQL, MariaDB, MySQL or in a SQLite file, access from outside as a building block; what that asks of new code. Use when: the program is Aquarium Reef (variant in config/build/targets.toml, or no such line) and a plan, a write transaction, a document, a cache, or a number of processes is decided; a commit lost against another one; the user asks for several containers or a GPU. Not for: the rules every variant shares (the skill of the area), the choice of a variant for a new program (aquarium-planning).
+> **Files:** `SKILL.md`
+
+> **File:** `.agents/skills/aquarium-reef/SKILL.md`
+
+# aquarium-reef
+
+This program is Aquarium Reef: one container with many processes for a mid-sized program. The other skills hold
+unchanged; this one gathers what only Reef does. `aquarium-main` comes first: precedence, the binding rules summary and
+the map of all skills are there.
+
+Three things matter most:
+
+1. **A transaction may run twice.** Everybody writes at the same time, and a commit that lost runs again as a whole.
+2. **Any worker may answer the next request.** Nothing one of them keeps in memory holds for the others.
+3. **The number of processes is the Regulator's.** No code and no setting depends on it.
+
+## 1. What is different
+
+| Area | In Reef | Rule, code |
+| --- | --- | --- |
+| Web workers | from two to one per usable core by the load, each with up to 32 threads; `WEB_MAX_WORKERS` lowers the most | UI-02, CTR-16, `platform/capacity.py` |
+| Internal databases | SQLite with sqlite-multiwriter: every process writes at the same time on a snapshot of its own; no fallback to plain SQLite | DAT-11, DAT-14, `platform/database_engine.py` |
+| Documents | TinyDB, one file `<group>.tinydb` per group, read in every process, written only by the Aquarium Scribe | DAT-07, `platform/documents.py`, `platform/document_writer.py` |
+| Caches | Aquarium Halo with two levels: Halo 1 in each process, Halo 2 for the whole container | DAT-18 |
+| External database (block `external-db`) | PostgreSQL, MariaDB, MySQL or a SQLite file | DAT-13 |
+| Access from outside | the block `external-access`: tokens, OAuth clients, MCP, the API page | UI-18, MCP-05, `aquarium-external-access` |
+
+## 2. What it asks of new code
+
+- **Write inside `retrying()`** and let nothing but the database happen there: a mail, a file or a message goes after
+  the loop or into `transaction.on_commit()`, or it happens once per try (DAT-11).
+- **No hot row.** Two transactions on the same page conflict. A counter every request raises is kept in memory and
+  written in batches (DAT-18).
+- **A document is changed through the document writer,** with the version it was read at when somebody may have changed
+  it meanwhile; never through TinyDB itself (DAT-07).
+- **What must hold for every worker** is in the database or in Halo 2, which takes JSON and raw numbers only.
+- **The pair of extension and SQLite is fixed** in `config/build/targets.toml`; another SQLite stops the start. It
+  changes only with a standards update that tested it (`aquarium-stack`).
+
+## 3. When it is not enough
+
+A GPU, a second machine or several containers of the program itself are beyond Reef. Say so plainly before anything is
+built, and look with the user for a service beside the program that does that part (UI-20). Never start a second
+container on the same `/config`.
+
+## 4. Before "done"
+
+- [ ] Nothing in a transaction would do harm when it runs twice.
+- [ ] No new table has a row that every request writes.
+- [ ] No module-level state decides an answer.
+<!-- aquarium:end variant reef -->

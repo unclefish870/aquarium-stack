@@ -1,6 +1,10 @@
 """Counts that every process of the program shares, such as the API calls per minute (UI-18).
 
+# aquarium:begin part rack-cache
 They live in Django's cache `default` (platform/django_setup.py) under names that start with
+# aquarium:end part rack-cache
+# aquarium:without rack-cache They live in Django's cache `counts`
+# aquarium:without rack-cache (platform/django_setup.py) under names that start with
 `COUNT`. Counting up is atomic, so no call is lost and none is counted twice.
 """
 
@@ -32,7 +36,8 @@ def counted(key: str, seconds: int, first: Callable[[], int] = lambda: 0) -> int
 
     if not key.startswith(COUNT):
         raise ValueError(f"a count's key starts with {COUNT!r}: {key}")
-    cache = caches["default"]
+    cache = caches["default"]  # aquarium:part rack-cache
+    # aquarium:without rack-cache cache = caches["counts"]
     for _ in range(_TRIES):
         if cache.add(key, 0, seconds) and (start := first()):
             cache.incr(key, start)

@@ -10,9 +10,14 @@ change itself: either both are committed or neither. A request that comes again 
 Each database a request may change has the table: the core database and the program database
 (DAT-03). The answer goes into the one that holds the change, its main database.
 
+# aquarium:begin part many-writers
 An ID is a random 63-bit number, written as 16 hexadecimal digits (`text`): rows of requests at
 the same time land on different pages of the table, so their commits do not conflict. The answers
 are kept for `KEEP` and then removed (`forget`), long after anyone sends again.
+# aquarium:end part many-writers
+# aquarium:without many-writers An ID is a random 63-bit number, written as 16 hexadecimal digits
+# aquarium:without many-writers (`text`). The answers are kept for `KEEP` and then removed
+# aquarium:without many-writers (`forget`), long after anyone sends again.
 
 Django is imported inside the functions, once it is set up in this process.
 """

@@ -15,8 +15,8 @@ whatever the mode (PLN-01).
 | Mode | The agent decides itself (by the skills, recorded) | The agent asks |
 | --- | --- | --- |
 | Autonomous | everything within the approved plan, with the deviation authority under fixed criteria (AUT-05) | nothing during the build; what cannot wait for an answer gets a provisional choice and is asked in the closing milestone (AUT-10) |
-| Guided (half autonomous) | everything technical: which package, a fix, a change inside a package, custom code, the structure of the code, by the rules and with an ADR (STK-08) | facts and preferences (PRI-09); questions of content and structure where several ways lead to the goal ("this way or that?", "from this source or that one?", which flow, what comes when); the important decisions W1–W7 as AUT-02 defines them; and whenever it is in real doubt. It reports more often: a short report after every step, without stopping. |
-| Expert | only what the rules fix unambiguously | in addition to guided: the technical questions, such as a package or custom code, a change inside a package, the choice of a library, the cut of the modules and the shape of an interface; coarser than a code review, bundled in rounds of at most three (PLN-07), each with a clear recommendation based on the skills |
+| Guided (half autonomous) | everything technical: which package, the code around it, custom code, the structure of the code, by the rules and with an ADR (STK-08) | facts and preferences (PRI-09); questions of content and structure where several ways lead to the goal ("this way or that?", "from this source or that one?", which flow, what comes when); the important decisions W1–W7 as AUT-02 defines them; and whenever it is in real doubt. It reports more often: a short report after every step, without stopping. |
+| Expert | only what the rules fix unambiguously | in addition to guided: the technical questions, such as a package or custom code, the choice of a library, the cut of the modules and the shape of an interface; coarser than a code review, bundled in rounds of at most three (PLN-07), each with a clear recommendation based on the skills |
 
 **Explaining the choice.** `autonomy_level` is a preference (PRI-09): the agent presents the three modes as equals and
 marks none. For each it says, in the user's working language and without jargon, what the mode means for the user:
@@ -59,9 +59,10 @@ chooses without knowing how often the build will stop and how long it takes.
 | W6 | choice between fundamentally different solutions of content or structure | a different source of data, a different storage concept, a different process model, a different order of the flow; never the choice of a package, a fix or custom code, which is technical (STK-08) |
 | W7 | contradictory requirements | two acceptance criteria that cannot both be met |
 
-Technical choices (a package, a fix, a change inside a package, custom code, the structure of the code) are no important
-decision by themselves; the agent decides them by the rules and records them, and asks them only in expert mode
-(AUT-01). A license question stays W3 in every mode.
+Technical choices (a package, the code around it, custom code, the structure of the code) are no important decision by
+themselves; the agent decides them by the rules and records them, and asks them only in expert mode (AUT-01). A license
+question stays W3 in every mode. No mode lets the agent change a package inside, or take one that is unmaintained or
+from an unofficial source: that comes only from the user (STK-08).
 
 **Why.** A short, fixed list lets every agent recognize the same decisions as important, so that "guided" means the
 same thing in every project.

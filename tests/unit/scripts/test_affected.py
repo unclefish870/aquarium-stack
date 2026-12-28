@@ -24,7 +24,7 @@ FILES = {
     "tests/integration/test_d.py": '"""Says servers and started.py only here."""\n',
     "tests/e2e/storage": "# tests/integration/test_c.py\npytest tests/integration/test_b.py\n",
     "tests/browser/test_e.py": "from middle import x\n\npytestmark = pytest.mark.heavy\n",
-    "variants/reef/tests/unit/test_f.py": "import servers\n\npytestmark = pytest.mark.heavy\n",
+    "variants/lagoon/tests/unit/test_f.py": "import servers\n\npytestmark = pytest.mark.heavy\n",
 }
 
 
@@ -62,7 +62,7 @@ def _chosen(root: Path, capsys: pytest.CaptureFixture[str], part: str, *changed:
         (
             "programs",
             ["tests/support/servers.py"],
-            ["tests/integration/test_c.py", "variants/reef/tests/unit/test_f.py"],
+            ["tests/integration/test_c.py", "variants/lagoon/tests/unit/test_f.py"],
         ),
         # the parts of the image that run test modules: those their script names, not in a comment
         ("image-storage", ["tests/support/servers.py"], ["tests/integration/test_b.py"]),

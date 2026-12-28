@@ -1638,6 +1638,7 @@ def _answered(watcher: Watcher, clock: Clock, *workers: int) -> None:
     watcher.round(0)
 
 
+# aquarium:begin part many-workers
 def test_a_queue_with_room_in_the_cpu_and_the_memory_asks_serve_for_one_more_worker(
     watcher: Watcher, places: WatchPlaces, clock: Clock, events: pytest.LogCaptureFixture
 ) -> None:
@@ -1657,6 +1658,7 @@ def test_a_queue_with_room_in_the_cpu_and_the_memory_asks_serve_for_one_more_wor
     assert (step["change"], step["reason"], step["workers"]) == ("up", "queue", 3)
 
 
+# aquarium:end part many-workers
 # aquarium:begin part worker-limit
 def test_web_max_workers_caps_the_most_workers_and_the_load_still_decides_below_it(
     places: WatchPlaces, kernel: Kernel, clock: Clock
@@ -1692,6 +1694,7 @@ def test_the_cores_alone_decide_the_most_workers(
     assert watcher.state.capacity.ceiling == 0  # no cap  # aquarium:part worker-limit
 
 
+# aquarium:begin part many-workers
 def test_a_full_cpu_gets_no_further_worker_and_holds_the_jobs_back(
     watcher: Watcher, places: WatchPlaces, clock: Clock, events: pytest.LogCaptureFixture
 ) -> None:
@@ -1711,6 +1714,7 @@ def test_a_full_cpu_gets_no_further_worker_and_holds_the_jobs_back(
     assert len([r for r in events.records if r.msg is Event.CAPACITY_LIMITED]) == 1
 
 
+# aquarium:end part many-workers
 def test_the_throttling_of_the_quota_counts_as_a_full_cpu(
     watcher: Watcher, places: WatchPlaces, clock: Clock
 ) -> None:
@@ -1723,7 +1727,7 @@ def test_the_throttling_of_the_quota_counts_as_a_full_cpu(
     meter.pressure = Cpu(0.0, periods=1010, throttled=15)  # half of the periods throttled
     watcher.round(0)
     assert watcher.state.capacity.throttled == 0.5
-    assert watcher.state.capacity.status == "cpu_full"
+    assert watcher.state.capacity.status == "cpu_full"  # aquarium:part many-workers
 
 
 def test_the_regulator_reads_the_cores_of_the_container_and_the_places_of_the_steward(
@@ -1742,8 +1746,10 @@ def test_the_regulator_reads_the_cores_of_the_container_and_the_places_of_the_st
     watcher.round(0)
     decided = watcher.state.capacity
     assert decided.cpu_cores == pytest.approx(1.5 / 15.0)
+    # aquarium:begin part many-workers
     assert (decided.target, decided.ups) == (3, {"threads": 1})
     assert logged(events, Event.CAPACITY_STEP)["reason"] == "threads"
+    # aquarium:end part many-workers
 
 
 def test_the_jobs_get_the_cores_the_web_does_not_use(
@@ -1761,6 +1767,7 @@ def test_the_jobs_get_the_cores_the_web_does_not_use(
     assert watcher.state.capacity.job_cores == 2  # 4 cores, 2 of them the web's now
 
 
+# aquarium:begin variant reef
 def test_a_long_low_load_drains_a_worker_and_awaits_serve_s_drain(
     watcher: Watcher, places: WatchPlaces, clock: Clock
 ) -> None:
@@ -1785,6 +1792,7 @@ def test_a_long_low_load_drains_a_worker_and_awaits_serve_s_drain(
     assert watcher.state.capacity.steps == {"down": 1}
 
 
+# aquarium:end variant reef
 def _reported(places: WatchPlaces, pid: int, used: int, hits: int) -> None:
     values = {"used": used, "hits": hits, "misses": 1, "units": 1}
     content = {"pid": pid, "applied": [0, 0], "caches": {BLADE: values}}

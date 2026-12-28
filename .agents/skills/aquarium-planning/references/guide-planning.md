@@ -160,3 +160,25 @@ A change during the build costs least when its reach is clear before anything is
 
 After the program is done, every new wish is an extension cycle (PLN-18): the same flow, asking only what the
 extension touches.
+
+## 10. Choosing the variant
+
+The question `variant` comes once the program is described and before the building blocks, and only while
+`config/build/blocks.toml` names several variants. Take the answers of the discovery, recommend one and say why in one
+or two sentences; the user decides. Never list the technical differences first: the user knows their program, not
+SQLite.
+
+| What the user told | Variant |
+| --- | --- |
+| one person, a family or a small group; a notebook, a calendar, a collection, a tool for one task; a NAS or a small server that shares its memory | Aquarium Cove |
+| a team or more people at the same time; several modules; many or long jobs beside the web | Aquarium Reef |
+| other programs, scripts or AI agents are to reach the program from outside (`external_access`) | Aquarium Reef; Cove has no such door |
+| the working data lies in PostgreSQL, MariaDB or MySQL, or should | Aquarium Reef; Cove reads and writes a SQLite file only |
+| a GPU or several containers of the program itself | none today; say so before anything is planned |
+
+- **In doubt between the two:** Cove when nothing in the lower rows applies, since it moves to Reef later with its data,
+  its accounts and its modules. The other way there is none.
+- **Quality is no argument.** Both have the same interface, security, backup, rules and tests; they differ in how much
+  they do at once and in how much memory they take.
+- **What the choice settles:** the questions about parts the variant does not have are not asked (BLK-02), and the
+  project later holds only its own code and its own skill, `aquarium-cove` or `aquarium-reef`.

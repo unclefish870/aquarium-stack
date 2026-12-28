@@ -11,11 +11,13 @@ from app.platform.document_record import (
     Operation,
     Put,
     abort,
-    from_wire,
+    from_wire,  # aquarium:variant reef
     transaction,
     version_of,
 )
-from app.platform.documents import DocumentsError, Tables
+from app.platform.documents import DocumentsError, Tables  # aquarium:part scribe
+
+# aquarium:without scribe from app.platform.document_format import DocumentsError, Tables
 
 changes = st.lists(
     st.one_of(
@@ -29,6 +31,7 @@ changes = st.lists(
     ),
     max_size=8,
 )
+# aquarium:begin variant reef
 versions = st.none() | st.integers(0, 3)
 conditional = st.lists(
     st.one_of(
@@ -37,6 +40,7 @@ conditional = st.lists(
     ),
     max_size=8,
 )
+# aquarium:end variant reef
 
 
 def test_a_changeset_applies_its_changes_in_order_over_several_tables() -> None:
@@ -68,6 +72,7 @@ def test_a_put_replaces_the_whole_document() -> None:
     assert tables == {"a": {"1": {"new": 3}}}
 
 
+# aquarium:begin variant reef
 @given(conditional)
 def test_a_changeset_travels_as_json(record: list[Put | Delete]) -> None:
     assert from_wire(Changeset(list(record)).wire()).record == record
@@ -96,6 +101,7 @@ def test_a_change_the_writer_does_not_know_is_refused(entry: object) -> None:
     assert raised.value.message_key == "documents_change_refused"
 
 
+# aquarium:end variant reef
 def test_a_change_with_a_version_applies_only_while_the_document_has_it() -> None:
     tables: Tables = {"a": {"1": {"version": 2, "n": 1}}}
     Changeset([Put("a", 1, {"version": 3, "n": 2}, 2)]).execute(tables)
@@ -132,23 +138,29 @@ def test_a_conditional_changeset_sent_again_after_its_write_passes(
     assert tables == after
 
 
+# aquarium:begin variant reef
 def test_only_a_list_of_changes_is_taken() -> None:
     with pytest.raises(DocumentsError):
         from_wire({"op": "put"})
 
 
+# aquarium:end variant reef
 def test_a_transaction_hands_its_changes_over_once_at_its_end() -> None:
     written: list[Changeset] = []
     with transaction(written.append) as change:
         change.put("a", 1, {"n": 1})
         change.delete("a", 2)
         assert written == []
+    # aquarium:begin part scribe
     assert [c.wire() for c in written] == [
         [
             {"op": "put", "table": "a", "id": 1, "document": {"n": 1}},
             {"op": "delete", "table": "a", "id": 2},
         ]
     ]
+    # aquarium:end part scribe
+    # aquarium:without scribe record = [Put("a", 1, {"n": 1}), Delete("a", 2)]
+    # aquarium:without scribe assert [changes.record for changes in written] == [record]
 
 
 def test_a_transaction_without_changes_writes_nothing() -> None:

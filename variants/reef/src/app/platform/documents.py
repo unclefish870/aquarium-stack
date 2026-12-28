@@ -78,7 +78,24 @@ def group_file(folder: Path, group: str) -> Path:
     """
     if not GROUP.fullmatch(group):
         raise ValueError(group)
+    # aquarium:begin variant layout
+    # The template holds the shipped documents once, under a neutral name.
+    if (folder / f"{group}.json").exists():
+        return folder / f"{group}.json"
+    # aquarium:end variant layout
     return folder / f"{group}{SUFFIX}"
+
+
+def take_from_backup(folder: Path) -> None:
+    """Gives documents a backup holds as plain JSON, `<group>.json`, the name of this store's files.
+
+    The text is the same: the tables by name, each with its documents by their ID (BAK-04).
+
+    Args:
+        folder: The unpacked backup, before it is switched in.
+    """
+    for text in sorted((folder / "documents").glob("*.json")):
+        text.replace(text.with_suffix(SUFFIX))
 
 
 def encode(tables: Mapping[str, Any]) -> bytes:

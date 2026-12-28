@@ -115,7 +115,8 @@ def _running(config: Path) -> tuple[int, ...] | None:
     # One Granian per web worker, each with its worker process (entrypoints/web/serve.py).
     instances = [pid for name, pid in state.pids.items() if name.startswith("web-")]
     workers = tuple(sorted(w for pid in instances for w in _workers(pid)))
-    return workers if len(workers) == state.workers >= 2 else None
+    return workers if len(workers) == state.workers >= 2 else None  # aquarium:part many-workers
+    # aquarium:without many-workers return workers if len(workers) == state.workers else None
 
 
 def _current(config: Path) -> tuple[int, ...]:
@@ -139,7 +140,10 @@ def _spread[T](serving: Serving, request: Callable[[int], T]) -> list[T]:
         answers = list(pool.map(request, range(REQUESTS)))
     # An idle worker switches a few times in seconds, one that answered requests hundreds of times.
     busy = [pid for pid in workers if _context_switches(pid) - before[pid] > REQUESTS]
+    # aquarium:begin part many-workers
     assert len(busy) >= 2, f"only workers {busy} of {workers} answered"
+    # aquarium:end part many-workers
+    # aquarium:without many-workers assert busy, f"none of {workers} answered"
     return answers
 
 

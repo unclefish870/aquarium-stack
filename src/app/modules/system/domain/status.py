@@ -102,8 +102,10 @@ class ServerStatus:
         cores: The usable cores (affinity and cgroup quota).
         quota: The cgroup CPU quota as `cpu.max` writes it, `None` without one.
         workers: The web workers that take requests now, `None` without `serve`.
+        # aquarium:begin part many-workers
         workers_min: The fewest web workers.
         workers_by_cores: The most web workers: one per usable core, at least `workers_min`.
+        # aquarium:end part many-workers
         threads_limit: The most threads per web worker.
         threads: The threads of all web workers now, `None` until measured.
         stage: The stage of the memory emergency mode, 0 for normal, `None` without `serve`.
@@ -122,8 +124,10 @@ class ServerStatus:
         rack_most: The most the rack cache may hold: half its tmpfs.
         cache_tmpfs: The size of the rack cache's tmpfs, its ceiling.
         # aquarium:end part rack-cache
+        # aquarium:begin part many-workers
         workers_most: The most web workers the regulator starts now: `workers_by_cores`, or
             fewer with a cap.
+        # aquarium:end part many-workers
         # aquarium:begin part worker-limit
         workers_ceiling: The cap of `WEB_MAX_WORKERS`, `None` without one.
         # aquarium:end part worker-limit
@@ -132,8 +136,10 @@ class ServerStatus:
         jobs_ceiling: The cap of `JOBS_MAX_PARALLEL`, `None` without one.
         steward_requests: The most requests the web's steward holds at once, by the memory.
         mcp_steward_requests: The same for MCP's steward, `None` without it.
+        # aquarium:begin variant reef
         shm_size: The size of `/dev/shm`, where the database engine maps its shared files.
         shm_used: What those files take of it now.
+        # aquarium:end variant reef
         # aquarium:begin part rack-cache
         cache_rack: What the rack cache holds now, `None` before the watcher measured it.
         cache_entries: Its entries, `None` when they cannot be counted.
@@ -149,8 +155,10 @@ class ServerStatus:
     cores: int
     quota: str | None
     workers: int | None
+    # aquarium:begin part many-workers
     workers_min: int
     workers_by_cores: int
+    # aquarium:end part many-workers
     threads_limit: int
     threads: int | None
     stage: int | None
@@ -166,15 +174,17 @@ class ServerStatus:
     rack_most: int | None = None
     cache_tmpfs: int | None = None
     # aquarium:end part rack-cache
-    workers_most: int | None = None
+    workers_most: int | None = None  # aquarium:part many-workers
     workers_ceiling: int | None = None  # aquarium:part worker-limit
     draining: int = 0
     jobs_most: int | None = None
     jobs_ceiling: int | None = None
     steward_requests: int | None = None
     mcp_steward_requests: int | None = None
+    # aquarium:begin variant reef
     shm_size: int | None = None
     shm_used: int | None = None
+    # aquarium:end variant reef
     # aquarium:begin part rack-cache
     cache_rack: int | None = None
     cache_entries: int | None = None

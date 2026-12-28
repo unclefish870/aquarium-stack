@@ -1,18 +1,24 @@
 """What the program needs of the host: a kernel with pidfd, room in /dev/shm (CTR-15, DAT-11)."""
 
+# aquarium:begin variant reef
 import os
 import sqlite3
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
 
+# aquarium:end variant reef
 import pytest
 
 from app.kernel.errors import ConfigError
+
+# aquarium:begin part scribe
 from app.platform import database_engine, host
 from app.platform.database import uri
 
 MIB = 1024 * 1024
+# aquarium:end part scribe
+# aquarium:without scribe from app.platform import host
 
 
 @pytest.mark.parametrize(
@@ -40,6 +46,7 @@ def test_a_kernel_older_than_5_3_is_refused() -> None:
     host.check_kernel()  # the kernel of these tests
 
 
+# aquarium:begin variant reef
 def _statvfs(size: int, free: int) -> object:
     return SimpleNamespace(f_frsize=4096, f_blocks=size // 4096, f_bavail=free // 4096)
 
@@ -95,3 +102,6 @@ def test_the_index_multiwriter_maps_has_the_size_the_check_counts(tmp_path: Path
         assert (index.st_size, lock.st_size) == (host.INDEX_BYTES, host.LOCK_BYTES)
         assert index.st_blocks * 512 < host.INDEX_BYTES // 10  # sparse: it fills as it is used
     assert os.statvfs(host.SHM).f_blocks * os.statvfs(host.SHM).f_frsize >= host.SHM_NEEDED
+
+
+# aquarium:end variant reef

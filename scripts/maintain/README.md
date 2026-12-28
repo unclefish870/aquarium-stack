@@ -7,7 +7,7 @@ every program built from it (SET-04). Each tool says how to call it at its top; 
 
 Where they run: the tools marked "host" need what only the host has (Docker, `gh` signed in, the network) and take the
 host's `python3`, 3.9 or newer (3.11 for `release_scope.py` and `tabler_reference.py`, 3.13 for
-`release_proof.py`, `probe_project.py transfer` and `scripts/standards_release.py`, which use `scripts/prune.py`); the others run in the dev container, `scripts/dev python scripts/maintain/<tool>`.
+`release_proof.py`, `probe_project.py` and `scripts/standards_release.py`, which use `scripts/prune.py`); the others run in the dev container, `scripts/dev python scripts/maintain/<tool>`.
 
 ## The rule set and what is generated from it
 
@@ -26,7 +26,10 @@ After a change to a skill, in this order: the index first, since it is one of th
 
 | Tool | What it does | Runs |
 | --- | --- | --- |
-| `variant_parts.py` | `check` stops a change to what one variant has for itself until the others follow or `confirm` says that it is that variant's alone; a test runs it | dev container |
+| `variant_parts.py` | `check` stops a change to what one variant has for itself until the others follow or the maintainer confirms (`confirm`) that it is that variant's alone, and a file every variant has alike; a test runs it. `count` names how many files each has for itself, for the pull request of a release | dev container |
+| `affected_places.py` | `find WORD ...` lists every place that names a function, a file or the text of an error, for the issue of a fix; `changed` starts at the changed code before a push and fails while its twin in another variant, a line for another variant or the old code elsewhere is as it was | either |
+| `released_variants.py` | `check` compares each released variant, as a project has it, with the last release and fails while a changed file has no issue in `variants/changes.toml`; `list` shows the changes by issue | dev container |
+| `in_variant.py` | runs commands in a copy settled on one variant, as a project has it: `cove -- mypy -- pytest tests/unit`; `--locked` lets the lock files, the notices and the chat package follow; `--here` settles the folder itself, for the CI | dev container; on the host for what needs Docker |
 | `pruned_copies.py` | says which copies of the program without some of its parts a change needs tested, for `scripts/gates check` | dev container |
 
 ## Sessions, pull requests, releases and the history
@@ -51,7 +54,7 @@ After a change to a skill, in this order: the index first, since it is one of th
 | --- | --- | --- |
 | `readme_pictures.py` | the pictures of the README in `.github/readme/`, always the same way | host |
 | `tabler_reference.py` | the offline reference `docs/reference/tabler/` of the Tabler version in the lock, from `tabler_reference.toml`, after every update of `@tabler/core` | host |
-| `probe_project.py` | a throwaway project from the working tree, set up as a user would; the test project of a release | host |
+| `probe_project.py` | a throwaway project from the working tree, set up as a user would, in the variant `--variant` names; the test project of a release | host |
 | `test_multiwriter` | the test suite of sqlite-multiwriter with Aquarium's patch (ADR 0019): plain, with AddressSanitizer and with ThreadSanitizer; after every change of the patch, of the extension or of SQLite | host |
 
 The lists a person edits are data beside their tool: `rule_outline.toml`, `path_hints.toml`, `tabler_reference.toml`.

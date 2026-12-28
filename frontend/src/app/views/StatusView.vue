@@ -41,6 +41,14 @@ function quotaHint(quota: string | null): string | undefined {
   const cores = quotaCores(quota);
   return cores === null ? undefined : t("vue.status.quota", { cores });
 }
+// aquarium:without many-workers // The threads stay out until they are counted, a moment after the start.
+// aquarium:without many-workers function webHint(server: StatusReport["server"]): string {
+// aquarium:without many-workers   if (!server.running) return t("status.detail.web_off");
+// aquarium:without many-workers   const { threads, threads_limit: limit } = server;
+// aquarium:without many-workers   return threads === null
+// aquarium:without many-workers     ? t("status.detail.web_threads_uncounted", { limit })
+// aquarium:without many-workers     : t("status.detail.web_threads", { limit, threads });
+// aquarium:without many-workers }
 const session = useQuery(sessionQuery);
 const account = computed(() => session.data.value?.account);
 const admin = computed(() => account.value?.admin === true);
@@ -192,18 +200,18 @@ const operation = computed(() => {
     }
   };
   const or = <T,>(value: T | null, text: (value: T) => string) => (value === null ? null : text(value));
+  // aquarium:begin part many-workers
   add(
     "op_workers",
     or(found.workers_most, (most) =>
       t("vue.status.op_workers_value", {
         most,
-        // aquarium:begin part worker-limit
-        source: t(`status.workers_source.${found.workers_ceiling === null ? "cores" : "environment"}`),
-        // aquarium:end part worker-limit
+        source: t(`status.workers_source.${found.workers_ceiling === null ? "cores" : "environment"}`), // aquarium:part worker-limit
         // aquarium:without worker-limit source: t("status.workers_source.cores"),
       }),
     ),
   );
+  // aquarium:end part many-workers
   add(
     "op_regulator",
     or(found.regulator, (state) =>
@@ -251,12 +259,12 @@ const operation = computed(() => {
     ),
   );
   // aquarium:end part rack-cache
+  // aquarium:begin variant reef
   const shm = found.shm_size;
   add(
     "op_shm",
     shm === null ? null : or(found.shm_used, (used) => t("vue.status.op_shm_value", { used: size(used), size: size(shm) })),
   );
-  // aquarium:begin variant reef
   add(
     "op_scribe",
     or(found.scribe_queue, (queue) =>
@@ -297,6 +305,13 @@ const operation = computed(() => {
         />
       </div>
       <div class="col-sm-6 col-xl-3">
+        <!-- aquarium:without many-workers <StatCard -->
+        <!-- aquarium:without many-workers   :label="t('vue.status.web')" -->
+        <!-- aquarium:without many-workers   :value="server.running ? (server.workers ?? 0) : 0" -->
+        <!-- aquarium:without many-workers   :status="server.running ? undefined : 'danger'" -->
+        <!-- aquarium:without many-workers   :hint="webHint(server)" -->
+        <!-- aquarium:without many-workers /> -->
+        <!-- aquarium:begin part many-workers -->
         <StatCard
           :label="t('vue.status.web')"
           :value="server.running ? (server.workers ?? 0) : 0"
@@ -318,6 +333,7 @@ const operation = computed(() => {
                 })
           "
         />
+        <!-- aquarium:end part many-workers -->
       </div>
       <div v-if="server.memory_used !== null && server.memory_limit" class="col-sm-6 col-xl-3">
         <StatCard

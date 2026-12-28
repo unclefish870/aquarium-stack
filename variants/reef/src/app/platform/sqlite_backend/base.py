@@ -115,7 +115,8 @@ def release_everywhere() -> int:
         raw = wrapper.connection
         if raw is None or wrapper.plain:
             continue
-        if wrapper.in_atomic_block:
+        # Django leaves the block before it commits, and autocommit off until its hooks may run.
+        if wrapper.in_atomic_block or not wrapper.autocommit:
             left += 1
             continue
         wrapper._identity = _RELEASED

@@ -62,7 +62,8 @@ files = [
     "src/app/platform/i18n.py", "src/app/platform/locks.py", "src/app/platform/log.py", "src/app/platform/sealed.py",
     "src/app/platform/secrets.py",
     "src/app/platform/system.py", "src/app/platform/settings_definition.py",
-    "src/app/platform/live_settings.py", "src/app/platform/capacity.py",
+    "src/app/platform/live_settings.py", "src/app/platform/capacity.py", "src/app/platform/host.py",
+    "src/app/entrypoints/web/supervisor.py",
     "src/app/platform/memory_regulator.py",
     "src/app/platform/event_loop.py", "tests/unit/platform/test_event_loop.py",
     "src/app/platform/waiting_board.py", "tests/unit/platform/test_waiting_board.py",
@@ -82,7 +83,7 @@ files = [
     "src/app/platform/watched.py", "src/app/platform/watcher_state.py",
     "tests/unit/platform/test_watched.py", "tests/unit/entrypoints/test_watcher.py",
     "tests/unit/entrypoints/web/test_watcher_metrics.py", "tests/integration/test_watcher_program.py",
-    "tests/integration/test_capacity_program.py", "tests/integration/test_crashes_program.py",
+    "tests/integration/test_crashes_program.py",
     "tests/integration/test_steady_program.py", "tests/steady/sitecustomize.py",
     "src/app/entrypoints/web/update_failed.py", "tests/unit/entrypoints/web/test_update_failed.py", "src/app/catalog/**",
     "src/app/entrypoints/application.py", "src/app/entrypoints/cli/__init__.py",
@@ -120,14 +121,15 @@ files = [
     "src/app/modules/system/application/use_cases/transfer_settings.py",
     "tests/unit/modules/system/test_transfer_settings.py",
     "tests/unit/platform/test_settings_definition.py", "tests/conftest.py", "tests/unit/test_serial_tests.py", "tests/support/blocks.py", "tests/support/documents.py", "tests/fakes/__init__.py",
-    "tests/support/databases.py", "tests/support/stores.py", "tests/support/kept_results.py", "tests/support/next_version.py", "tests/support/https_proxy.py", "tests/support/ports.py", "tests/fakes/later/**", "tests/fakes/broken/**",
+    "tests/support/databases.py", "tests/support/stores.py", "tests/support/asking_locks.py", "tests/support/kept_results.py", "tests/support/next_version.py", "tests/support/https_proxy.py", "tests/support/ports.py", "tests/fakes/later/**", "tests/fakes/broken/**",
     "tests/fakes/later_program/**",
     "tests/fakes/later_job.py",
     "tests/fakes/system.py", "tests/fakes/throttle.py", "tests/unit/kernel/**", "tests/unit/platform/test_config.py",
     "tests/unit/platform/test_files.py", "tests/unit/platform/test_locks.py", "tests/unit/platform/test_log.py",
     "tests/unit/platform/test_sealed.py", "tests/unit/platform/test_system.py",
     "tests/unit/platform/test_texts_and_secrets.py",
-    "tests/unit/platform/test_capacity.py",
+    "tests/unit/platform/test_capacity.py", "tests/unit/platform/test_host.py",
+    "tests/unit/entrypoints/web/test_supervisor.py",
     "tests/unit/platform/test_memory_regulator.py", "tests/unit/platform/test_memory_share.py",
     "tests/unit/platform/test_volumes.py",
     "tests/unit/platform/test_database_owner.py",
@@ -148,10 +150,8 @@ files = [
     "src/app/platform/sessions.py", "src/app/platform/results.py",
     "src/app/platform/apps.py", "src/app/platform/routers.py",
     "src/app/platform/models.py", "src/app/platform/request_ids.py", "src/app/platform/once.py",
-    "src/app/platform/once_run.py",
-    "src/app/platform/change_connections.py",
     "src/app/platform/answers/**",
-    "tests/unit/platform/test_request_ids.py", "tests/unit/platform/test_change_connections.py",
+    "tests/unit/platform/test_request_ids.py",
     "src/app/platform/migrations/**", "src/app/modules/system/adapters/apps.py",
     "tests/unit/platform/test_django_setup.py", "src/app/platform/constraints.py",
     "tests/unit/platform/test_versions.py",
@@ -647,6 +647,35 @@ texts = [
 ]
 identifiers = ["WEB_MAX_WORKERS", "workers_ceiling", "web.max_workers"]
 
+[part.many-workers]
+# several web workers at the same time, one for each core the load needs (UI-02, CTR-16). Without it exactly one runs
+variants = ["reef", "atoll"]
+about = "Several web workers at the same time, as many as the load needs and the cores allow."
+files = []
+texts = [
+    "status.workers_most", "status.workers_source.cores", "status.detail.web", "status.detail.web_uncounted",
+    "status.detail.web_stopped", "vue.status.op_workers", "vue.status.op_workers_value", "vue.status.workers",
+    "vue.status.workers_uncounted", "vue.status.web_stopped",
+]
+identifiers = ["one_per_core"]
+
+[part.many-writers]
+# several processes write a database at the same time (DAT-11): a commit can lose against another one, and the changes
+# run on connections of their own. Without it every writer stands in one queue
+variants = ["reef", "atoll"]
+about = "Several processes write the internal databases at the same time."
+files = ["src/app/platform/change_connections.py", "tests/unit/platform/test_change_connections.py"]
+texts = []
+identifiers = ["change_connections.close"]
+
+[part.scribe]
+# one process of its own writes the program's documents, since several others write at the same time (DAT-07)
+variants = ["reef"]
+about = "The scribe, the one process that writes the program's documents."
+files = []
+texts = []
+identifiers = ["myprog_shm"]
+
 [part.database-servers]
 # the database servers of the relational database gateway: PostgreSQL with psycopg and libpq, MariaDB and MySQL with
 # PyMySQL (DAT-13). Without it the external database is a SQLite file
@@ -697,27 +726,32 @@ files = [".aider.conf.yml"]
 [variant.reef]
 # Reef: the program and its databases in one container. The internal databases are SQLite with several writers at the
 # same time, the program's documents lie in TinyDB, and one process writes them.
+# the variants whose programs may move here (scripts/update_standards variant)
+moves_from = ["cove"]
+# aquarium:begin variant layout
+# files the template keeps under a neutral name
+renames = { "reference/seed/reference.json" = "reference/seed/reference.tinydb" }
+# aquarium:end variant layout
 files = [
-    "variants/reef/src/app/entrypoints/web/supervisor.py",
+    ".agents/skills/aquarium-reef/**",
+    "reference/seed/reference.tinydb",
     "variants/reef/src/app/platform/database.py",
     "variants/reef/src/app/platform/database_engine.py",
     "variants/reef/src/app/platform/document_writer.py",
     "variants/reef/src/app/platform/documents.py",
-    "variants/reef/src/app/platform/host.py",
+    "variants/reef/src/app/platform/once_run.py",
     "variants/reef/src/app/platform/regulator.py",
     "variants/reef/src/app/scribing.py",
+    "variants/reef/tests/integration/test_capacity_program.py",
     "variants/reef/tests/integration/test_documents_program.py",
     "variants/reef/tests/structure/test_documents_writer.py",
     "variants/reef/tests/support/writing_documents.py",
-    "variants/reef/tests/unit/entrypoints/web/test_supervisor.py",
     "variants/reef/tests/unit/platform/test_database.py",
     "variants/reef/tests/unit/platform/test_database_engine.py",
     "variants/reef/tests/unit/platform/test_document_writer.py",
     "variants/reef/tests/unit/platform/test_documents.py",
-    "variants/reef/tests/unit/platform/test_host.py",
     "variants/reef/tests/unit/platform/test_regulator.py",
     "variants/reef/src/app/platform/sqlite_backend/**",
-    "reference/seed/reference.tinydb",
     "config/build/patches/sqlite-multiwriter-*.patch",
 ]
 requirements = ["tinydb", "tinydb-smartcache"]
@@ -726,9 +760,58 @@ texts = [
     "status.scribe", "error.documents_scribe_unreachable", "vue.status.op_scribe", "vue.status.op_scribe_value",
     "error.multiwriter_missing", "error.multiwriter_not_loaded", "error.multiwriter_version",
     "error.multiwriter_sqlite_version", "error.multiwriter_folder_unusable", "error.multiwriter_folder_foreign",
-    "error.multiwriter_folder_unsafe",
+    "error.multiwriter_folder_unsafe", "status.shm", "vue.status.op_shm", "vue.status.op_shm_value",
+    "error.shm_too_small", "error.shm_unusable",
 ]
 names = ['(?i:multi-?writer|tinydb|smartcache)', '-mw(\b|_)', '(?<![A-Za-z])(?i:scrib(e|ing))|Scribe']
+
+[variant.cove]
+# Cove: the program for a few users in one container, with little memory. The internal databases are SQLite with one
+# writer at a time, the program's documents lie in SQLite's key-value store, and one web worker answers every request.
+files = [
+    ".agents/skills/aquarium-cove/**",
+    # Reef 1.5.0 updates with a script that takes no pointer along with a variant's skill
+    ".claude/skills/aquarium-cove/**",
+    "reference/seed/reference.json",
+    "variants/cove/src/app/entrypoints/web/waiting_calls.py",
+    "variants/cove/src/app/platform/database.py",
+    "variants/cove/src/app/platform/database_engine.py",
+    "variants/cove/src/app/platform/database_transactions.py",
+    "variants/cove/src/app/platform/disk_repair.py",
+    "variants/cove/src/app/platform/document_format.py",
+    "variants/cove/src/app/platform/document_index.py",
+    "variants/cove/src/app/platform/document_writer.py",
+    "variants/cove/src/app/platform/documents.py",
+    "variants/cove/src/app/platform/lost_tries.py",
+    "variants/cove/src/app/platform/once_run.py",
+    "variants/cove/src/app/platform/regulator.py",
+    "variants/cove/src/app/platform/shared_sync.py",
+    "variants/cove/src/app/platform/variant.py",
+    "variants/cove/src/app/platform/write_queue.py",
+    "variants/cove/tests/integration/test_capacity_program.py",
+    "variants/cove/tests/structure/test_documents_writer.py",
+    "variants/cove/tests/support/taking_turns.py",
+    "variants/cove/tests/unit/entrypoints/web/test_one_web_worker.py",
+    "variants/cove/tests/unit/entrypoints/web/test_one_worker_metrics.py",
+    "variants/cove/tests/unit/platform/test_database.py",
+    "variants/cove/tests/unit/platform/test_database_engine.py",
+    "variants/cove/tests/unit/platform/test_document_format.py",
+    "variants/cove/tests/unit/platform/test_document_index.py",
+    "variants/cove/tests/unit/platform/test_document_writer.py",
+    "variants/cove/tests/unit/platform/test_documents.py",
+    "variants/cove/tests/unit/platform/test_once_run.py",
+    "variants/cove/tests/unit/platform/test_regulator.py",
+    "variants/cove/tests/unit/platform/test_sqlite_backend.py",
+    "variants/cove/tests/unit/platform/test_write_queue.py",
+    "variants/cove/src/app/platform/sqlite_backend/**",
+]
+texts = [
+    "error.sqlite_too_old", "error.database_disk_failed", "error.database_folder_unusable",
+    "error.database_folder_foreign", "error.database_folder_unsafe", "error.backup_other_variant",
+    "status.detail.web_threads", "status.detail.web_threads_uncounted", "status.detail.web_off",
+]
+# Python's own `dbm.sqlite3` is in every image; only Cove imports it
+names = ['(?i:write[_ -]queue|WriteQueue)', '\b(import|from) dbm\b', '\.dbm\b']
 
 [project]
 # Files of the project, not Aquarium Core (BLK-03, QUA-14). The template ships these as the

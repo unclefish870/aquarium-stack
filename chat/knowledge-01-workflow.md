@@ -33,8 +33,8 @@ reasons are in the area skills (map: §7, index: [references/index.md](reference
 Aquarium is a family of variants of equal rank for programs of different size: Aquarium Cove (light), Aquarium Reef (one
 container with many processes) and Aquarium Atoll (several containers). A program is made from exactly one and holds no
 code of another; `variant` in `[standards]` of `config/build/targets.toml` names it, and a project without that line is
-Reef. Today the template offers Reef; Cove is in development, Atoll planned, and neither can be chosen yet. The rules
-hold for every variant unless one says otherwise.
+Reef. The template offers Cove and Reef; Atoll is planned and cannot be chosen yet. The rules hold for every variant
+unless one says otherwise, and what a variant does in its own way is in its skill (`aquarium-<variant>`).
 
 ## 1. Authority
 
@@ -73,7 +73,8 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
    exception: it is declined. (PRI-04, PRI-05, STK-05)
 4. The package: for every purpose exactly one tool from `aquarium-stack`, used by its rule of use; never a second tool for
    the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages before custom
-   code: a finished package is made to fit even at effort; custom code only under a proven limit. (STK-01–STK-08)
+   code: a finished, maintained package from an official source is made to fit even at effort, and changed inside only
+   when the user asks for it; custom code only under a proven limit. (STK-01–STK-08)
 5. Ask by the kind of question: recommend on expert questions, present preferences as equal options, help find out
    facts; never ask twice. At most three questions per round, an answer in the user's own words always possible.
    (PRI-09, PLN-07)
@@ -268,6 +269,8 @@ Every skill of the pack, with its purpose and when to load it. The skills live i
 | `aquarium-documentation` | documentation as part of every step | every step, every document |
 | `aquarium-release` | how versions are released and how newer Aquarium versions come in | session start, extension cycle start, release, version number, changelog, standards update |
 | `aquarium-external-access` | letting other programs and AI agents reach the program from outside; only with the block `external-access`, gone with it | commands change while the block is kept, access or MCP work |
+| `aquarium-cove` | what makes the program Aquarium Cove, what that asks of new code, and when it has outgrown it | the plan, every write transaction, every wish for more users or access from outside | <!-- aquarium:variant cove -->
+| `aquarium-reef` | what makes the program Aquarium Reef, and what that asks of new code | the plan, every write transaction, every document | <!-- aquarium:variant reef -->
 
 The files of this skill:
 
@@ -616,10 +619,10 @@ unused code still has to be tested, understood and updated.
 ## PRI-12 Dependency quality
 
 **Rule.** Packages come before custom code (STK-08); the standard library, Django and Vue come first among them and
-count as prescribed means. Every dependency must fit the license
-matrix (LIC-02), be actively maintained and have few transitive dependencies. Every dependency appears in the plan
-with purpose, license class and reason; a new one during the build is asked as W3 (license) or W5 (changes the plan
-or the image significantly), otherwise in expert mode only (AUT-01, AUT-02).
+count as prescribed means. Every dependency must fit the license matrix (LIC-02) and be actively maintained. Few
+transitive dependencies are best, but many are no reason against a package that fits (STK-08). Every dependency appears
+in the plan with purpose, license class and reason; a new one during the build is asked as W3 (license) or W5 (changes
+the plan or the image significantly), otherwise in expert mode only (AUT-01, AUT-02).
 
 Choose the kind of dependency by these criteria:
 
@@ -798,9 +801,10 @@ fits without bending the architecture:
    application or adapter, ARC-02).
 3. **The package does it.** The standard library, Django, Vue, Pinia Colada, the database or another package tool
    (STK-01) already offers it: use it as its rule of use says.
-4. **A finished package does it.** For a general task (a format, a protocol, an algorithm, a widget) search widely
-   and take a finished package, made to fit with a wrapper, glue and translation, also at considerable effort
-   (STK-08). A detour that keeps a package beats a shortcut with custom code.
+4. **A finished package does it.** For a general task (a format, a protocol, an algorithm, a widget) search widely and
+   take a finished, maintained package from an official source, made to fit with a wrapper, glue and translation, also
+   at considerable effort, never changed inside on your own (STK-08). A detour that keeps a package beats a shortcut
+   with custom code.
 5. **A small new piece.** The program's own business rule, or custom code under a proven limit of STK-08: write it where
    its invariant belongs, as a use case with its catalog command (ARC-13).
 6. **The structure hides the owner.** Refactor first, as a step of its own that changes no behavior (QUA-15), then
@@ -1463,7 +1467,7 @@ All in [rules-planning.md](references/rules-planning.md). PLN-07 (question techn
 | File | Load when |
 | --- | --- |
 | [references/rules-planning.md](references/rules-planning.md) | every planning phase: the binding rules, the mandatory items of PLN-05 |
-| [references/guide-planning.md](references/guide-planning.md) | taking in material, discovery, a requirements summary, cutting and ordering the plan, acceptance criteria, functional specification entries, the self-check, a plan change |
+| [references/guide-planning.md](references/guide-planning.md) | taking in material, discovery, a requirements summary, cutting and ordering the plan, acceptance criteria, functional specification entries, the self-check, a plan change, choosing the variant |
 | `aquarium-main` `assets/templates/` | `requirements.md`, `plan.md`, `decisions.md`, `inbox-index.md`, `records-README.md`, `review-plan.md` |
 
 > **File:** `.agents/skills/aquarium-planning/references/rules-planning.md`
@@ -1657,7 +1661,7 @@ and each part follows its own kind.
 
 | Key | Condition | Content | Kind |
 | --- | --- | --- | --- |
-| `variant` | `config/build/blocks.toml` names more than one `[variant.<name>]` | which program of the family this becomes; asked first, before the building blocks, since each variant keeps its data in its own way. The agent explains each in one or two sentences from its entry in `blocks.toml` and says that the choice cannot be changed later: another variant is a new program | expert question (by the requirements) |
+| `variant` | `config/build/blocks.toml` names more than one `[variant.<name>]` | which program of the family this becomes; asked first, before the building blocks, since each variant keeps its data in its own way. The agent recommends one with its reason ([guide-planning.md](guide-planning.md) §10) and says what the choice means for later: a program can move from the lighter variant to the larger one, never back | expert question (by the requirements) |
 | `data_protection` | data is changed, overwritten or deleted | list of operations, safeguard per operation | expert question (by kind of data) |
 | `further_targets` | `working_data` names a database or a kind of storage the template does not support (DAT-01: local disks, mounted SMB or NFS shares, folders on WebDAV and SFTP servers; DAT-13: the external databases) | for each such target, whether the agent adds an adapter behind its gateway (ARC-14, "Adding a target"); the agent says what the adapter takes and, when the target cannot be mapped correctly behind the gateway, that it is not built and why | fact (the user's systems), expert question (the adapter) |
 | `db_password_way` | the program keeps working data in an external database of its own (`working_data`, block `external-db`), in a variant with the part `database-servers` of `config/build/blocks.toml` | how the password reaches the program: as the file `db_password` or as the variable `DB_PASSWORD` (with plain Compose in `.env`); the agent names both sides (SEC-05) | preference, no recommendation; both are equal |
@@ -2287,6 +2291,28 @@ A change during the build costs least when its reach is clear before anything is
 
 After the program is done, every new wish is an extension cycle (PLN-18): the same flow, asking only what the
 extension touches.
+
+## 10. Choosing the variant
+
+The question `variant` comes once the program is described and before the building blocks, and only while
+`config/build/blocks.toml` names several variants. Take the answers of the discovery, recommend one and say why in one
+or two sentences; the user decides. Never list the technical differences first: the user knows their program, not
+SQLite.
+
+| What the user told | Variant |
+| --- | --- |
+| one person, a family or a small group; a notebook, a calendar, a collection, a tool for one task; a NAS or a small server that shares its memory | Aquarium Cove |
+| a team or more people at the same time; several modules; many or long jobs beside the web | Aquarium Reef |
+| other programs, scripts or AI agents are to reach the program from outside (`external_access`) | Aquarium Reef; Cove has no such door |
+| the working data lies in PostgreSQL, MariaDB or MySQL, or should | Aquarium Reef; Cove reads and writes a SQLite file only |
+| a GPU or several containers of the program itself | none today; say so before anything is planned |
+
+- **In doubt between the two:** Cove when nothing in the lower rows applies, since it moves to Reef later with its data,
+  its accounts and its modules. The other way there is none.
+- **Quality is no argument.** Both have the same interface, security, backup, rules and tests; they differ in how much
+  they do at once and in how much memory they take.
+- **What the choice settles:** the questions about parts the variant does not have are not asked (BLK-02), and the
+  project later holds only its own code and its own skill, `aquarium-cove` or `aquarium-reef`.
 
 ---
 
@@ -4704,7 +4730,7 @@ Every part in detail: [guide-step.md](references/guide-step.md).
 | Kind | Autonomous | Guided | Expert |
 | --- | --- | --- | --- |
 | fixed by the rules | agent | agent | agent |
-| technical and open: package, patch or custom code, module cut, interface | agent, recorded | agent, recorded | user, bundled, with a recommendation |
+| technical and open: package, code around it or custom code, module cut, interface | agent, recorded | agent, recorded | user, bundled, with a recommendation |
 | content, structure, facts, preferences | provisional, asked at the end (AUT-10) | user | user |
 | important, W1–W7 (AUT-02) | never crossed: block list, collected (AUT-08, AUT-10) | user | user |
 
@@ -4902,8 +4928,8 @@ whatever the mode (PLN-01).
 | Mode | The agent decides itself (by the skills, recorded) | The agent asks |
 | --- | --- | --- |
 | Autonomous | everything within the approved plan, with the deviation authority under fixed criteria (AUT-05) | nothing during the build; what cannot wait for an answer gets a provisional choice and is asked in the closing milestone (AUT-10) |
-| Guided (half autonomous) | everything technical: which package, a fix, a change inside a package, custom code, the structure of the code, by the rules and with an ADR (STK-08) | facts and preferences (PRI-09); questions of content and structure where several ways lead to the goal ("this way or that?", "from this source or that one?", which flow, what comes when); the important decisions W1–W7 as AUT-02 defines them; and whenever it is in real doubt. It reports more often: a short report after every step, without stopping. |
-| Expert | only what the rules fix unambiguously | in addition to guided: the technical questions, such as a package or custom code, a change inside a package, the choice of a library, the cut of the modules and the shape of an interface; coarser than a code review, bundled in rounds of at most three (PLN-07), each with a clear recommendation based on the skills |
+| Guided (half autonomous) | everything technical: which package, the code around it, custom code, the structure of the code, by the rules and with an ADR (STK-08) | facts and preferences (PRI-09); questions of content and structure where several ways lead to the goal ("this way or that?", "from this source or that one?", which flow, what comes when); the important decisions W1–W7 as AUT-02 defines them; and whenever it is in real doubt. It reports more often: a short report after every step, without stopping. |
+| Expert | only what the rules fix unambiguously | in addition to guided: the technical questions, such as a package or custom code, the choice of a library, the cut of the modules and the shape of an interface; coarser than a code review, bundled in rounds of at most three (PLN-07), each with a clear recommendation based on the skills |
 
 **Explaining the choice.** `autonomy_level` is a preference (PRI-09): the agent presents the three modes as equals and
 marks none. For each it says, in the user's working language and without jargon, what the mode means for the user:
@@ -4946,9 +4972,10 @@ chooses without knowing how often the build will stop and how long it takes.
 | W6 | choice between fundamentally different solutions of content or structure | a different source of data, a different storage concept, a different process model, a different order of the flow; never the choice of a package, a fix or custom code, which is technical (STK-08) |
 | W7 | contradictory requirements | two acceptance criteria that cannot both be met |
 
-Technical choices (a package, a fix, a change inside a package, custom code, the structure of the code) are no important
-decision by themselves; the agent decides them by the rules and records them, and asks them only in expert mode
-(AUT-01). A license question stays W3 in every mode.
+Technical choices (a package, the code around it, custom code, the structure of the code) are no important decision by
+themselves; the agent decides them by the rules and records them, and asks them only in expert mode (AUT-01). A license
+question stays W3 in every mode. No mode lets the agent change a package inside, or take one that is unmaintained or
+from an unofficial source: that comes only from the user (STK-08).
 
 **Why.** A short, fixed list lets every agent recognize the same decisions as important, so that "guided" means the
 same thing in every project.
@@ -6119,7 +6146,7 @@ Every decision the step needs is one of three kinds, and the mode says who takes
 | Kind | Examples | Autonomous | Guided | Expert |
 | --- | --- | --- | --- | --- |
 | technical, the rules fix it | the canonical pattern, the package's tool for the purpose, a test level | agent | agent | agent |
-| technical, open | which package for a general task, a fix inside a package or custom code, the cut of a module, the shape of an interface | agent | agent | user, bundled, with a recommendation |
+| technical, open | which package for a general task, code around a package or custom code, the cut of a module, the shape of an interface | agent | agent | user, bundled, with a recommendation |
 | content, structure, facts, preferences | another source of data, the order of a flow, a wording the user will read, a look | provisional choice, asked at the end (AUT-10) | user | user |
 | important (W1–W7) | deleting data, a license, publishing, a much larger plan | the block list and the collected questions (AUT-08, AUT-10) | user | user |
 

@@ -77,21 +77,24 @@ deleted image upstream changes nothing.
 
 ### Self-provided packages
 
-By exception to installing from PyPI or npm (REL-03), a package may be archived unmodified in the attachments of the
-release (`from = "release"`) with its license files beside it when a holistic review (adoption, maintainer base,
-currency and fit to current versions — age alone is never a reason) meets one of five grounds: (1) no dependable
-registry or official download path, (2) uncertain alpha/pre-stable foundation with minimal adoption, (3) unmaintained
-for at least three years with no maintained replacement chosen and working only with our glue code, (4) dubious
-installers run during installation, or (5) a wheel that links a library in statically whose license the program cannot
-meet in that form, then built from the unchanged source archive against the shared library of the Debian snapshot. A
-package that had to be changed inside (STK-08: a fix around it does not work, costs far more, or is impossible, and the
-license allows the change) needs none of these grounds: it is built from the unchanged source plus one patch file in
-`config/build/patches/<package>-<version>.patch`, with a version label of its own (`1.4.2+patched.1`), and listed here
-with the change as its reason. The build takes each entry only from the local toolchain, a Python package through
-`[tool.uv.sources]` with no fallback to the registry. `pip-audit` still checks every Python package by name and version.
-Nothing checks the SQLite extension this way, so every update of it starts with the changelog of its authors. Every
-package update reviews whether an exception can return to its registry or to its unchanged archive; a structural test
-keeps `config/build/targets.toml`, `pyproject.toml`, the patches and this table in agreement.
+In a program, an agent adds a package here only on the user's own instruction for that one package (STK-08, REL-03). The
+grounds below are those by which Aquarium provides one itself.
+
+By exception to installing from PyPI or npm, a package may be archived unmodified in the attachments of the release
+(`from = "release"`) with its license files beside it when a holistic review (adoption, maintainer base, currency and
+fit to current versions; how old a package is, is no reason) meets one of five grounds: (1) no dependable registry or
+official download path, (2) uncertain alpha/pre-stable foundation with minimal adoption, (3) neither an update nor care
+for at least three years, which is enough by itself, (4) dubious installers run during installation, or (5) a wheel
+that links a library in statically whose license the program cannot meet in that form, then built from the unchanged
+source archive against the shared library of the Debian snapshot. A package that had to be changed inside (a fix around
+it does not work, costs far more, or is impossible, and the license allows the change) needs none of these grounds: it
+is built from the unchanged source plus one patch file in `config/build/patches/<package>-<version>.patch`, with a
+version label of its own (`1.4.2+patched.1`), and listed here with the change as its reason. The build takes each entry
+only from the local toolchain, a Python package through `[tool.uv.sources]` with no fallback to the registry.
+`pip-audit` still checks every Python package by name and version. Nothing checks the SQLite extension this way, so
+every update of it starts with the changelog of its authors. Every package update reviews whether an exception can
+return to its registry or to its unchanged archive; a structural test keeps `config/build/targets.toml`,
+`pyproject.toml`, the patches and this table in agreement.
 
 | Package | Origin & SHA-256 | Reason | License | Glue / wrapper | Date | Exit condition |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -192,11 +195,17 @@ source go nowhere else. The build stops when an extension needs any library but 
 not load.
 <!-- aquarium:begin variant reef -->
 
-sqlite-multiwriter comes from its source archive with the patch in `config/build/patches/`, with its license, its NOTICE
-and a note of the change beside it, and scratchvfs is compiled against the SQLite header of that archive. The build also
-stops when the lines of the patch do not match, and when sqlite-multiwriter and the SQLite of the bundled Python are not
-the pair `[sqlite_multiwriter]` names.
+In Reef, sqlite-multiwriter comes from its source archive with the patch in `config/build/patches/`, with its license,
+its NOTICE and a note of the change beside it, and scratchvfs is compiled against the SQLite header of that archive. The
+build also stops when the lines of the patch do not match, and when sqlite-multiwriter and the SQLite of the bundled
+Python are not the pair `[sqlite_multiwriter]` names.
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+
+In Cove, scratchvfs is compiled against the SQLite header of Debian's package `libsqlite3-dev`, from the same snapshot
+as every other Debian package; the header goes no further than this stage. The SQLite the program runs on is the one
+inside the bundled Python, and every start checks its version.
+<!-- aquarium:end variant cove -->
 
 The Dockerfile reads `toolchain/` as the named build context `toolchain`; only the dev stage takes something from it
 (the browser), and its `.dockerignore` keeps the source packages out. A missing or damaged file stops the build,
@@ -445,6 +454,7 @@ building blocks, languages and unused AI tool pointers stay removed, and project
 | --- | --- |
 | `scripts/update_standards check [--include-prerelease] [--force] [--json]` | default command: read-only check against GitHub releases; skips cleanly when offline or when `update_check = false`, names a private template (it needs `GH_TOKEN`, or `gh` signed in on the host reads the newest release), and offers the version that follows the project's own (REL-13); `--include-prerelease` is only for the test projects of Aquarium itself, a project never takes a release candidate (REL-12) |
 | `scripts/update_standards apply [--version <ver>] [--from <path>] [--include-prerelease] [--dry-run]` | verifies every skill's `SHA256SUMS`, replaces template-owned files (never through a link), updates `[standards]` and prints changelog/migration notes (REL-12); takes the next version and refuses one that skips a release; `--from` may lie outside the project |
+| `scripts/update_standards variant <name> --target <folder> [--from <path>]` | writes this version of Aquarium into an empty folder, once as the project's variant and once as a larger one, as two commits Git merges into the project ([installation.md](installation.md#moving-to-a-larger-variant)) | <!-- aquarium:variant cove -->
 | `scripts/update_standards decline <version> ...` | records these versions in `[standards].declined` so they are not offered again until a newer one is out (REL-13) |
 
 Standards releases follow SemVer: **major** = code migration needed in existing projects (planned as a milestone of its

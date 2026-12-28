@@ -13,16 +13,23 @@ here, made for the document writer (platform/document_writer.py):
 - `transaction` hands the changeset to whoever writes it (the document writer's client, or the
   document writer's code in the process itself), without a thread lock: the document writer writes
   one file at a time, under the file's lock;
+# aquarium:begin part scribe
 - a changeset travels as JSON (`wire`, `from_wire`), checked on both ends;
+# aquarium:end part scribe
 - a change may name the version it was made for (`version`): the document writer applies its
   changeset only while the document's field `version` still holds it, so that a change made on a
   document read before never overwrites a newer one (`ChangedMeanwhileError`, If-Match). A changeset
+  # aquarium:begin part scribe
   whose changes are already in the file passes as well, so that sending it again stays harmless;
 - a changeset sent to the document writer carries an ID (`Changeset.id`), and the document writer
   notes the IDs it wrote in the file itself (platform/document_writer.py): one sent again after the
   document writer ended between writing and answering is confirmed without being applied again, so
   that two changesets sent again in another order never undo the order they were written in. Tables
   whose names begin with `_` are the platform's (`RESERVED`): no changeset may name one.
+  # aquarium:end part scribe
+  # aquarium:without scribe whose changes are already in the file passes as well, so that sending it
+  # aquarium:without scribe   again stays harmless. Tables whose names begin with `_` are the
+  # aquarium:without scribe   platform's (`RESERVED`): no changeset may name one.
 
 tinyrecord's license:
 
@@ -57,12 +64,16 @@ from types import TracebackType
 from typing import Any, Self
 
 from app.kernel.errors import ChangedMeanwhileError
-from app.platform.documents import DocumentsError, Tables, encode
+from app.platform.documents import DocumentsError, Tables, encode  # aquarium:part scribe
 
+# aquarium:without scribe from app.platform.document_format import Tables, encode
+
+# aquarium:begin part scribe
 # The only kinds of change: set a document whole, or delete it (idempotent, DAT-07).
 PUT = "put"
 DELETE = "delete"
 KINDS = frozenset({PUT, DELETE})
+# aquarium:end part scribe
 # The field a conditional change compares; a missing document has version 0.
 VERSION = "version"
 # The start of the names of the platform's own tables in a file, which no changeset may name.
@@ -96,9 +107,12 @@ class Operation:
         """The document the change replaces or deletes, as the tables hold it now."""
         return tables.get(self.table, {}).get(str(self.doc_id))
 
+    # aquarium:begin part scribe
     def wire(self) -> dict[str, Any]:
         """The change as JSON for the document writer."""
         raise NotImplementedError
+
+    # aquarium:end part scribe
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,10 +139,13 @@ class Put(Operation):
         """Whether the document is already this one."""
         return self.current(tables) == dict(self.document)
 
+    # aquarium:begin part scribe
     def wire(self) -> dict[str, Any]:
         """The change as JSON for the document writer."""
         wired = {"op": PUT, "table": self.table, "id": self.doc_id, "document": self.document}
         return wired if self.version is None else {**wired, VERSION: self.version}
+
+    # aquarium:end part scribe
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,10 +174,13 @@ class Delete(Operation):
         """Whether the document is already gone."""
         return self.current(tables) is None
 
+    # aquarium:begin part scribe
     def wire(self) -> dict[str, Any]:
         """The change as JSON for the document writer."""
         wired = {"op": DELETE, "table": self.table, "id": self.doc_id}
         return wired if self.version is None else {**wired, VERSION: self.version}
+
+    # aquarium:end part scribe
 
 
 @dataclass(slots=True)
@@ -169,11 +189,13 @@ class Changeset:
 
     Attributes:
         record: The changes.
+        # aquarium:begin part scribe
         id: Its ID on its way to the document writer, the same each time it is sent; `None` before.
+        # aquarium:end part scribe
     """
 
     record: list[Operation] = field(default_factory=list)
-    id: int | None = None
+    id: int | None = None  # aquarium:part scribe
 
     def append(self, change: Operation) -> None:
         """Adds a change at the end."""
@@ -203,15 +225,19 @@ class Changeset:
         for change in self.record:
             change.perform(tables)
 
+    # aquarium:begin part scribe
     def wire(self) -> list[dict[str, Any]]:
         """The changes as JSON for the document writer."""
         return [change.wire() for change in self.record]
+
+    # aquarium:end part scribe
 
 
 type Write = Callable[[str, Changeset], None]
 """Writes the changeset of one group of documents."""
 
 
+# aquarium:begin part scribe
 def from_wire(given: object) -> Changeset:
     """The changeset a process sent to the document writer.
 
@@ -248,6 +274,7 @@ def _operation(entry: object) -> Operation:
     return Put(table, doc_id, document, version)
 
 
+# aquarium:end part scribe
 class AbortSignal(Exception):  # noqa: N818 - tinyrecord's name
     """Ends a transaction without its changes; the block ends quietly."""
 

@@ -57,7 +57,9 @@ from app.modules.backup.adapters.tar_archives import TarArchiveStore
 from app.modules.backup.application.ports.backup_ports import PendingRestore
 from app.platform import locks, restore_handover
 from app.platform.config_files import ConfigFiles
-from app.platform.database import uri
+from app.platform.database import uri  # aquarium:part many-writers
+
+# aquarium:without many-writers from app.platform.database_engine import uri
 from app.platform.gateways.file_gateway import LocalArea
 from app.platform.outbox import Outbox
 from app.platform.restore_handover import CALLER, Handover

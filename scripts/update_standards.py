@@ -15,6 +15,9 @@ Commands:
   folder is a Git repository with the commits `before` and `after`, so that the project takes what
   changed with `git fetch <folder>` and `git cherry-pick --no-commit FETCH_HEAD`, a three-way merge
   that keeps the project's own changes. It changes nothing in the project itself.
+- `variant <name> --target <folder>`: the same for the move of a project to a larger variant: the
+  commit `before` holds Aquarium's own version as this project has it, `after` the same version as
+  the other variant, its rules and skill included. `blocks.toml` says which moves there are.
 - `decline <version> ...`: records versions in `[standards].declined` of `config/build/targets.toml`
   so it is not offered again.
 """
@@ -780,10 +783,19 @@ def extract_changelog_range(
     return "\n\n".join(steps_for(section, variant) for section in sections)
 
 
-def _as_the_project(root: Path, template: Path, target: Path) -> None:
-    """Writes the template into the empty folder `target` as the project's setup left it."""
+def _as_the_project(root: Path, template: Path, target: Path, variant: str, *, rules: bool) -> None:
+    """Writes the template into the empty folder `target` as the project's setup left it.
+
+    Args:
+        root: The project; it is only read.
+        template: The template.
+        target: The empty folder.
+        variant: The variant it becomes.
+        rules: With the skills, the pointers and the chat package the project has; an update
+            leaves them out, since `apply` brings them.
+    """
     prune.copy_files(template, target)
-    prune.choose_variant(target, prune.project_variant(root))
+    prune.choose_variant(target, variant)
     mine, theirs = prune.load_manifest(root), prune.load_manifest(target)
     blocks, languages, pointers = (
         frozenset(theirs.get(kind, {})) - frozenset(mine.get(kind, {}))
@@ -798,13 +810,14 @@ def _as_the_project(root: Path, template: Path, target: Path) -> None:
     if not selection.is_empty():
         prune.prune_repository(target, selection, relock=False, regenerate_docs=False)
     # What `apply` brings itself is no code, and what a command writes is written anew afterward.
-    globs = [glob for entry in theirs.get("pointer", {}).values() for glob in entry["files"]]
-    globs += _WRITTEN_ANEW
+    globs = list(_WRITTEN_ANEW)
+    if not rules:
+        globs += [glob for entry in theirs.get("pointer", {}).values() for glob in entry["files"]]
+        globs += [AGENTS_PATH.as_posix(), f"{SKILLS_DIR}/**"]
+    if not (rules and (root / CHAT_DIR).is_dir()):
+        globs.append(f"{CHAT_DIR}/**")
     for name in prune.repo_files(target):
-        taken = name == AGENTS_PATH.as_posix() or name.startswith(
-            (f"{SKILLS_DIR}/", f"{CHAT_DIR}/")
-        )
-        if taken or any(PurePosixPath(name).full_match(glob) for glob in globs):
+        if any(PurePosixPath(name).full_match(glob) for glob in globs):
             (target / name).unlink()
 
 
@@ -831,8 +844,12 @@ def _version_of_the_project(folder: Path) -> None:
             path.write_text(text.replace(own, f'{lead}0.0.0"', 1), encoding="utf-8")
 
 
-def lay_out_code(root: Path, before: Path, after: Path, target: Path) -> None:
+def lay_out_code(
+    root: Path, before: Path, after: Path, target: Path, *, move_to: str | None = None
+) -> None:
     """Writes the templates `before` and `after`, as the project has them, as two commits.
+
+    With `move_to` the second one is that variant, and both have the rules.
 
     Raises:
         ValueError: `target` holds something already.
@@ -841,13 +858,14 @@ def lay_out_code(root: Path, before: Path, after: Path, target: Path) -> None:
         raise ValueError(f"{target} is not empty; name an empty folder with --target")
     target.mkdir(parents=True, exist_ok=True)
     _git(target, "init", "--quiet", "--initial-branch", "main")
-    for name, template in (("before", before), ("after", after)):
+    own = prune.project_variant(root)
+    for name, template, variant in (("before", before, own), ("after", after, move_to or own)):
         for path in target.iterdir():
             if path.name != ".git":
                 shutil.rmtree(path) if path.is_dir() else path.unlink()
         with tempfile.TemporaryDirectory(prefix="aquarium-code-") as temp:
             laid_out = Path(temp) / "project"
-            _as_the_project(root, template, laid_out)
+            _as_the_project(root, template, laid_out, variant, rules=move_to is not None)
             _version_of_the_project(laid_out)
             shutil.copytree(laid_out, target, dirs_exist_ok=True, symlinks=True)
         _git(target, "add", "--all", "--force")
@@ -876,6 +894,39 @@ def lay_out_update(
         else:
             after = source.resolve()
         lay_out_code(root, before, after, target)
+
+
+def lay_out_move(root: Path, target: Path, *, variant: str, source: Path | None) -> None:
+    """Lays out the project's version of Aquarium as its own variant and as `variant`.
+
+    Args:
+        root: The project; it is only read.
+        target: The new folder for the two commits.
+        variant: The variant the project is to become.
+        source: A template checkout of the project's version, instead of its tag.
+
+    Raises:
+        ValueError: There is no way from this variant to that one, or `source` is another version.
+    """
+    config = load_standards(root)
+    own = prune.project_variant(root)
+    with tempfile.TemporaryDirectory(prefix="aquarium-standards-") as temp:
+        if source is None:
+            template = _fetch_template_tag(config.repository, config.version, Path(temp) / "now")
+        else:
+            template = source.resolve()
+            if (other := load_standards(template).version) != config.version:
+                raise ValueError(
+                    f"{source} is Aquarium {other}, the project's is {config.version}; update first"
+                )
+        known = prune.load_manifest(template).get("variant", {})
+        if own not in known.get(variant, {}).get("moves_from", []):
+            ways = [name for name in sorted(known) if own in known[name].get("moves_from", [])]
+            raise ValueError(
+                f"no way leads from the variant {own} to {variant}; "
+                f"there is {', '.join(ways) or 'none from here'}"
+            )
+        lay_out_code(root, template, template, target, move_to=variant)
 
 
 def _apply_from_dir(
@@ -1147,6 +1198,13 @@ def _parser() -> argparse.ArgumentParser:
     code.add_argument("--version", default=None, help="the version it is to get (default: its own)")
     code.add_argument("--from", dest="source", type=Path, help="local checkout of that version")
 
+    move = sub.add_parser(
+        "variant", help="lay out Aquarium's code as this variant and as a larger one, for a move"
+    )
+    move.add_argument("name", help="the variant the project is to become, e.g. reef")
+    move.add_argument("--target", type=Path, required=True, help="an empty folder")
+    move.add_argument("--from", dest="source", type=Path, help="local checkout of this version")
+
     decline = sub.add_parser("decline", help="record declined versions in targets.toml (REL-13)")
     decline.add_argument("versions", nargs="+", help="SemVer versions to decline, e.g. 1.1.0")
     return parser
@@ -1170,10 +1228,13 @@ def main(argv: list[str] | None = None) -> int:
                 f"update_standards: recorded declined version(s): {', '.join(declined)}\n"
             )
             return 0
-        if command == "code":
-            lay_out_update(
-                args.root, args.target, old=args.old, new=args.version, source=args.source
-            )
+        if command in ("code", "variant"):
+            if command == "code":
+                lay_out_update(
+                    args.root, args.target, old=args.old, new=args.version, source=args.source
+                )
+            else:
+                lay_out_move(args.root, args.target, variant=args.name, source=args.source)
             sys.stdout.write(
                 f"update_standards: {args.target} holds the commits `before` and `after`; in the "
                 f"project: git fetch {args.target} && git cherry-pick --no-commit FETCH_HEAD\n"

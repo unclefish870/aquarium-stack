@@ -15,7 +15,8 @@ from app.platform.documents import Documents, DocumentsError
 from app.platform.files import read_toml
 
 # The files next to a SQLite database, counted with it (`part_sizes`).
-_COMPANION = re.compile(r"-(wal|shm|mw[.\w]*)$")
+_COMPANION = re.compile(r"-(wal|shm|mw[.\w]*)$")  # aquarium:part many-writers
+# aquarium:without many-writers _COMPANION = re.compile(r"-(wal|shm|journal)$")
 
 
 def read_program_info(pyproject: Path, targets: Path | None = None) -> ProgramInfo:

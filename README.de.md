@@ -48,12 +48,37 @@ denselben Regeln und haben dieselbe Sicherheit und Qualität. Dein Programm ents
 
 | Variante | Gemacht für | So läuft sie | Stand |
 | --- | --- | --- | --- |
-| **[Aquarium Cove](#wie-es-weitergeht)**, die leichte | kleine Programme, etwa ein Notizbuch, ein Kalender oder ein Werkzeug für eine Aufgabe | ein Container, mit weniger Funktionen | in Entwicklung |
+| **[Aquarium Cove](variants/cove/README.de.md)**, die leichte | kleine Programme für wenige Benutzer, etwa ein Notizbuch, ein Kalender oder ein Werkzeug für eine Aufgabe | ein Container mit einem Web-Worker und geringem Speicherbedarf, mit weniger Funktionen | **einsatzbereit** |
 | **[Aquarium Reef](variants/reef/README.de.md)**, die mittlere | mittelgroße Programme mit eigener Logik, Arbeit im Hintergrund und auf Wunsch einem Datenbankserver daneben | ein Container mit vielen Prozessen, die mit der Last mehr und weniger werden | **einsatzbereit** |
 | **[Aquarium Atoll](#wie-es-weitergeht)**, die große | Programme, die eine GPU, einen eigenen Cache-Server, mehrere Datenbankserver oder andere Spezialisten brauchen | mehrere Container, asynchron | geplant |
 
-**Das Template, das du hier heute bekommst, ist Aquarium Reef.** Cove und Atoll kann man noch nicht benutzen. Wo sich
-die drei unterscheiden werden, beschreibt diese Seite Reef.
+**Das Template, das du hier heute bekommst, enthält Aquarium Cove und Aquarium Reef.** Sobald dein Agent weiß, was du
+bauen willst, fragt er dich einmal, welche Variante dein Programm wird, und empfiehlt eine. Atoll kann man noch nicht
+benutzen. Was auf dieser Seite ohne Zusatz steht, gilt für jede Variante. Wo sie sich unterscheiden, steht der Name in
+Klammern dahinter: (Cove), (Reef) oder (Cove, Reef).
+
+| Was | Cove | Reef |
+| --- | --- | --- |
+| Web-Worker | genau einer, mit bis zu 16 Threads | von zwei bis zu einem je Kern, jeder mit bis zu 32 Threads |
+| Jobs und Zeitpläne | jeder Job in einem eigenen Prozess, bis zu 8 zugleich | jeder Job in einem eigenen Prozess, bis zu 8 zugleich |
+| Interne Datenbanken | SQLite; wer schreibt, kommt in einer Warteschlange der Reihe nach dran, wer liest, wartet nie | SQLite mit sqlite-multiwriter; alle Prozesse schreiben gleichzeitig |
+| Dokumente | `dbm.sqlite3`, der Schlüssel-Wert-Speicher auf SQLite aus Python | TinyDB, geschrieben von einem Prozess, dem Scribe |
+| Cache | Aquarium Halo mit einer Stufe: Halo 1 im Speicher des Prozesses | Aquarium Halo mit zwei Stufen: Halo 1 in jedem Prozess, Halo 2 für den ganzen Container |
+| Externe Datenbank, auf Wunsch | eine SQLite-Datei | PostgreSQL, MariaDB, MySQL oder eine SQLite-Datei |
+| Zugriff für Skripte und KI-Agenten | über die Kommandozeile auf dem Rechner | über die Kommandozeile und, auf Wunsch, von außen mit Zugriffstoken, OAuth und MCP |
+| Speicher in Ruhe, ohne optionale Bausteine | rund 450 MB; mit optionalen kann es etwas mehr werden, und mit der Last steigt er | rund 600 MB; mit optionalen kann es etwas mehr werden, und mit der Last steigt er |
+| Obergrenzen in `.env` | `JOBS_MAX_PARALLEL` | `WEB_MAX_WORKERS` und `JOBS_MAX_PARALLEL` |
+| Umzug | später nach Reef, mit Code und Daten | nicht zurück nach Cove |
+
+Weboberfläche, Kommandozeile, Module, Anmeldung, Sicherung, Regeln und Tests sind in beiden dieselben.
+
+Mit Cove ist dein Programm ein Container, der mit wenig auskommt, und seine Daten liegen in SQLite, ohne zweiten
+Container. Auf Wunsch kommen die Arbeitsdaten in eine externe Datenbank, hier eine SQLite-Datei auf einer lokalen
+Platte. Dienste anderer Hersteller können auch neben Cove laufen, und das Programm ruft sie über ihre API auf
+([Begleitdienste](docs/architecture.md#companion-services)). Ein Notizbuch, ein Kalender, eine Einkaufsliste für den
+Haushalt, ein Haushaltsbuch, ein Werkzeug für genau eine Aufgabe: Das sind nur Beispiele, und es ist Raum für viele
+weitere Ideen. Wächst dein Programm über Cove hinaus, [zieht es nach Reef
+um](docs/installation.md#moving-to-a-larger-variant), mit deinem Code und deinen Daten.
 
 Mit Reef ist dein Programm ein Container, und daneben können weitere Container laufen, auf Wunsch etwa eine Datenbank:
 PostgreSQL, MariaDB oder MySQL aus `compose.database.yaml`, für Arbeitsdaten in einer externen Datenbank. Du kannst sie
@@ -63,13 +88,15 @@ mitlaufen, etwa Gotenberg für PDF-Dateien oder Ollama für ein Sprachmodell; da
 Foto- oder Mediensammlung, ein Inventar für dein Zuhause oder dein Netzwerk, ein Sammler, der Messwerte nach Zeitplan
 holt und als Diagramme zeigt: Das sind nur Beispiele, und es ist Raum für viele weitere Ideen.
 
+Mit Atoll wird dein Programm aus mehreren Containern bestehen. Es ist [geplant](#wie-es-weitergeht).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/aquarium-status-dark.png">
     <img src=".github/readme/aquarium-status-light.png" alt="Die Statusseite: Kerne, Web-Worker, Speicher, der Notbetrieb, drei laufende Jobs mit ihrem Fortschritt und die Volumes" width="100%">
   </picture>
 </p>
-<p align="center"><sub>Die Statusseite des Templates ab Werk, gefüllt mit Beispieldaten.</sub></p>
+<p align="center"><sub>Die Statusseite des Templates ab Werk, gefüllt mit Beispieldaten. Sie sieht in jeder Variante gleich aus; das Bild zeigt mehrere Web-Worker (Reef), mit Cove steht dort einer.</sub></p>
 
 ## Warum Aquarium?
 
@@ -79,7 +106,7 @@ ist der Teil, der Ingenieursarbeit braucht.
 KI-Agenten schreiben guten Code, aber sie können keine Gedanken lesen. Was niemand verlangt, wird nicht gebaut. Bei
 einem Feature merkst du das sofort, der Agent behebt es, und alles ist gut. Im Kern eines Containers, der rund um die
 Uhr läuft, merkst du es Wochen später: Temporäre Dateien häufen sich, der Speicher wächst, Dateien verwaisen, ein
-fester Worker erledigt alles, oder das System drosselt den Container.
+überlasteter Worker hält alles auf, oder das System drosselt den Container.
 
 Aquarium kümmert sich einmal um diesen Teil. Es liefert einen getesteten Kern für genau diese Art von Programm,
 zusammen mit einem Regelwerk, das deinem Agenten sagt, wie er darauf baut. Deine Zeit und deine Tokens fließen in dein
@@ -94,10 +121,11 @@ Was ein Container braucht, der über Jahre läuft, und wie Aquarium das löst:
 | einen Stack, der von Sitzung zu Sitzung gleich bleibt | ein Werkzeug je Zweck mit einer Einsatzregel, eine Liste gesperrter Werkzeuge, die nennt, was stattdessen zu nehmen ist, und feste Regeln für das, was der Stack nicht abdeckt | [Tech-Stack](#tech-stack) |
 | Prozesse, die einen Absturz oder einen Hänger überstehen | Aquarium Core überwacht jeden Prozess, beendet einen, der hängt, und schickt seine Anfrage erneut | [Aquarium Core](#aquarium-core) |
 | Daten, die nicht endlos wachsen | jeder interne Speicher hat eine Grenze und eine Bereinigung, und ein Test lehnt eine Tabelle ohne Grenze ab | [docs/data.md](docs/data.md) |
-| eine Anpassung an die Maschine, auf der er läuft | Aquarium Core passt Web-Worker, Jobs und Caches an die Kerne und den Speicher an, jede Sekunde | [docs/operations.md](docs/operations.md#capacity-and-memory) |
-| mehr als einen Zugang | eine Web-App, eine CLI, eine HTTP-API und auf Wunsch MCP für KI-Agenten, alles aus einem Befehlskatalog | [Die Aquarium CLI](#die-aquarium-cli) |
+| eine Anpassung an die Maschine, auf der er läuft | Aquarium Core passt Jobs und Caches (Cove) oder Web-Worker, Jobs und Caches (Reef) an die Kerne und den Speicher an, jede Sekunde | [docs/operations.md](docs/operations.md#capacity-and-memory) |
+| mehr als einen Zugang | eine Web-App, eine CLI, eine HTTP-API (Cove, Reef) und auf Wunsch MCP für KI-Agenten (Reef), alles aus einem Befehlskatalog | [Die Aquarium CLI](#die-aquarium-cli) |
 | Updates, die sich zurücknehmen lassen | eine Sicherung vor jedem Update; eine fehlgeschlagene Migration stellt die Daten wieder her | [docs/installation.md](docs/installation.md#updates) |
-| die Freiheit, sich bei der Datenbank umzuentscheiden | eine Sicherung der externen Datenbank lässt sich in jede der vier unterstützten zurückspielen, mit jedem Wert, jedem Schlüssel und jedem Zähler | [Datenbank wechseln, Daten behalten](#datenbank-wechseln-daten-behalten) |
+| die Freiheit, sich bei der Datenbank umzuentscheiden | eine Sicherung der externen Datenbank lässt sich in eine neue SQLite-Datei (Cove) oder in jede der vier unterstützten Datenbanken (Reef) zurückspielen, mit jedem Wert, jedem Schlüssel und jedem Zähler | [Datenbank wechseln, Daten behalten](#datenbank-wechseln-daten-behalten) |
+| Platz zum Wachsen | wird ein kleines Programm größer, zieht es von Cove nach Reef um und nimmt Code und Daten mit | [docs/installation.md](docs/installation.md#moving-to-a-larger-variant) |
 | einen Build, den du wiederholen kannst | jede Datei mit ihrer Prüfsumme festgelegt, neue Versionen warten 5 Tage, der Container lädt nie etwas herunter | [docs/build.md](docs/build.md) |
 | Gewissheit, dass es noch funktioniert | Gates bei jedem Commit, jedem Schritt, jedem Meilenstein und vor jedem Release, bis hin zu Mutationstests, wenn du sie wählst | [Gezeigt, nicht behauptet](#gezeigt-nicht-behauptet) |
 
@@ -112,9 +140,10 @@ Aquarium bringt den Rahmen, den jedes solche Programm braucht. Dein Programm ist
   Befehlspalette auf Strg+K und Englisch als Standard: Deutsch liegt als Option bei, und jede weitere Sprache
   ergänzt du selbst.
 - **Die Aquarium CLI und ihre Shell.** Jede Funktion des Programms ist ein Befehl, mit `--json` und `--dry-run`.
-- **Eine HTTP-API** mit einem OpenAPI-Dokument, erzeugt aus denselben Befehlen.
-- **Jobs und Zeitpläne.** Eine Warteschlange, jeder Job in einem eigenen Prozess, Stapelarbeit, die anhalten und
-  weitermachen kann.
+- **Eine HTTP-API** mit einem OpenAPI-Dokument, erzeugt aus denselben Befehlen. Die Web-App arbeitet mit ihr (Cove,
+  Reef), und auf Wunsch erreichen sie auch andere Programme von außen (Reef).
+- **Jobs und Zeitpläne.** Eine Warteschlange, jeder Job in einem eigenen Prozess (Cove, Reef), Stapelarbeit, die
+  anhalten und weitermachen kann.
 - **Sichern und Wiederherstellen.** Signierte Archive, eine Prüfung für jedes Archiv, eine Wiederherstellung, für die
   das Programm nicht angehalten werden muss, und eine Sicherung vor jedem Update. Die externe Datenbank gehört dazu.
 - **Uploads und Downloads.** Uploads kommen in Stücken und setzen nach einer Unterbrechung fort, Downloads werden
@@ -130,27 +159,27 @@ Aquarium bringt den Rahmen, den jedes solche Programm braucht. Dein Programm ist
 
 Sie werden ausgeliefert und getestet wie der Rest, und sie werden beim Planen festgelegt: Nach einigen fragt dein
 Agent, andere ergeben sich aus dem, was dein Programm braucht. Ein Befehl entfernt einen Baustein, den das Programm
-nicht nutzt, mit seinem Code, seinen Tests, Paketen und Texten.
+nicht nutzt, mit seinem Code, seinen Tests, Paketen und Texten. In Klammern steht, welche Variante den Baustein hat.
 
 | Baustein | Was er bringt |
 | --- | --- |
-| `two-factor` | Anmeldung mit einem zweiten Faktor aus einer Authenticator-App, mit Wiederherstellungscodes |
-| `backup-encryption` | Sicherungen, die mit einem Passwort verschlüsselt sind |
-| `external-access` | andere Programme erreichen deines von außen: Zugriffstoken, OAuth-Clients, MCP für KI-Agenten, eine API-Referenz |
-| `external-db` | Arbeitsdaten in einer externen Datenbank: PostgreSQL, MariaDB, MySQL oder eine SQLite-Datei, mit einem Weg von jeder zu jeder anderen |
-| `installable-app` | die Web-App lässt sich aus dem Browser installieren, mit eigenem Icon und Fenster |
-| `feedback` | ein Ton, eine gesprochene Meldung oder eine Systembenachrichtigung, wenn einer deiner Jobs fertig ist |
-| `dashboard` | eine Ansicht, deren Kacheln jeder Benutzer anordnet und in der Größe ändert |
-| `sortable` | eine Liste, deren Reihenfolge der Benutzer bestimmt, durch Ziehen oder mit der Tastatur |
-| `panes` | zwei Bereiche nebeneinander, deren Größe der Benutzer ändert |
-| `user-secrets` | jeder Benutzer hinterlegt seine eigenen Passwörter und Tokens für andere Dienste, versiegelt und nur für ihn benutzt |
+| `two-factor` (Cove, Reef) | Anmeldung mit einem zweiten Faktor aus einer Authenticator-App, mit Wiederherstellungscodes |
+| `backup-encryption` (Cove, Reef) | Sicherungen, die mit einem Passwort verschlüsselt sind |
+| `external-access` (Reef) | andere Programme erreichen deines von außen: Zugriffstoken, OAuth-Clients, MCP für KI-Agenten, eine API-Referenz |
+| `external-db` (Cove, Reef) | Arbeitsdaten in einer externen Datenbank: eine SQLite-Datei (Cove) oder PostgreSQL, MariaDB, MySQL oder eine SQLite-Datei, mit einem Weg von jeder zu jeder anderen (Reef) |
+| `installable-app` (Cove, Reef) | die Web-App lässt sich aus dem Browser installieren, mit eigenem Icon und Fenster |
+| `feedback` (Cove, Reef) | ein Ton, eine gesprochene Meldung oder eine Systembenachrichtigung, wenn einer deiner Jobs fertig ist |
+| `dashboard` (Cove, Reef) | eine Ansicht, deren Kacheln jeder Benutzer anordnet und in der Größe ändert |
+| `sortable` (Cove, Reef) | eine Liste, deren Reihenfolge der Benutzer bestimmt, durch Ziehen oder mit der Tastatur |
+| `panes` (Cove, Reef) | zwei Bereiche nebeneinander, deren Größe der Benutzer ändert |
+| `user-secrets` (Cove, Reef) | jeder Benutzer hinterlegt seine eigenen Passwörter und Tokens für andere Dienste, versiegelt und nur für ihn benutzt |
 
 **Ab Werk unterstützt**
 
 | Über | Unterstützt |
 | --- | --- |
-| Das Gateway für relationale Datenbanken, für eine externe Datenbank | **PostgreSQL**, **MariaDB**, **MySQL** und eine **SQLite**-Datei auf einer lokalen Platte |
-| Das Datei-Gateway, für Arbeitsdateien | **lokale Ordner**; eingebundene Freigaben über **SMB/CIFS** oder **NFS**, etwa ein NAS oder eine Windows-Freigabe; Ordner auf **WebDAV**-Servern, etwa Nextcloud, ownCloud oder ein NAS; Ordner auf **SFTP**-Servern |
+| Das Gateway für relationale Datenbanken, für eine externe Datenbank | eine **SQLite**-Datei auf einer lokalen Platte (Cove, Reef); **PostgreSQL**, **MariaDB** und **MySQL** (Reef) |
+| Das Datei-Gateway, für Arbeitsdateien | **lokale Ordner**; eingebundene Freigaben über **SMB/CIFS** oder **NFS**, etwa ein NAS oder eine Windows-Freigabe; Ordner auf **WebDAV**-Servern, etwa Nextcloud, ownCloud oder ein NAS; Ordner auf **SFTP**-Servern (Cove, Reef) |
 
 Diese Liste ist keine Grenze. Eine Datenbank oder eine Art von Speicher, die nicht darauf steht, lässt sich als Adapter
 hinter ihrem Gateway ergänzen, nach festen Regeln und mit denselben Contract-Tests.
@@ -171,11 +200,18 @@ hinter ihrem Gateway ergänzen, nach festen Regeln und mit denselben Contract-Te
 ### Datenbank wechseln, Daten behalten
 
 Welche Datenbank ein Programm nutzt, wird oft am ersten Tag entschieden und bleibt dann für immer, weil der Umzug der
-Daten zu viel Arbeit ist. Mit Aquarium kannst du dich später neu entscheiden. **Eine Sicherung aus einer der vier
-Datenbanken lässt sich in jede der anderen zurückspielen.**
+Daten zu viel Arbeit ist. Mit Aquarium kannst du dich später neu entscheiden.
+
+**Mit Cove** ist die externe Datenbank eine SQLite-Datei. Eine Sicherung bringt ihre Daten in eine neue, leere Datei,
+etwa auf einem anderen Rechner oder einer anderen Platte. Brauchst du später einen Datenbankserver, zieht dein Programm
+zuerst [nach Reef um](docs/installation.md#moving-to-a-larger-variant), und von dort steht der Weg zu jeder der vier
+offen.
+
+**Mit Reef** hast du die Wahl zwischen vieren: **Eine Sicherung aus einer der vier Datenbanken lässt sich in jede der
+anderen zurückspielen.**
 
 Fang mit einer SQLite-Datei an, ohne zweiten Container. Zieh zu PostgreSQL um, wenn das Programm gewachsen ist. Geh zu
-MariaDB, weil dein NAS schon eine betreibt, oder geh zurück. Der Weg ist jedes Mal derselbe:
+MariaDB, weil dein NAS schon eine betreibt, oder geh zurück. Der Weg ist jedes Mal derselbe (Cove, Reef):
 
 1. Mach eine Sicherung.
 2. Stell die Einstellungen auf die neue, leere Datenbank um und starte den Container neu.
@@ -188,9 +224,9 @@ den sie vorher hatte.
 
 Eine Sicherung je Datenbank wäre die erste Meile gewesen. Der Rest des Weges steckt in den Einzelheiten: Jede Datenbank
 geht auf ihre eigene Art mit Zeiten, genauen Dezimalzahlen, Groß- und Kleinschreibung und Schlüsseln um, die im Kreis
-aufeinander zeigen. Deshalb hält eine Sicherung die Daten in einer Form, die keiner von ihnen gehört, und die Tests
-bringen sie von jeder der vier in jede der vier, auf echten Servern, und einmal reihum durch alle. Die Schritte im
-Einzelnen stehen in [docs/data.md](docs/data.md#moving-to-another-database).
+aufeinander zeigen. Deshalb hält eine Sicherung die Daten in einer Form, die keiner von ihnen gehört (Cove, Reef), und
+die Tests bringen sie von jeder der vier in jede der vier, auf echten Servern, und einmal reihum durch alle (Reef). Die
+Schritte im Einzelnen stehen in [docs/data.md](docs/data.md#moving-to-another-database).
 
 ## Was feststeht und was dir gehört
 
@@ -198,8 +234,8 @@ Aquarium ist ein Fundament, kein fertiges Programm. Die Seiten, die es mitbringt
 sind der Rahmen um dein Programm. Was das Programm tut und wie es aussieht, liegt bei dir.
 
 - **Deine Funktionen.** Jeder Bereich deines Programms wird ein Modul mit eigener Logik, eigenen Daten und eigenen
-  Ansichten. Jede Funktion, die du ergänzt, ist zugleich ein Befehl, ein API-Endpunkt und, wenn du willst, ein Werkzeug
-  für Agenten.
+  Ansichten. Jede Funktion, die du ergänzt, ist zugleich ein Befehl, ein API-Endpunkt (Cove, Reef) und, wenn du willst,
+  ein Werkzeug für Agenten (Reef).
 - **Dein Aussehen.** Das Aussehen, das das Template mitbringt, ist nur ein Muster. Bevor die erste Ansicht gebaut
   wird, gibt es eine Designphase: Dein Agent zeigt dir zwei oder drei Richtungen, oder er folgt einem Vorbild oder
   einem fertigen Entwurf, den du mitbringst. Farben für hell und dunkel, Schriften, Abstände, Ecken, Schatten,
@@ -212,7 +248,10 @@ sind der Rahmen um dein Programm. Was das Programm tut und wie es aussieht, lieg
   ist: mit seiner Variante und Version in `--version` und auf der Seite „Über“ und mit seiner Lizenz in
   `THIRD_PARTY_NOTICES.md`. Die Zeile `built with Aquarium` unter dem Banner kannst du behalten oder entfernen.
 - **Wo die Arbeitsdaten liegen.** In Dateien auf einem Volume, einer NAS-Freigabe oder einem WebDAV- oder SFTP-Server,
-  in einer externen Datenbank oder in beidem. Welche der vier Datenbanken es ist, kannst du später ändern.
+  in einer externen Datenbank oder in beidem. Die externe Datenbank ist eine SQLite-Datei (Cove) oder eine von vier
+  Datenbanken, und welche es ist, kannst du später ändern (Reef).
+- **Die Größe.** Du wählst zwischen Cove und Reef. Ein Programm, das mit Cove begonnen hat, kann später nach Reef
+  umziehen; umgekehrt geht es nicht.
 - **Mehr als der Stack.** Was der Stack nicht abdeckt, lässt sich ergänzen: eine Bibliothek, ein Werkzeug, eine
   Funktion, die niemand vorhergesehen hat. Die Regeln sagen *wie*, nicht *ob*. Erweiterungen sind willkommen.
 - **Deine Entscheidung bei den Regeln.** In deinem eigenen Projekt kannst du eine Regel lockern oder weniger testen,
@@ -227,13 +266,16 @@ wartbar.
 | Passt gut | Wahrscheinlich nicht das richtige Template |
 | --- | --- |
 | eine vollständige selbst gehostete App mit eigener Logik und einer Weboberfläche | ein kleines Kommandozeilenwerkzeug oder ein einzelnes Skript |
-| ein Programm, das über Jahre auf einem Heimserver oder NAS laufen soll | ein kleines Programm, für das all das zu schwer ist |
+| ein Programm, das über Jahre auf einem Heimserver oder NAS laufen soll | ein winziges Werkzeug, für das schon ein Container mit Weboberfläche zu viel ist |
+| ein kleines Programm für dich, deine Familie oder eine kleine Gruppe (Cove) | ein kleines Programm, das Skripte oder KI-Agenten von außen erreichen sollen, mit Cove: Nimm dafür Reef |
+| ein mittelgroßes Programm für ein Team, mit mehreren Modulen und vielen Jobs (Reef) | ein Programm für sehr viele Benutzer, das mehr als einen Rechner braucht |
 | Bauen mit einem KI-Agenten | ein Programm, das sich über mehrere eigene Container verteilt, ein Cluster oder Arbeit auf einer GPU |
 | ein bestehendes Programm in etwas umwandeln, das sich pflegen lässt | ein Programm ohne Weboberfläche: Jedes Aquarium-Programm hat eine |
 | du willst das Fundament entschieden haben, damit deine Aufmerksamkeit ins Programm geht | du willst jeden Teil des Stacks selbst wählen |
 
-Ein Teil der rechten Spalte ist mit [den beiden anderen Varianten](#welche-passt-zu-dir) unterwegs: Aquarium Cove für
-kleine Programme, Aquarium Atoll für mehrere Container und Arbeit auf einer GPU.
+Welche Größe zu deinem Programm passt, zeigt [die Familie](#welche-passt-zu-dir): Aquarium Cove für kleine Programme und
+Aquarium Reef für mittelgroße kannst du heute benutzen. Ein Teil der rechten Spalte ist mit der dritten Variante
+unterwegs: Aquarium Atoll für mehrere Container und Arbeit auf einer GPU.
 
 Wenn du deinen Stack lieber selbst wählst, bist du mit einem anderen Template besser bedient, und das ist völlig in
 Ordnung.
@@ -280,8 +322,9 @@ Platz und nennt für alles, was nicht passt, die Abhilfe.
 **3. Sag deinem Agenten, was du bauen willst.** Öffne den Ordner in deinem KI-Werkzeug und beschreibe dein Programm.
 Der Agent liest [`AGENTS.md`](AGENTS.md), lädt die Aquarium-Skills und beginnt mit fünf kurzen Fragen: deine Sprache,
 ein neues Programm oder eine Umwandlung, wo es laufen wird, die Architektur und deine KI-Werkzeuge. Dann hört er zu,
-fragt, was noch offen ist, schreibt einen Plan und wartet auf deine Freigabe. Erst dann baut er: zuerst den
-Einrichtungsschritt, der aus dem Template dein Projekt macht, dann einen Meilenstein nach dem anderen.
+fragt, was noch offen ist, darunter einmal, ob dein Programm Cove oder Reef wird, schreibt einen Plan und wartet auf
+deine Freigabe. Erst dann baut er: zuerst den Einrichtungsschritt, der aus dem Template dein Projekt macht und nur die
+gewählte Variante darin lässt, dann einen Meilenstein nach dem anderen.
 
 Unter Windows mit WSL oder mit einer Linux-VM auf dem Mac legt der Agent auf Wunsch einen Wegweiser in einen Ordner
 deiner Wahl auf Windows oder macOS, damit jedes KI-Werkzeug, das du dort startest, das Projekt findet.
@@ -300,6 +343,9 @@ docker compose up --build
 Der erste Build lädt und prüft alles einmal und dauert etwa 5 Minuten. Spätere Builds kommen aus Dockers Cache. Öffne
 dann `http://localhost:8080`. Die Einrichtungsseite fragt nach einem Einmal-Code, den du im Log als `web_setup_code`
 findest (`docker compose logs app`).
+
+Das Template selbst startet so als Reef. Cove hat dieselbe Oberfläche; als Cove läuft dein Programm, sobald der
+Einrichtungsschritt dein Projekt auf Cove festgelegt hat.
 
 <details>
 <summary><b>Hinweise je Rechner</b></summary>
@@ -333,21 +379,27 @@ Was es für dein Programm tut:
 
 - Es startet jeden Prozess, überwacht ihn und bringt ihn zurück, wenn er endet oder hängt.
 - Es sorgt dafür, dass eine Änderung genau einmal ausgeführt wird, auch wenn ein Prozess mitten in der Anfrage stirbt.
-- Es passt Web-Worker, Jobs und Caches an die Kerne und den Speicher an, die der Container in diesem Moment hat.
-- Es lässt jeden Prozess gleichzeitig in die interne Datenbank schreiben.
+- Es passt Jobs und Caches (Cove) oder Web-Worker, Jobs und Caches (Reef) an die Kerne und den Speicher an, die der
+  Container in diesem Moment hat.
+- Es lässt jeden Prozess in die interne Datenbank schreiben: der Reihe nach in einer Warteschlange (Cove) oder alle
+  gleichzeitig (Reef).
+- Es erneuert einen Web-Worker, der zu viel Speicher hält oder einen Tag lang lief: in einem ruhigen Moment, während
+  neue Anfragen kurz warten (Cove), oder indem zuerst ein neuer startet (Reef).
 - Es hält jede interne Tabelle, jeden Ordner, jeden Cache und jedes Log innerhalb einer festgelegten Grenze.
 
 Du betreibst es nicht, du konfigurierst es nicht und du stellst nichts daran ein. Es arbeitet darunter, und dein
 Agent baut über feste Schnittstellen darauf.
 
 Begrenzen kannst du es trotzdem, wie jeden anderen Container. Für einen kleineren Anteil des Rechners kommen zuerst
-Dockers eigene Grenzen, `cpus:` und `mem_limit:` in Compose: Aquarium Core misst sie und passt alles an sie an. Zwei
-freiwillige Obergrenzen in `.env` senken je eine Zahl, `WEB_MAX_WORKERS` für die Web-Worker und `JOBS_MAX_PARALLEL`
-für die gleichzeitigen Jobs. Innerhalb einer Grenze fährt es Web-Worker und Jobs trotzdem nach Last hoch und herunter,
-von zwei Web-Workern bis zur Grenze, statt dauerhaft an der Grenze zu laufen, wenn nichts danach verlangt
+Dockers eigene Grenzen, `cpus:` und `mem_limit:` in Compose: Aquarium Core misst sie und passt alles an sie an.
+Freiwillige Obergrenzen in `.env` senken je eine Zahl, `JOBS_MAX_PARALLEL` für die gleichzeitigen Jobs (Cove, Reef) und
+`WEB_MAX_WORKERS` für die Web-Worker (Reef). Innerhalb einer Grenze fährt es Jobs (Cove) oder Web-Worker und Jobs (Reef)
+trotzdem nach Last hoch und herunter, mit Reef von zwei Web-Workern bis zur Grenze, statt dauerhaft an der Grenze zu
+laufen, wenn nichts danach verlangt
 ([docs/operations.md](docs/operations.md#capacity-and-memory)).
 
-**Aquarium Halo** ist sein Cache. Halo 1 liegt im Speicher jedes Prozesses. Halo 2 nutzt der ganze Container gemeinsam:
+**Aquarium Halo** ist sein Cache. Halo 1 liegt im Speicher jedes Prozesses (Cove, Reef). Mit Cove genügt das: Ein
+einziger Web-Worker hat niemanden, mit dem er teilen müsste. Halo 2 nutzt der ganze Container gemeinsam (Reef):
 Dateien auf einem tmpfs, dort, wo ein anderer Stack einen Cache-Server betreiben würde. Ein Cache hält hier
 immer nur Kopien: Jeder Datensatz geht sofort in die Datenbank, und Versionszähler in der Datenbank halten jede Kopie
 aktuell. Jeder Cache hat ein Budget, sodass der Speicherverbrauch innerhalb der Grenze des Containers bleibt.
@@ -415,40 +467,41 @@ TYPE_ERROR = Command(
 )
 ```
 
-Aus diesen Zeilen entstehen der Befehl `aquarium type error E-3F9A`, der Endpunkt `/api/v1/type/error`, das
-MCP-Werkzeug `type_error`, der Hilfetext und die Stufe, die ein Konto braucht, um ihn auszuführen. Jeder Eintrag
-funktioniert so:
+Aus diesen Zeilen entstehen der Befehl `aquarium type error E-3F9A`, der Endpunkt `/api/v1/type/error`, der Hilfetext,
+die Stufe, die ein Konto braucht, um ihn auszuführen (Cove, Reef), und das MCP-Werkzeug `type_error` (Reef). Jeder
+Eintrag funktioniert so:
 
 ```mermaid
 flowchart LR
     entry["ein Katalogeintrag und ein Anwendungsfall"]
     entry --> cli["Befehl der Aquarium CLI und der Shell"]
     entry --> api["Endpunkt der HTTP-API, mit OpenAPI"]
-    entry --> mcp["MCP-Werkzeug für KI-Agenten"]
+    entry --> mcp["MCP-Werkzeug für KI-Agenten (Reef)"]
     entry --> client["typisierter Client der Web-App"]
     entry --> reference["Hilfetexte und die Befehlsreferenz"]
     entry --> rest["Zeitpläne, Rollen und das Audit-Log"]
 ```
 
-Ein Befehl, sein Endpunkt und sein MCP-Werkzeug können also nie auseinanderlaufen, weil sie dasselbe sind. Die
-Schritte für eine neue Funktion stehen in [docs/architecture.md](docs/architecture.md#a-new-function), jeder Befehl
-steht in [docs/cli.md](docs/cli.md).
+Ein Befehl, sein Endpunkt (Cove, Reef) und sein MCP-Werkzeug (Reef) können also nie auseinanderlaufen, weil sie dasselbe
+sind. Die Schritte für eine neue Funktion stehen in [docs/architecture.md](docs/architecture.md#a-new-function), jeder
+Befehl steht in [docs/cli.md](docs/cli.md).
 
 ## Gebaut für KI-Agenten
 
 Das ganze Template ist so geschrieben, dass ein Agent von seiner ersten Nachricht an weiß, wie hier gearbeitet wird.
 
 **Wie dein Agent arbeitet.** Er beginnt mit fünf Fragen, hört zu, was du willst, und fragt nur, was noch offen ist,
-höchstens drei Fragen auf einmal. Er schreibt die Anforderungen und einen Plan mit Meilensteinen und
-Abnahmekriterien auf, lässt den Plan in einem frischen Kontext prüfen und wartet auf deine Freigabe. Dann baut er
-Schritt für Schritt: zuerst ein Test, ein Commit je Schritt, grüne Gates, bevor es weitergeht. Du wählst, wie viel er
-unterwegs fragt: `autonomous`, `guided` oder `expert`.
+höchstens drei Fragen auf einmal. Kennt er dein Programm, empfiehlt er dir Cove oder Reef, und du entscheidest. Er
+schreibt die Anforderungen und einen Plan mit Meilensteinen und Abnahmekriterien auf, lässt den Plan in einem frischen
+Kontext prüfen und wartet auf deine Freigabe. Dann baut er Schritt für Schritt: zuerst ein Test, ein Commit je Schritt,
+grüne Gates, bevor es weitergeht. Du wählst, wie viel er unterwegs fragt: `autonomous`, `guided` oder `expert`.
 
 **Das Regelwerk.** Für die einzelnen Bereiche von Aquarium gibt es eigene Skills und Regeln. Jede Regel hat eine ID,
 eine Begründung, die verworfenen Alternativen mit ihrem Grund und die Angabe, wann sie gilt. Ein Agent, der es anders
 machen möchte, kann nachlesen, warum nicht. Er trägt nicht alle auf einmal mit sich: Er lädt die Skills, die zur Phase
-und zum Thema gehören. Der Einstieg ist [`AGENTS.md`](AGENTS.md), die Skills liegen in
-[`.agents/skills`](.agents/skills).
+und zum Thema gehören. Was eine Variante auf ihre eigene Art macht, steht in ihrem Skill, `aquarium-cove` (Cove) oder
+`aquarium-reef` (Reef), und dein Projekt behält nur den seiner Variante. Der Einstieg ist [`AGENTS.md`](AGENTS.md), die
+Skills liegen in [`.agents/skills`](.agents/skills).
 
 **Leitplanken, an denen ein falscher Weg scheitert.** Regeln allein sind nur eine Hoffnung. Diese Prüfungen sorgen
 dafür, dass sie halten:
@@ -478,9 +531,10 @@ funktionieren auch von Hand: `scripts/setup` macht aus dem Template dein Projekt
 Bausteine. Die Regeln sind allerdings lang, und sie wurden geschrieben, damit Agenten sie lesen.
 
 **Agenten als Nutzer deines Programms.** Ein Programm auf Aquarium erklärt sich Skripten und Agenten selbst: eine
-Befehlsreferenz, `--help --json`, eine kurze `/llms.txt`, das OpenAPI-Dokument und, mit dem Baustein
-`external-access`, ein MCP-Server, dessen Werkzeuge die Befehle des Katalogs sind. Lokal verbindet sich ein Agent ohne
-Port und ohne Token, und er beginnt nur mit Lesezugriff. Die Einzelheiten stehen in [docs/mcp.md](docs/mcp.md).
+Befehlsreferenz, `--help --json`, eine kurze `/llms.txt`, das OpenAPI-Dokument (Cove, Reef) und, mit dem Baustein
+`external-access`, ein MCP-Server, dessen Werkzeuge die Befehle des Katalogs sind (Reef). Mit Cove bedient ein Agent das
+Programm über die Kommandozeile, mit `--json` für jede Antwort. Mit Reef geht das auch, und über MCP verbindet er sich
+lokal ohne Port und ohne Token und beginnt nur mit Lesezugriff. Die Einzelheiten stehen in [docs/mcp.md](docs/mcp.md).
 
 Ein ehrlicher Hinweis zu den Kosten. Die Regeln sind streng und die Gates gründlich, deshalb dauert das Bauen hier
 länger und braucht mehr Tokens als ohne sie. Das ist Absicht: Gebaut wird ein Programm, das über Jahre rund um die Uhr
@@ -536,60 +590,80 @@ einigen von Aquarium selbst. Wo ein Paket eine Grenze oder ein Problem hatte, ha
 Paket herum gelöst und getestet, statt das Paket zu ändern. Ein Paket mit dem Zusatz Aquarium Edition ist genau das:
 das Paket, wie seine Autoren es veröffentlichen, mit Aquariums Code darum herum, zusammen getestet. Nur wo Code
 darum herum nicht reicht, ändere ich das Paket selbst, wenn seine Lizenz es erlaubt, und dann kommt das geänderte
-Paket mit Aquariums eigenem Release. Bisher ist das ein einziges Paket, sqlite-multiwriter, mit
-[einem kleinen Patch](docs/build.md#self-provided-packages).
+Paket mit Aquariums eigenem Release. Bisher ist das ein einziges Paket, sqlite-multiwriter (Reef), mit
+[einem kleinen Patch](docs/build.md#self-provided-packages). Cove kommt ohne ein geändertes Paket aus.
 
 Der Stack ist der Punkt, an dem ein Programm beginnt, nicht der, an dem es endet. Für einen Zweck, den er nicht
 abdeckt, ergänzt dein Agent ein Werkzeug oder baut, was fehlt, nach festen Regeln: zuerst ein fertiges Paket, eigener
 Code, wo keines passt, und eine kurze Notiz zur Wahl.
 
+In den Tabellen steht hinter jedem Werkzeug, welche Variante es mitbringt: (Cove), (Reef) oder (Cove, Reef). Das meiste
+teilen sich beide; Cove braucht weniger Pakete, und keines, das Reef nicht auch hätte.
+
 **Im Container**
 
 | Zweck | Werkzeug | Warum dieses |
 | --- | --- | --- |
-| Die Basis | [Aquarium Core](AQUARIUM_CORE.md) | ein Paket für das, was ein Container braucht, um rund um die Uhr zu laufen: Es überwacht die Prozesse, führt jede Änderung genau einmal aus, passt das Programm an die Maschine an und hält seine Daten in ihren Grenzen |
-| Web-Framework | [Django](https://github.com/django/django) | Konten, Sitzungen und Sicherheits-Middleware, die ausgereift und gut bekannt sind; die Geschäftslogik liegt außerhalb davon, in Anwendungsfällen |
-| HTTP-Server | [Granian](https://github.com/emmett-framework/granian) | ein kleiner Server je Web-Worker, sodass ein einzelner Worker ergänzt, geleert oder erneuert werden kann, ohne die anderen zu berühren |
-| Statische Dateien | [WhiteNoise](https://github.com/evansd/whitenoise) | liefert das gebaute Frontend mit ins Image gebauten Brotli- und gzip-Kopien aus, sodass kein eigener Webserver nötig ist |
-| Interne Daten | [SQLite](https://github.com/sqlite/sqlite) mit mehreren Schreibern, über [sqlite-multiwriter](https://github.com/sqliteai/sqlite-multiwriter) (Aquarium Edition) | kein zweiter Container, der laufen muss, und jeder Prozess schreibt gleichzeitig |
-| Dokumente | [TinyDB](https://github.com/msiemens/tinydb) (Aquarium Edition) | Informationen ohne feste Struktur, die ständig gelesen und selten geändert werden: Sie liegen in Dateien auf `/config`, jeder Prozess hält einen Cache davon im Speicher, und ein Schreiber von Aquarium Core schreibt sie. Alles Relationale und alles, was oft geschrieben wird, bleibt in SQLite. Jedes hat seinen Zweck, und jeder Zweck hat einen Weg |
-| Caches | [Aquarium Halo](AQUARIUM_CORE.md#the-tank-and-its-parts), auf [cachetools](https://github.com/tkem/cachetools) und [diskcache](https://github.com/grantjenks/python-diskcache) | Dateien auf einem tmpfs erledigen die Arbeit eines Cache-Servers |
-| Hintergrundarbeit | eine Job-Warteschlange in [SQLite](https://github.com/sqlite/sqlite) (Aquarium Edition) | jeder Job ist ein eigener Prozess und übersteht einen Neustart des Containers |
-| Kryptografie | [cryptography](https://github.com/pyca/cryptography) | Ed25519-Backup-Signaturen, AES-256-GCM-Backup-Verschlüsselung und versiegelte Geheimnisse in der Datenbank |
-| Kommandozeile | [die Aquarium CLI](#die-aquarium-cli), auf [argparse](https://github.com/python/cpython/blob/main/Lib/argparse.py), [Rich](https://github.com/Textualize/rich) und [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) | erzeugt aus dem Befehlskatalog |
+| Die Basis | [Aquarium Core](AQUARIUM_CORE.md) (Cove, Reef) | ein Paket für das, was ein Container braucht, um rund um die Uhr zu laufen: Es überwacht die Prozesse, führt jede Änderung genau einmal aus, passt das Programm an die Maschine an und hält seine Daten in ihren Grenzen |
+| Web-Framework | [Django](https://github.com/django/django) (Cove, Reef) | Konten, Sitzungen und Sicherheits-Middleware, die ausgereift und gut bekannt sind; die Geschäftslogik liegt außerhalb davon, in Anwendungsfällen |
+| HTTP-Server | [Granian](https://github.com/emmett-framework/granian) (Cove, Reef) | ein kleiner Server je Web-Worker: einer für das ganze Programm, der in einem ruhigen Moment erneuert wird (Cove), oder mehrere, sodass ein einzelner Worker ergänzt, geleert oder erneuert werden kann, ohne die anderen zu berühren (Reef) |
+| Statische Dateien | [WhiteNoise](https://github.com/evansd/whitenoise) mit [Brotli](https://github.com/google/brotli) (Cove, Reef) | liefert das gebaute Frontend mit ins Image gebauten Brotli- und gzip-Kopien aus, sodass kein eigener Webserver nötig ist |
+| Interne Daten | [SQLite](https://github.com/sqlite/sqlite) mit einer Warteschlange zum Schreiben, aus Aquarium Core (Cove) | kein zweiter Container, der laufen muss, und kein Paket dazu: Wer schreibt, kommt der Reihe nach dran, und wer liest, wartet nie |
+| Interne Daten | [SQLite](https://github.com/sqlite/sqlite) mit mehreren Schreibern, über [sqlite-multiwriter](https://github.com/sqliteai/sqlite-multiwriter) (Aquarium Edition) (Reef) | kein zweiter Container, der laufen muss, und jeder Prozess schreibt gleichzeitig |
+| Dokumente | [dbm.sqlite3](https://github.com/python/cpython/blob/main/Lib/dbm/sqlite3.py) aus Python, mit Indizes auf [sortedcontainers](https://github.com/grantjenks/python-sortedcontainers) (Cove) | Informationen ohne feste Struktur, die ständig gelesen und selten geändert werden: Sie liegen als JSON in Dateien auf `/config`, jeder Prozess liest und schreibt sie selbst, geschrieben wird nacheinander, und was er als ganze Tabelle liest, bleibt im Speicher. Python bringt den Speicher mit, also kommt kein Paket dazu |
+| Dokumente | [TinyDB](https://github.com/msiemens/tinydb) (Aquarium Edition) mit [tinydb-smartcache](https://github.com/msiemens/tinydb-smartcache) und Indizes auf [sortedcontainers](https://github.com/grantjenks/python-sortedcontainers) (Reef) | Informationen ohne feste Struktur, die ständig gelesen und selten geändert werden: Sie liegen in Dateien auf `/config`, jeder Prozess hält einen Cache davon im Speicher, und ein Schreiber von Aquarium Core schreibt sie. Alles Relationale und alles, was oft geschrieben wird, bleibt in SQLite. Jedes hat seinen Zweck, und jeder Zweck hat einen Weg |
+| Caches | [Aquarium Halo](AQUARIUM_CORE.md#the-tank-and-its-parts) mit einer Stufe, auf [cachetools](https://github.com/tkem/cachetools) (Cove) | ein Cache im Speicher des Prozesses; bei einem einzigen Web-Worker braucht es keinen gemeinsamen |
+| Caches | [Aquarium Halo](AQUARIUM_CORE.md#the-tank-and-its-parts) mit zwei Stufen, auf [cachetools](https://github.com/tkem/cachetools) und [diskcache](https://github.com/grantjenks/python-diskcache) (Reef) | Dateien auf einem tmpfs erledigen die Arbeit eines Cache-Servers |
+| Hintergrundarbeit | eine Job-Warteschlange in [SQLite](https://github.com/sqlite/sqlite) (Aquarium Edition) (Cove, Reef) | jeder Job ist ein eigener Prozess und übersteht einen Neustart des Containers |
+| Zeitpläne | die eigene Uhr von Aquarium Core, mit [croniter](https://github.com/pallets-eco/croniter) und [tzdata](https://github.com/python/tzdata) (Cove, Reef) | Cron-Angaben und kurze Formen, richtig auch bei der Umstellung auf Sommer- und Winterzeit, mit den Zeitzonen im Image |
+| Arbeit innerhalb eines Jobs | [adaptive-concurrency](https://github.com/aarajh/adaptive-concurrency) und [psutil](https://github.com/giampaolo/psutil) (Cove, Reef) | das eine findet, wie viele Teile eines Jobs zugleich laufen sollen, das andere misst, was ein Job an Kernen und Speicher braucht |
+| Konfiguration und Datenformate | JSON aus Python, [PyYAML](https://github.com/yaml/pyyaml), [defusedxml](https://github.com/tiran/defusedxml) und [xmlschema](https://github.com/sissaschool/xmlschema) (Cove, Reef) | JSON, YAML und XML, sicher gelesen und gegen ein Schema geprüft |
+| Zweiter Faktor | eigener Code nach dem Standard TOTP, der QR-Code mit [segno](https://github.com/heuer/segno) (Cove, Reef) | jede Authenticator-App funktioniert, ohne einen Dienst dazwischen |
+| Kryptografie | [cryptography](https://github.com/pyca/cryptography) (Cove, Reef) | Ed25519-Backup-Signaturen, AES-256-GCM-Backup-Verschlüsselung und versiegelte Geheimnisse in der Datenbank |
+| Kommandozeile | [die Aquarium CLI](#die-aquarium-cli), auf [argparse](https://github.com/python/cpython/blob/main/Lib/argparse.py), [Rich](https://github.com/Textualize/rich) und [prompt_toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) (Cove, Reef) | erzeugt aus dem Befehlskatalog |
 
 **Nach außen**
 
 | Zweck | Werkzeug | Warum dieses |
 | --- | --- | --- |
-| Arbeitsdateien | [das Datei-Gateway](docs/architecture.md#the-glass-wall), auf [fsspec](https://github.com/fsspec/filesystem_spec) und [boltons](https://github.com/mahmoud/boltons) | ein Weg nach `/data`, zu eingebundenen Ordnern und zu Ordnern auf WebDAV- und SFTP-Servern, mit atomarem Schreiben |
-| Eine externe Datenbank | [das Gateway für relationale Datenbanken](docs/architecture.md#the-glass-wall), auf [SQLAlchemy](https://github.com/sqlalchemy/sqlalchemy), [Alembic](https://github.com/sqlalchemy/alembic), [psycopg](https://github.com/psycopg/psycopg) und [PyMySQL](https://github.com/PyMySQL/PyMySQL) | [PostgreSQL](https://github.com/postgres/postgres), [MariaDB](https://github.com/MariaDB/server), [MySQL](https://github.com/mysql/mysql-server) und eine [SQLite](https://github.com/sqlite/sqlite)-Datei, und eine Sicherung bringt die Daten von jeder in jede andere; eine Datenbank, die nicht auf der Liste steht, kommt als Adapter hinter das Gateway |
-| Aufrufe anderer Dienste | [httpx2](https://github.com/pydantic/httpx2) | ein Weg nach draußen, mit Zeitgrenzen und Prüfungen der Adresse |
-| Wiederholungen | [stamina](https://github.com/hynek/stamina) | begrenzte Wiederholungen mit wachsenden Pausen an Gateways, Benachrichtigungen und externen Werkzeugen |
-| Benachrichtigungen | [Apprise](https://github.com/caronc/apprise) | eine Bibliothek für viele Dienste |
-| KI-Agenten | das offizielle [MCP SDK](https://github.com/modelcontextprotocol/python-sdk) | die Werkzeuge werden erzeugt, keines ist von Hand geschrieben |
-| Anmeldung von außen | [django-oauth-toolkit](https://github.com/django-oauth/django-oauth-toolkit) | Zugriffstoken und OAuth-Clients auf einer gepflegten Grundlage |
+| Arbeitsdateien | [das Datei-Gateway](docs/architecture.md#the-glass-wall), auf [fsspec](https://github.com/fsspec/filesystem_spec), [boltons](https://github.com/mahmoud/boltons) und [pathvalidate](https://github.com/thombashi/pathvalidate), für entfernte Ordner [webdav4](https://github.com/skshetry/webdav4), [sshfs](https://github.com/fsspec/sshfs) und [AsyncSSH](https://github.com/ronf/asyncssh) (Cove, Reef) | ein Weg nach `/data`, zu eingebundenen Ordnern und zu Ordnern auf WebDAV- und SFTP-Servern, mit atomarem Schreiben |
+| Eine externe Datenbank | [das Gateway für relationale Datenbanken](docs/architecture.md#the-glass-wall), auf [SQLAlchemy](https://github.com/sqlalchemy/sqlalchemy) und [Alembic](https://github.com/sqlalchemy/alembic) (Cove) | eine [SQLite](https://github.com/sqlite/sqlite)-Datei auf einer lokalen Platte, mit denselben Migrationen und derselben Sicherung wie in Reef, sodass der Code beim Umzug bleibt, wie er ist |
+| Eine externe Datenbank | [das Gateway für relationale Datenbanken](docs/architecture.md#the-glass-wall), auf [SQLAlchemy](https://github.com/sqlalchemy/sqlalchemy), [Alembic](https://github.com/sqlalchemy/alembic), [psycopg](https://github.com/psycopg/psycopg) und [PyMySQL](https://github.com/PyMySQL/PyMySQL) (Reef) | [PostgreSQL](https://github.com/postgres/postgres), [MariaDB](https://github.com/MariaDB/server), [MySQL](https://github.com/mysql/mysql-server) und eine [SQLite](https://github.com/sqlite/sqlite)-Datei, und eine Sicherung bringt die Daten von jeder in jede andere; eine Datenbank, die nicht auf der Liste steht, kommt als Adapter hinter das Gateway |
+| Aufrufe anderer Dienste | [httpx2](https://github.com/pydantic/httpx2), mit einer Brücke für Bibliotheken, die [requests](https://github.com/psf/requests) mitbringen (Cove, Reef) | ein Weg nach draußen, mit Zeitgrenzen und Prüfungen der Adresse |
+| Wiederholungen | [stamina](https://github.com/hynek/stamina) (Cove, Reef) | begrenzte Wiederholungen mit wachsenden Pausen an Gateways, Benachrichtigungen und externen Werkzeugen |
+| Benachrichtigungen | [Apprise](https://github.com/caronc/apprise) (Cove, Reef) | eine Bibliothek für viele Dienste |
+| KI-Agenten | das offizielle [MCP SDK](https://github.com/modelcontextprotocol/python-sdk) mit [Starlette](https://github.com/Kludex/starlette) (Reef) | die Werkzeuge werden erzeugt, keines ist von Hand geschrieben |
+| Anmeldung von außen | [django-oauth-toolkit](https://github.com/django-oauth/django-oauth-toolkit) (Reef) | Zugriffstoken und OAuth-Clients auf einer gepflegten Grundlage |
+| API-Referenz | [Swagger UI](https://github.com/swagger-api/swagger-ui) (Reef) | die Seite „API“ der Verwaltung zeigt jeden Endpunkt, aus dem eigenen Dokument des Programms |
 
 **Die Oberfläche**
 
 | Zweck | Werkzeug | Warum dieses |
 | --- | --- | --- |
-| Die App | [Vue](https://github.com/vuejs/core) 3 mit [TypeScript](https://github.com/microsoft/TypeScript), [Vue Router](https://github.com/vuejs/router), [Pinia](https://github.com/vuejs/pinia), [Pinia Colada](https://github.com/posva/pinia-colada) und [VueUse](https://github.com/vueuse/vueuse) | eine App über der eigenen API des Programms, jede Ansicht auf dieselbe Art gebaut |
-| Das Aussehen | [Tabler](https://github.com/tabler/tabler) auf [Bootstrap](https://github.com/twbs/bootstrap), über [Sass](https://github.com/sass/dart-sass), [Design-Tokens](config/frontend/ui.json) und [Lucide](https://github.com/lucide-icons/lucide)-Icons | ein klares, ruhiges Aussehen, gemacht für Programmoberflächen; das ganze Aussehen ändert sich in einer Datei |
-| Bauteile | [BootstrapVueNext](https://github.com/bootstrap-vue-next/bootstrap-vue-next), [TanStack Table](https://github.com/TanStack/table) und [Virtual](https://github.com/TanStack/virtual) | Fokusführung, Positionierung und ARIA einmal gemacht und von vielen getestet |
-| Formulare, Suche und Code | [Zod](https://github.com/colinhacks/zod), [Fuse.js](https://github.com/krisk/Fuse), [CodeMirror 6](https://code.haverbeke.berlin/codemirror/dev) und [tus](https://github.com/tus/tus-js-client) | erzeugte Formular-Schemas, Sofortsuche in Befehlspalette und Auswahlfeldern, Code- und Diff-Ansichten sowie fortsetzbare Uploads |
-| Diagramme | [Apache ECharts](https://github.com/apache/echarts) | jedes Diagramm der App |
-| Build | [Vite](https://github.com/vitejs/vite) | Dateien mit Hash im Namen, einmal ins Image gebaut |
+| Die App | [Vue](https://github.com/vuejs/core) 3 mit [TypeScript](https://github.com/microsoft/TypeScript), [Vue Router](https://github.com/vuejs/router), [Pinia](https://github.com/vuejs/pinia), [Pinia Colada](https://github.com/posva/pinia-colada) und [VueUse](https://github.com/vueuse/vueuse) (Cove, Reef) | eine App über der eigenen API des Programms, jede Ansicht auf dieselbe Art gebaut |
+| Das Aussehen | [Tabler](https://github.com/tabler/tabler) auf [Bootstrap](https://github.com/twbs/bootstrap), über [Sass](https://github.com/sass/dart-sass), [Design-Tokens](config/frontend/ui.json) und [Lucide](https://github.com/lucide-icons/lucide)-Icons (Cove, Reef) | ein klares, ruhiges Aussehen, gemacht für Programmoberflächen; das ganze Aussehen ändert sich in einer Datei |
+| Bauteile | [BootstrapVueNext](https://github.com/bootstrap-vue-next/bootstrap-vue-next), [TanStack Table](https://github.com/TanStack/table) und [Virtual](https://github.com/TanStack/virtual), [focus-trap](https://github.com/focus-trap/focus-trap) (Cove, Reef) | Fokusführung, Positionierung und ARIA einmal gemacht und von vielen getestet |
+| Formulare, Suche und Code | [Zod](https://github.com/colinhacks/zod), [Fuse.js](https://github.com/krisk/Fuse), [CodeMirror 6](https://code.haverbeke.berlin/codemirror/dev) und [tus](https://github.com/tus/tus-js-client) (Cove, Reef) | erzeugte Formular-Schemas, Sofortsuche in Befehlspalette und Auswahlfeldern, Code- und Diff-Ansichten sowie fortsetzbare Uploads |
+| Schrift und Bewegung | [Geist](https://github.com/vercel/geist-font), [AutoAnimate](https://github.com/formkit/auto-animate), [Motion für Vue](https://github.com/motiondivision/motion-vue) und [NumberFlow](https://github.com/barvian/number-flow) (Cove, Reef) | die Schrift liegt im Image, Listen, Karten und Zahlen bewegen sich ruhig, und wer weniger Bewegung eingestellt hat, bekommt weniger |
+| Dashboard, Listen und Bereiche | [GridStack](https://github.com/gridstack/gridstack.js), [SortableJS](https://github.com/SortableJS/Sortable) und [splitpanes](https://github.com/antoniandre/splitpanes) (Cove, Reef) | die Bausteine `dashboard`, `sortable` und `panes`, jeder auch mit der Tastatur zu bedienen |
+| Installierbare App | [vite-plugin-pwa](https://github.com/vite-pwa/vite-plugin-pwa) mit [Workbox](https://github.com/GoogleChrome/workbox) (Cove, Reef) | der Baustein `installable-app`: ein eigenes Fenster und Icon, ohne App-Store |
+| Logs, Unterschiede und Passwörter | [ansi_up](https://github.com/drudru/ansi_up), [jsdiff](https://github.com/kpdecker/jsdiff) und [zxcvbn-ts](https://github.com/zxcvbn-ts/zxcvbn) (Cove, Reef) | Ausgaben in ihren Farben, Änderungen Wort für Wort und ein Hinweis, wie stark ein Passwort ist |
+| Messen und Adressen | [web-vitals](https://github.com/GoogleChrome/web-vitals) und [ufo](https://github.com/unjs/ufo) (Cove, Reef) | wie schnell die App sich im Browser anfühlt, gemessen, ohne einen Dienst von außen |
+| Fehler- und Wartungsseiten | [htmx](https://github.com/bigskysoftware/htmx) auf Vorlagen von Django (Cove, Reef) | sie erscheinen auch dann, wenn die App selbst nicht lädt |
+| Diagramme | [Apache ECharts](https://github.com/apache/echarts) mit [vue-echarts](https://github.com/ecomfe/vue-echarts) (Cove, Reef) | jedes Diagramm der App |
+| Build | [Vite](https://github.com/vitejs/vite) (Cove, Reef) | Dateien mit Hash im Namen, einmal ins Image gebaut |
 
 **Build und Qualität**
 
 | Zweck | Werkzeug | Warum diese |
 | --- | --- | --- |
-| Basis-Image und Pakete | [Debian slim](https://github.com/debuerreotype/docker-debian-artifacts), per [Digest](https://github.com/opencontainers/image-spec/blob/main/descriptor.md#digests) festgelegt, [python-build-standalone](https://github.com/astral-sh/python-build-standalone), [uv](https://github.com/astral-sh/uv) und [npm](https://github.com/npm/cli) mit Lock-Dateien und Prüfsummen | derselbe Build heute und in einem Jahr |
-| Tests | [pytest](https://github.com/pytest-dev/pytest), [Hypothesis](https://github.com/HypothesisWorks/hypothesis), [Schemathesis](https://github.com/schemathesis/schemathesis), [Vitest](https://github.com/vitest-dev/vitest) mit [MSW](https://github.com/mswjs/msw) und [fast-check](https://github.com/dubzzz/fast-check), [Playwright](https://github.com/microsoft/playwright) mit [axe-core](https://github.com/dequelabs/axe-core) | jede Art von Test hat ihr Werkzeug: Units, erzeugte Fälle, die API aus ihrem eigenen Dokument, die Oberfläche in einem echten Browser mit Prüfungen der Barrierefreiheit |
-| Prüfungen | [ruff](https://github.com/astral-sh/ruff), [mypy](https://github.com/python/mypy) im strengen Modus, [import-linter](https://github.com/import-linter/import-linter), [deptry](https://github.com/osprey-oss/deptry), [vulture](https://github.com/jendrikseipp/vulture), [typos](https://github.com/crate-ci/typos), [Biome](https://github.com/biomejs/biome), [ESLint](https://github.com/eslint/eslint), [stylelint](https://github.com/stylelint/stylelint), [vue-tsc](https://github.com/vuejs/language-tools), [knip](https://github.com/webpro-nl/knip), [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) | jedes prüft, was die anderen nicht können: Python-Stil, strenge Typen, Importe, ungenutzter Code und Rechtschreibung neben TypeScript, Vue, Stilen, Barrierefreiheit und Abhängigkeitsgrenzen |
-| Sicherheit und API | [gitleaks](https://github.com/gitleaks/gitleaks), [syft](https://github.com/anchore/syft), [pip-audit](https://github.com/pypa/pip-audit), [oasdiff](https://github.com/oasdiff/oasdiff), [actionlint](https://github.com/rhysd/actionlint) und [zizmor](https://github.com/zizmorcore/zizmor) | sucht nach durchgesickerten Geheimnissen, erzeugt die SBOM, prüft Python-Abhängigkeiten auf Schwachstellen, schützt den OpenAPI-Vertrag vor inkompatiblen Änderungen und prüft GitHub-Workflows auf Fehler und Sicherheitslücken |
-| Mutationstests | [mutmut](https://github.com/boxed/mutmut) und [Stryker](https://github.com/stryker-mutator/stryker-js) | eines für Python und eines für TypeScript; sie testen die Tests |
+| Basis-Image und Pakete | [Debian slim](https://github.com/debuerreotype/docker-debian-artifacts), per [Digest](https://github.com/opencontainers/image-spec/blob/main/descriptor.md#digests) festgelegt, [python-build-standalone](https://github.com/astral-sh/python-build-standalone), [uv](https://github.com/astral-sh/uv) und [npm](https://github.com/npm/cli) mit Lock-Dateien und Prüfsummen (Cove, Reef) | derselbe Build heute und in einem Jahr |
+| Tests | [pytest](https://github.com/pytest-dev/pytest), [Hypothesis](https://github.com/HypothesisWorks/hypothesis), [Schemathesis](https://github.com/schemathesis/schemathesis), [Vitest](https://github.com/vitest-dev/vitest) mit [MSW](https://github.com/mswjs/msw) und [fast-check](https://github.com/dubzzz/fast-check), [Playwright](https://github.com/microsoft/playwright) mit [axe-core](https://github.com/dequelabs/axe-core), [Vue Test Utils](https://github.com/vuejs/test-utils), [Pillow](https://github.com/python-pillow/Pillow) und [Color.js](https://github.com/color-js/color.js) (Cove, Reef) | jede Art von Test hat ihr Werkzeug: Units, erzeugte Fälle, die API aus ihrem eigenen Dokument, die Oberfläche in einem echten Browser mit Prüfungen der Barrierefreiheit, Kontrast und Bildvergleich |
+| Prüfungen | [ruff](https://github.com/astral-sh/ruff), [mypy](https://github.com/python/mypy) im strengen Modus, [import-linter](https://github.com/import-linter/import-linter), [deptry](https://github.com/osprey-oss/deptry), [vulture](https://github.com/jendrikseipp/vulture), [typos](https://github.com/crate-ci/typos), [Biome](https://github.com/biomejs/biome), [ESLint](https://github.com/eslint/eslint), [stylelint](https://github.com/stylelint/stylelint), [vue-tsc](https://github.com/vuejs/language-tools), [knip](https://github.com/webpro-nl/knip), [dependency-cruiser](https://github.com/sverweij/dependency-cruiser), [type-coverage](https://github.com/plantain-00/type-coverage), gestartet vor jedem Commit über [pre-commit](https://github.com/pre-commit/pre-commit) (Cove, Reef) | jedes prüft, was die anderen nicht können: Python-Stil, strenge Typen, Importe, ungenutzter Code und Rechtschreibung neben TypeScript, Vue, Stilen, Barrierefreiheit und Abhängigkeitsgrenzen |
+| Sicherheit und API | [gitleaks](https://github.com/gitleaks/gitleaks), [syft](https://github.com/anchore/syft), [pip-audit](https://github.com/pypa/pip-audit), [actionlint](https://github.com/rhysd/actionlint) und [zizmor](https://github.com/zizmorcore/zizmor) (Cove, Reef), [oasdiff](https://github.com/oasdiff/oasdiff) (Reef) | sucht nach durchgesickerten Geheimnissen, erzeugt die SBOM, prüft Python-Abhängigkeiten auf Schwachstellen, prüft GitHub-Workflows auf Fehler und Sicherheitslücken (Cove, Reef) und schützt den OpenAPI-Vertrag, auf den sich andere Programme verlassen, vor inkompatiblen Änderungen (Reef) |
+| Helfer drumherum | [pytest-cov](https://github.com/pytest-dev/pytest-cov), [pytest-xdist](https://github.com/pytest-dev/pytest-xdist), [pytest-randomly](https://github.com/pytest-dev/pytest-randomly), [pytest-socket](https://github.com/miketheman/pytest-socket), [pytest-timeout](https://github.com/pytest-dev/pytest-timeout), [django-stubs](https://github.com/typeddjango/django-stubs), [packaging](https://github.com/pypa/packaging), [certifi](https://github.com/certifi/python-certifi), [httpcore](https://github.com/encode/httpcore), [linkify-it-py](https://github.com/tsutsu3/linkify-it-py) und [skills-ref](https://github.com/agentskills/agentskills) für Python; [jsdom](https://github.com/jsdom/jsdom), [Faker](https://github.com/faker-js/faker), [PostCSS](https://github.com/postcss/postcss), [globals](https://github.com/sindresorhus/globals), [vite-plugin-checker](https://github.com/fi3ework/vite-plugin-checker), [Vue DevTools](https://github.com/vuejs/devtools) und [rollup-plugin-visualizer](https://github.com/btd/rollup-plugin-visualizer) für die Web-App (Cove, Reef) | sie messen die Abdeckung, verteilen die Tests in zufälliger Reihenfolge auf die Kerne, halten sie vom Netz fern, geben Django Typen und der Werkbank Beispieldaten und zeigen, woraus der Build besteht |
+| Mutationstests | [mutmut](https://github.com/boxed/mutmut) und [Stryker](https://github.com/stryker-mutator/stryker-js) (Cove, Reef) | eines für Python und eines für TypeScript; sie testen die Tests |
+| Änderungsliste | [git-cliff](https://github.com/orhun/git-cliff) (Cove, Reef) | der Entwurf für das Changelog deines Programms, aus den Commits |
 
 Die vollständige Liste mit der Einsatzregel für jedes Werkzeug ist die Zweck-Tabelle in
 [`rules-stack.md`](.agents/skills/aquarium-stack/references/rules-stack.md). Jede Komponente, die ausgeliefert wird,
@@ -630,7 +704,7 @@ Ein README kann alles behaupten. Das hier steht hinter den Sätzen oben:
 | --- | --- |
 | Schichten und Grenzen | 9 Import-Verträge und die Strukturtests, bei jedem Commit |
 | Die Tests selbst | Mutationstests: Mindestens 80 % der Änderungen, die sie am Code vornehmen, muss ein Test bemerken |
-| Last und Speicher | ein Lasttest (ab dem Paket `standard`) und der Notbetrieb bei knappem Speicher laufen in den Gates `verify` und `full` gegen das Image |
+| Last und Speicher | ein Lasttest (ab dem Paket `standard`) und der Notbetrieb bei knappem Speicher laufen in den Gates `verify` und `full` gegen das Image jeder Variante (Cove, Reef) |
 | Die API | jede Operation des OpenAPI-Dokuments wird mit erzeugten gültigen und ungültigen Eingaben aufgerufen |
 | Die Oberfläche | Browsertests mit Prüfungen der Barrierefreiheit, Kontrast in beiden Farbschemata gemessen, ein Bildvergleich |
 | Lieferkette | Audits der Python- und npm-Pakete, ein Lizenz-Audit, eine Suche nach Geheimnissen über die ganze Geschichte |
@@ -638,7 +712,7 @@ Ein README kann alles behaupten. Das hier steht hinter den Sätzen oben:
 | Verhalten | mehr als 3.000 Testfunktionen in Python und mehr als 500 Testfälle in TypeScript, von Unit-Tests bis zu End-to-End-Läufen gegen das Image, wie es ausgeliefert wird |
 
 Das Template beweist all das für Aquarium Core mit jedem Release; für deinen eigenen Code wählst du, wie viel davon
-läuft. Die Gates laufen auf x86-64 und auf ARM64. Was jede Stufe ausführt, beschreibt
+läuft. Die Gates laufen für Cove und für Reef, auf x86-64 und auf ARM64. Was jede Stufe ausführt, beschreibt
 [docs/development.md](docs/development.md#the-gates).
 
 **Wo du eine Aussage nachprüfst.**
@@ -647,7 +721,9 @@ läuft. Die Gates laufen auf x86-64 und auf ARM64. Was jede Stufe ausführt, bes
 | --- | --- |
 | jeder Schutz hat einen Test | [docs/security.md](docs/security.md) |
 | eine Anfrage übersteht das Ende ihres Workers und ändert nichts doppelt | [`steward.py`](src/app/entrypoints/web/steward.py), [`once.py`](src/app/platform/once.py) und ihre Tests |
-| eine Sicherung zieht zwischen allen vier Datenbanken um, und jeder Wert kommt zurück | [`test_external_backup_contract.py`](tests/contract/test_external_backup_contract.py) |
+| wer in Cove schreibt, kommt der Reihe nach dran, und keine Änderung geht verloren | [`write_queue.py`](variants/cove/src/app/platform/write_queue.py), [`test_write_queue.py`](variants/cove/tests/unit/platform/test_write_queue.py) |
+| in Reef schreiben viele Prozesse zugleich, und ein Konflikt läuft noch einmal | [`base.py`](variants/reef/src/app/platform/sqlite_backend/base.py), [`test_database_engine.py`](variants/reef/tests/unit/platform/test_database_engine.py) |
+| eine Sicherung bringt die externe SQLite-Datei zurück (Cove, Reef) und zieht zwischen allen vier Datenbanken um (Reef), und jeder Wert kommt zurück | [`test_external_backup_contract.py`](tests/contract/test_external_backup_contract.py) |
 | nichts Internes wächst ohne Grenze | [`data_map.toml`](config/build/data_map.toml), [`test_internal_stores.py`](tests/structure/test_internal_stores.py) |
 | die Schichten halten | die Import-Verträge in [`pyproject.toml`](pyproject.toml), [`tests/structure`](tests/structure) |
 | die Zahlen des Lasttests | [`load_test.py`](scripts/load_test.py), [docs/operations.md](docs/operations.md#load-test) |
@@ -658,7 +734,7 @@ verworfenen Alternativen:
 
 | Entscheidung | Wo sie begründet ist |
 | --- | --- |
-| SQLite mit mehreren Schreibern statt eines Datenbankservers | DAT-11 in [`rules-persistence.md`](.agents/skills/aquarium-data/references/rules-persistence.md), [docs/data.md](docs/data.md) |
+| SQLite mit einer Warteschlange zum Schreiben (Cove) oder mit mehreren Schreibern (Reef) statt eines Datenbankservers | DAT-11 in [`rules-persistence.md`](.agents/skills/aquarium-data/references/rules-persistence.md), [docs/data.md](docs/data.md) |
 | ein eigener Supervisor statt eines Prozessverwalters | CTR-15 in [`rules-processes.md`](.agents/skills/aquarium-operations/references/rules-processes.md) |
 | Caches ohne Cache-Server | DAT-18 in [`rules-persistence.md`](.agents/skills/aquarium-data/references/rules-persistence.md) |
 | Polling statt stehender Verbindungen | UI-02 in [`rules-server.md`](.agents/skills/aquarium-backend/references/rules-server.md) |
@@ -691,8 +767,8 @@ raten muss:
 - Die Regeln enthalten eine Methode für die Fehlersuche: zuerst ein Befehl, der den Fehler nachstellt, dann die
   belegte Ursache, dann ein Test, dann die Behebung.
 
-Dein Agent liest all das aus dem laufenden Programm, über die Kommandozeile oder, mit dem Baustein
-`external-access`, über MCP. Die bekannten Probleme mit dem, was hilft, vom Bau bis zu den Verbindungen, und die
+Dein Agent liest all das aus dem laufenden Programm, über die Kommandozeile (Cove, Reef) oder, mit dem Baustein
+`external-access`, über MCP (Reef). Die bekannten Probleme mit dem, was hilft, vom Bau bis zu den Verbindungen, und die
 Grenzen des Programms stehen in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 **Bitte sag mir Bescheid.** Wenn du einen Fehler findest oder dir einfach etwas auffällt, das falsch aussieht,
@@ -700,7 +776,7 @@ Grenzen des Programms stehen in [docs/troubleshooting.md](docs/troubleshooting.m
 eine Beobachtung ist willkommen, es muss kein fertiger Fehlerbericht sein. Das Formular fragt nach dem, was am meisten
 hilft:
 
-- die Versionszeile von `aquarium --version`,
+- die Versionszeile von `aquarium --version`, sie nennt auch die Variante,
 - die Ausgabe von `scripts/doctor`,
 - was du getan hast, was du erwartet hast und was stattdessen geschehen ist,
 - den Eintrag des Fehlers (`type error <ID>`), falls es einen gibt.
@@ -753,13 +829,14 @@ starten.
 | `src/app/` | das Programm: Kernel, Plattform, Module, Befehlskatalog, Einstiegspunkte |
 | `frontend/` | die Vue-App |
 | `config/` | Verhalten (`backend/`), der Build (`build/`), Aussehen und Texte (`frontend/`), die Einstellungen, die Nutzer ändern (`settings/`) |
+| `variants/cove/`, `variants/reef/` | was nur Cove oder nur Reef hat; in deinem Projekt liegt das der gewählten Variante an seinem normalen Platz, und den Ordner gibt es nicht mehr |
 | `docs/` | die Dokumentation des Programms |
 | `docs/reference/` | eine Offline-Referenz der Oberflächenteile, für Agenten; sie ist Dokumentation |
 | `reference/` | die Referenzdaten, die das Programm mitbringt, als CSV-Seeds; sie sind Daten |
 | `tests/` | die Tests nach Art: `unit`, `integration`, `contract`, `structure`, `browser`, `e2e` |
 | `scripts/` | die Befehle der Tabelle oben |
 | `toolchain/` | ein lokaler Cache für die wenigen Build-Dateien ohne verlässliche Quelle; Git ignoriert ihn |
-| `Dockerfile`, `compose.yaml`, `compose.dev.yaml`, `compose.database.yaml`, `.env.example` | das Image, das Programm im Betrieb, der Dev-Container, PostgreSQL, MariaDB oder MySQL für den Baustein `external-db`, die Werte für deinen Rechner |
+| `Dockerfile`, `compose.yaml`, `compose.dev.yaml`, `compose.database.yaml`, `.env.example` | das Image, das Programm im Betrieb, der Dev-Container, PostgreSQL, MariaDB oder MySQL für den Baustein `external-db` (Reef), die Werte für deinen Rechner |
 | `pyproject.toml`, `uv.lock` | das Projekt, seine Python-Pakete und die Konfiguration der Werkzeuge |
 | `.devcontainer/` | der Dev-Container für Editoren |
 | `biome.json`, `.pre-commit-config.yaml`, `.gitattributes`, `.gitignore`, `.dockerignore` | die Einstellungen der Prüfungen, der Hooks, von Git und von Docker |
@@ -782,6 +859,9 @@ starten.
   Release, das sie enthält, auch einem kleinen, als Schritte für bestehende Projekte, Sicherheitskorrekturen zuerst,
   und dein Agent setzt sie in deinem Projekt als eigenen Schritt um. So bekommt ein bestehendes Projekt weiter
   Korrekturen und Verbesserungen, und du entscheidest, wann.
+- **Von Cove nach Reef:** `scripts/update_standards variant reef` legt den Code der größeren Variante bereit, Git
+  übernimmt nur den Unterschied, und eine Sicherung bringt die Daten
+  ([docs/installation.md](docs/installation.md#moving-to-a-larger-variant)).
 - **Ein laufendes Programm:** Starte das neue Image auf denselben Volumes. Das Programm sichert zuerst und migriert
   dann. Schlägt eine Migration fehl, stellt es die Daten wieder her und sagt es.
 
@@ -800,8 +880,8 @@ begegnest. Die vollständige Tabelle steht in [docs/troubleshooting.md](docs/tro
 | --- | --- | --- |
 | `scripts/doctor` hält bei WSL1 oder bei Windows ohne WSL an | Docker braucht einen Linux-Kernel | installiere WSL2, wie die Meldung es beschreibt |
 | `kernel_too_old` | der Kernel ist älter als 5.3, den Aquarium Core braucht | aktualisiere das Betriebssystem des Hosts |
-| `shm_too_small` | der Container hat Dockers Standard von 64 MiB Shared Memory | starte ihn wie in `compose.yaml`, mit `shm_size: 1g` |
-| `cache_not_tmpfs` | `/run/aquarium` ist kein tmpfs | binde es wie in `compose.yaml` ein |
+| `shm_too_small` (Reef) | der Container hat Dockers Standard von 64 MiB Shared Memory | starte ihn wie in `compose.yaml`, mit `shm_size: 1g` |
+| `cache_not_tmpfs` (Reef) | `/run/aquarium` ist kein tmpfs | binde es wie in `compose.yaml` ein |
 | `config_volume_network`, `config_volume_fuse` | `/config` liegt auf einer Netzfreigabe oder einem FUSE-Dateisystem, wo die Datenbanken Schaden nähmen | lege `/config` auf eine lokale Platte; unter Unraid unter `/mnt/cache/appdata/` |
 | `data_volume_not_mounted` | `/data` fehlt | binde es ein; das Programm schreibt nie stattdessen in den Container |
 | `config_volume_not_writable`, `data_volume_not_writable` | der Benutzer des Containers darf den Ordner nicht beschreiben | gib den Ordner diesem Benutzer, oder starte mit `--user`, gesetzt auf dessen Eigentümer |
@@ -842,20 +922,27 @@ siehe „Aktualisieren“ unter [Arbeiten mit Aquarium](#arbeiten-mit-aquarium).
 **„Das sind viele Regeln.“** Stimmt, und du musst sie nicht lesen. Dein Agent liest sie. Für dich gibt es diese
 Seite und die Dokumente in [`docs/`](docs).
 
-**Grenzen, die du kennen solltest.** Aquarium-Programme rechnen nur auf der CPU, und ein Container arbeitet immer nur
-mit den Daten einer einzigen Installation, es gibt also keine Skalierung über mehrere Maschinen. Es läuft auf einem
-Server in der Cloud genauso wie zu Hause, aber immer als dieser eine Container: Eine Sperre weist einen zweiten auf
-denselben Daten ab, mehrere Kopien hinter einem Load Balancer gehen also nicht
-([docs/installation.md](docs/installation.md#a-server-in-the-cloud)). Dafür ist Aquarium Atoll geplant. Die internen
-Daten brauchen eine lokale Platte. Die externen Datenbanken, die es unterstützt, sind PostgreSQL, MariaDB, MySQL und
-eine SQLite-Datei; eine andere braucht zuerst einen Adapter.
+**„Muss ich die Größe gleich richtig wählen?“** Nein. Wenn du unsicher bist, fang mit Cove an: Es kann später nach Reef
+umziehen, mit deinem Code, deinen Konten und deinen Daten. Nur zurück geht es nicht.
+
+**„Ist Cove eine abgespeckte Fassung mit weniger Qualität?“** Nein. Cove kann weniger zugleich und braucht dafür weniger
+Speicher. Oberfläche, Anmeldung, Sicherung, Regeln und Tests sind dieselben wie in Reef.
+
+**Grenzen, die du kennen solltest.** Cove hat einen Web-Worker und schreibt der Reihe nach, es ist also für wenige
+Benutzer gemacht, und von außen erreichen es keine anderen Programme; für beides gibt es Reef. Aquarium-Programme
+rechnen nur auf der CPU, und ein Container arbeitet immer nur mit den Daten einer einzigen Installation, es gibt also
+keine Skalierung über mehrere Maschinen. Es läuft auf einem Server in der Cloud genauso wie zu Hause, aber immer als
+dieser eine Container: Eine Sperre weist einen zweiten auf denselben Daten ab, mehrere Kopien hinter einem Load Balancer
+gehen also nicht ([docs/installation.md](docs/installation.md#a-server-in-the-cloud)). Dafür ist Aquarium Atoll geplant.
+Die internen Daten brauchen eine lokale Platte. Als externe Datenbank unterstützt es eine SQLite-Datei (Cove) oder
+PostgreSQL, MariaDB, MySQL und eine SQLite-Datei (Reef); eine andere braucht zuerst einen Adapter.
 
 ## FAQ
 
-Die Fragen, die Leser stellen, beantwortet [docs/faq.md](docs/faq.md), jede kurz und mit einem Link zu den
-Einzelheiten: warum Django und Granian und nicht FastAPI, warum Tabler, warum SQLite innen und warum
-sqlite-multiwriter, warum kein Redis, kein Celery und keine WebSockets, ob es unter Windows oder macOS läuft, wie du
-ein vorhandenes Programm umwandelst, und mehr. Die Seite ist auf Englisch.
+Die Fragen, die Leser stellen, beantwortet [docs/faq.md](docs/faq.md), jede kurz und mit einem Link zu den Einzelheiten:
+warum Django und Granian und nicht FastAPI, warum Tabler, warum SQLite innen, warum ein Schreiber zur selben Zeit genügt
+(Cove) und warum sqlite-multiwriter (Reef), warum kein Redis, kein Celery und keine WebSockets, ob es unter Windows oder
+macOS läuft, wie du ein vorhandenes Programm umwandelst, und mehr. Die Seite ist auf Englisch.
 
 ## Über den Namen
 
@@ -868,14 +955,17 @@ Aquarium kommt von einem Entwickler aus der Praxis, der es selbst seit Langem ru
 
 ## Wie es weitergeht
 
-Die beiden anderen Varianten [der Familie](#welche-passt-zu-dir):
+Die Varianten [der Familie](#welche-passt-zu-dir):
 
-- **Aquarium Cove** ist in Entwicklung. Es wird die leichte Variante, für kleine Programme: weniger Funktionen, dieselbe
+- **Aquarium Cove** ist einsatzbereit. Es ist die leichte Variante, für kleine Programme: weniger Funktionen, dieselbe
   Sicherheit und Qualität.
+- **Aquarium Reef** ist einsatzbereit. Es ist die mittlere Variante, für mittelgroße Programme: viele Prozesse, mehrere
+  Schreiber, Datenbankserver und Zugriff von außen.
 - **Aquarium Atoll** ist geplant. Es wird die große, asynchrone Variante, mit mehreren Containern und Raum für mehr Last
   und für Dinge wie eine GPU.
 
-Noch kann man keine von beiden benutzen, deshalb hängt nichts auf dieser Seite von ihnen ab.
+Atoll kann man noch nicht benutzen, deshalb hängt nichts auf dieser Seite davon ab. Cove und Reef werden weiter
+gepflegt, wenn es da ist: Jede Korrektur, die beide betrifft, kommt in beide.
 
 ## Dokumentation
 
@@ -884,6 +974,8 @@ Die Dokumentation ist auf Englisch. Jedes Dokument mit einem Satz, in der Reihen
 
 | Dokument | Was es abdeckt |
 | --- | --- |
+| [Aquarium Cove](variants/cove/README.de.md) | was Cove ausmacht und wann es passt |
+| [Aquarium Reef](variants/reef/README.de.md) | was Reef ausmacht und wann es passt |
 | [AQUARIUM_CORE.md](AQUARIUM_CORE.md) | was Aquarium Core ist: seine Teile, wie sie im Container sitzen und wie sie geprüft werden |
 | [docs/why.md](docs/why.md) | warum es Aquarium gibt, die Ideen dahinter und die Einwände gegen den Stack mit ihren Antworten |
 | [docs/terms.md](docs/terms.md) | jeder Name, den Aquarium einer Sache gibt, mit seiner genauen Bedeutung |
@@ -899,7 +991,7 @@ Die Dokumentation ist auf Englisch. Jedes Dokument mit einem Satz, in der Reihen
 | [docs/security.md](docs/security.md) | das Bedrohungsmodell mit dem Test für jeden Schutz |
 | [docs/development.md](docs/development.md) | der Dev-Container, die Gates und die Tests |
 | [docs/build.md](docs/build.md) | das Image und die Toolchain |
-| [docs/cli.md](docs/cli.md), [docs/api.md](docs/api.md), [docs/mcp.md](docs/mcp.md) | die drei Zugänge für Menschen, Skripte und Agenten |
+| [docs/cli.md](docs/cli.md), [docs/api.md](docs/api.md), [docs/mcp.md](docs/mcp.md) | die Zugänge für Menschen, Skripte und Agenten: Kommandozeile und API (Cove, Reef), MCP (Reef) |
 | [SECURITY.md](SECURITY.md) | wie man eine Sicherheitslücke privat meldet |
 
 ## Lizenz und Dank

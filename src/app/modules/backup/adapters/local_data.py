@@ -19,11 +19,13 @@ from pathlib import Path
 from app.kernel.errors import AdapterError
 from app.modules.backup.application.ports.backup_ports import Snapshot
 from app.modules.backup.domain.archive import ManifestFile
-from app.platform import locks
+from app.platform import documents, locks  # aquarium:part scribe
+
+# aquarium:without scribe from app.platform import database_engine, documents, locks
 from app.platform.config_files import ConfigFiles
 from app.platform.database import reading
 from app.platform.files import parse_json
-from app.platform.volumes import PROBE_PREFIX
+from app.platform.volumes import PROBE_PREFIX, VARIANT_FILE
 
 # Never backed up or replaced: lock files belong to the running processes (`serve` holds
 # .instance.lock).
@@ -40,6 +42,7 @@ ALWAYS_EXCLUDED = frozenset(
         "update.partial",
         "update.failed",
         "work",
+        VARIANT_FILE,  # it names whose data this is, never the one a backup comes from
     }
 )
 _RESTORE_PREFIX = ".restore-"
@@ -48,8 +51,9 @@ _JOURNAL = f"{_RESTORE_PREFIX}journal"
 STAGING_PREFIX = ".staging-"
 # SQLite's and the database engine's own files beside a database (DAT-11); the
 # snapshot of the database contains their content.
-_SQLITE_COMPANIONS = re.compile(r".+-(wal|shm|journal|mw[.\w]*)$")  # aquarium:variant reef
-_SQLITE_HEADER = b"SQLite format 3\x00"
+_SQLITE_COMPANIONS = re.compile(r".+-(wal|shm|journal|mw[.\w]*)$")  # aquarium:part many-writers
+# aquarium:without many-writers _SQLITE_COMPANIONS = re.compile(r".+-(wal|shm|journal)$")
+_SQLITE_HEADER = b"SQLite format 3\x00"  # aquarium:part many-writers
 # How long a backup may wait for a writer, as the program's own connections do.
 _BUSY_SECONDS = 30
 # A staging folder this old belongs to no running backup any more.
@@ -98,7 +102,8 @@ class LocalData:
             folder.mkdir(parents=True)
             files, schemas = [], {}
             for path in self._files():
-                relative = path.relative_to(self._config).as_posix()
+                relative = path.relative_to(self._config).as_posix()  # aquarium:part scribe
+                # aquarium:without scribe relative = documents.backup_name(self._config, path)
                 target = folder / relative
                 copied, version = _copy(path, target)
                 if not copied:
@@ -127,7 +132,12 @@ class LocalData:
 
     def current(self) -> tuple[str, ...]:
         """Returns the files a restore replaces or removes."""
+        # aquarium:begin part scribe
         return tuple(path.relative_to(self._config).as_posix() for path in self._files())
+        # aquarium:end part scribe
+        # aquarium:without scribe config = self._config
+        # aquarium:without scribe name = documents.backup_name
+        # aquarium:without scribe return tuple(name(config, path) for path in self._files())
 
     def staging(self) -> Path:
         """Makes an empty folder on /config to restore into, so that the switch is a rename."""
@@ -150,7 +160,13 @@ class LocalData:
             AdapterError: A step failed; the data is as before, or the next start puts it back.
         """
         files = self._writer
+        documents.take_from_backup(folder)
+        # aquarium:without scribe # Not in the backup: the current one stays.
+        # aquarium:without scribe others = documents.keep(self._config, folder, self._kept_out)
+        # aquarium:without scribe for relative in others:
+        # aquarium:begin part scribe
         for relative in sorted(self._kept_out):  # not in the backup: the current one stays
+            # aquarium:end part scribe
             current, restored = self._config / relative, folder / relative
             if current.is_file() and not restored.exists():
                 mode = stat.S_IMODE(current.stat().st_mode)  # such as the key's 0640
@@ -339,7 +355,10 @@ def _copy(path: Path, target: Path) -> tuple[bool, int | None]:
     """
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
-        if _is_sqlite(path):
+        # aquarium:without many-writers if documents.copy_into_backup(path, target):
+        # aquarium:without many-writers     return True, None
+        # aquarium:without many-writers if database_engine.is_database(path):
+        if _is_sqlite(path):  # aquarium:part many-writers
             return True, _copy_database(path, target)
         shutil.copy2(path, target)
     except FileNotFoundError:
@@ -347,12 +366,14 @@ def _copy(path: Path, target: Path) -> tuple[bool, int | None]:
     return True, None
 
 
+# aquarium:begin part many-writers
 def _is_sqlite(path: Path) -> bool:
     """SQLite by its header, whatever the file is called."""
     with path.open("rb") as file:
         return file.read(len(_SQLITE_HEADER)) == _SQLITE_HEADER
 
 
+# aquarium:end part many-writers
 def _copy_database(source: Path, target: Path) -> int:
     """Copies a database consistently and returns its schema version (BAK-02, BAK-03).
 

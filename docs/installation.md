@@ -454,6 +454,57 @@ restore keeps that record. Settings from environment variables and Docker secret
 new computer as before. Without the Docker secret `backup_signing_key` the new installation has a new key, and with
 `backup.signature: strict` it asks you to confirm the fingerprint of the old one.
 
+<!-- aquarium:begin variant cove -->
+## Moving to a larger variant
+
+A program made as Aquarium Cove can move to Aquarium Reef when it outgrows the light variant. The interface, the
+modules, the accounts and the data stay the same; the code of Aquarium underneath is exchanged. There is no way back,
+and none from Reef to Cove: a program of the light variant refuses the backup of a larger one (`backup_other_variant`).
+
+**The code.** On a new branch, with nothing uncommitted, in the project's folder:
+
+```bash
+git switch -c move-to-reef
+mkdir ../aquarium-move
+scripts/update_standards variant reef --target ../aquarium-move
+git fetch ../aquarium-move && git cherry-pick --no-commit FETCH_HEAD
+```
+
+The first commit in that folder is Aquarium's own code as your project has it, the second the same version as Reef, both
+without the building blocks, languages and tools you left out. Git carries over only the difference. Your modules, your
+pages and your tests are not in it. Where you changed a file of Aquarium yourself, on the same lines, Git stops and
+marks both sides (`both modified`); keep your change where it still applies.
+
+Then the lock files and the files that commands write follow the new variant (`scripts/licenses` writes the tool
+directory under Reef's name), and the checks prove the result:
+
+```bash
+git rm --quiet reference/seed/reference.json
+git checkout FETCH_HEAD -- uv.lock frontend/package-lock.json
+scripts/dev --no-build uv lock
+scripts/dev --no-build sh -c 'cd frontend && npm install --package-lock-only --ignore-scripts --no-audit --no-fund'
+scripts/update_toolchain fetch
+scripts/licenses generate
+scripts/dev python scripts/generate_docs.py
+scripts/gates full
+```
+
+The lock files start from those of Aquarium and get your own packages again, so packages that others bring may come in
+another version: look at `git diff --cached uv.lock frontend/package-lock.json` before you commit.
+
+What only Reef offers, such as access from outside, is not switched on by the move: `scripts/prune --restore` brings a
+building block afterward.
+
+**The data.** It travels in a backup, so the old program stays as it is until the new one runs:
+
+1. In the running program, make a backup: `docker compose exec app <program> backup`. Then stop it with
+   `docker compose down`.
+2. Give the new program an empty `/config`: another folder in `CONFIG_PATH`, or another named volume. `/data` stays.
+   Keep the old `/config`; the new program refuses to start on it (`config_other_variant`).
+3. Build and start the new program, and restore the backup on the setup page, as on [a new computer](#a-new-computer).
+4. Sign in and look at your data. If something is wrong, start the old version again on the old `/config`.
+
+<!-- aquarium:end variant cove -->
 ## Removing
 
 `docker compose down` removes the container and keeps both volumes: started again, the program finds everything as
@@ -486,7 +537,7 @@ fields.
 | Stop timeout | 60 seconds, so that a running job may end and save its state |
 | tmpfs `/run/aquarium` | `size=33%` with the mode 1777, as `compose.yaml` mounts it: the folder in which the processes meet; the size is only a ceiling, a third of the host's memory, which the kernel measures at each start and which reserves nothing |
 | Cache on `/run/aquarium` | the cache every process shares lies on this tmpfs, and the memory regulator gives it at most half; the tmpfs has at least 64 MiB, and the program does not start without it (`cache_not_tmpfs`) | <!-- aquarium:part rack-cache -->
-| Shared memory (`shm_size`) | `1g`, as `compose.yaml` sets it: the database engine maps the files its processes share into `/dev/shm`; a ceiling that reserves nothing. Docker's own 64 MiB are too little: the program does not start below the files of three databases whole (`shm_too_small`) |
+| Shared memory (`shm_size`) | `1g`, as `compose.yaml` sets it: the database engine maps the files its processes share into `/dev/shm`; a ceiling that reserves nothing. Docker's own 64 MiB are too little: the program does not start below the files of three databases whole (`shm_too_small`) | <!-- aquarium:variant reef -->
 | Cap on the jobs | `JOBS_MAX_PARALLEL`, optional and empty ([operations.md](operations.md#capacity-and-memory)) |
 | Cap on the web workers | `WEB_MAX_WORKERS`, optional and empty | <!-- aquarium:part worker-limit -->
 | Health check | keep the one of the image; the system then shows whether the program is healthy |

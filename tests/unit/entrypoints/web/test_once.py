@@ -3,7 +3,7 @@
 import logging
 import sqlite3
 from collections.abc import Callable
-from contextlib import closing
+from contextlib import closing  # aquarium:variant reef
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,8 +18,10 @@ from app.entrypoints.web.once import OnceMiddleware
 from app.entrypoints.web.wsgi import SITE
 from app.kernel.events import Event
 from app.platform import once, request_ids
-from app.platform.database import DatabaseBusyError, uri
-from app.platform.once_run import TwoDatabasesError
+from app.platform.database import DatabaseBusyError, uri  # aquarium:part many-writers
+
+# aquarium:without many-writers from app.platform.database import DatabaseBusyError
+from app.platform.once_run import LostCommit, TwoDatabasesError
 from app.platform.routers import CORE, PROGRAM
 from databases import core_database
 
@@ -44,7 +46,7 @@ def _request(
         method, "/api/v1/thing", body, content_type="application/json", headers=headers
     )
     request.META[SITE] = SimpleNamespace(
-        app=SimpleNamespace(paths=SimpleNamespace(development=development))
+        app=SimpleNamespace(commands=(), paths=SimpleNamespace(development=development))
     )
     return request
 
@@ -191,6 +193,7 @@ def test_a_commit_that_lost_rolls_back_and_answers_503_for_the_steward_to_send_a
     assert request_ids.answered(key) is None
 
 
+# aquarium:begin variant reef
 def test_a_real_conflict_with_another_writer_answers_503_and_the_request_sent_again_runs_once(
     tmp_path: Path,
 ) -> None:
@@ -229,6 +232,7 @@ def test_a_real_conflict_with_another_writer_answers_503_and_the_request_sent_ag
     assert _model(CORE).objects.get(key=1).status == 202  # each raise once
 
 
+# aquarium:end variant reef
 def test_the_log_line_waits_for_the_answer_and_a_503_logs_nothing() -> None:
     noted: list[int] = []
 
@@ -296,6 +300,7 @@ def test_a_request_without_an_id_runs_in_one_transaction_and_stores_nothing() ->
     assert _model(CORE).objects.filter(key__gte=1000).count() == 0
 
 
+# aquarium:begin part many-writers
 def test_a_change_runs_on_the_threads_connections_for_changes_and_a_read_does_not() -> None:
     """A commit that lost makes the engine serialize its connection's next transactions; the
     requests that only read never use that connection (platform/change_connections.py)."""
@@ -313,6 +318,7 @@ def test_a_change_runs_on_the_threads_connections_for_changes_and_a_read_does_no
     assert connections[CORE] is django
 
 
+# aquarium:end part many-writers
 def test_a_command_line_call_that_loses_inside_runs_again_and_never_commits_a_half() -> None:
     """A lost statement in the use case is no refusal: the CLI commits nothing of that try."""
     from app.entrypoints.cli.run import _committed  # noqa: PLC0415 - the CLI's own
@@ -329,7 +335,7 @@ def test_a_command_line_call_that_loses_inside_runs_again_and_never_commits_a_ha
         return "done"
 
     app: Any = SimpleNamespace(paths=SimpleNamespace(development=True))
-    command: Any = SimpleNamespace(name="edit thing")
+    command: Any = SimpleNamespace(name="edit thing", long=False)
     done = _committed(
         app,
         command,
@@ -339,3 +345,17 @@ def test_a_command_line_call_that_loses_inside_runs_again_and_never_commits_a_ha
         replayed=lambda _answer: "again",
     )
     assert (done, len(tries), _changes()) == ("done", 2, {2})
+
+
+def test_a_command_that_gives_up_names_the_busy_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An error of the program with its text, never an unexpected one."""
+    from app.entrypoints.cli import run  # noqa: PLC0415 - the CLI's own
+
+    monkeypatch.setattr(run, "CONFLICT_SECONDS", 0.0)
+
+    def lose() -> None:
+        raise LostCommit("")
+
+    with pytest.raises(DatabaseBusyError) as refused:
+        run._until_committed(lose)
+    assert refused.value.params == {"file": "core.sqlite", "tries": 1}

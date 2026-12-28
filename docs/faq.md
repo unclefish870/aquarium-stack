@@ -12,8 +12,8 @@ common problems and their fixes are in [troubleshooting.md](troubleshooting.md).
 ### What kind of program is Aquarium made for?
 
 A complete self-hosted program with its own logic and a web interface, meant to run for years on a home server or a NAS
-and built with an AI agent. Aquarium is a family with a variant for each size of program. The one you can use today is
-Aquarium Reef, for mid-sized programs. Aquarium Cove, for small programs, is in development; Aquarium Atoll, for several
+and built with an AI agent. Aquarium is a family with a variant for each size of program. Two of them you can use today:
+Aquarium Cove, for small programs with a few users, and Aquarium Reef, for mid-sized ones. Aquarium Atoll, for several
 containers and work on a GPU, is planned. Which one suits you is in the
 [README](../README.md#which-one-suits-you). A small command-line tool or a cluster is not what Aquarium is for.
 
@@ -89,8 +89,9 @@ short record of why ([architecture.md](architecture.md#purpose-table)).
 
 Django's accounts, sessions and security middleware are mature, and many people and models know them well. Aquarium
 uses Django for exactly that and keeps the business logic outside of it, in use cases that the CLI, the API and the
-jobs share. Granian runs one small server per web worker, which lets Aquarium Core add, drain or renew a single
-worker while the others keep serving ([architecture.md](architecture.md#processes)).
+jobs share. Granian runs one small server per web worker ([architecture.md](architecture.md#processes)).
+In Reef, that lets Aquarium Core add, drain or renew a single worker while the others keep serving. <!-- aquarium:variant reef -->
+In Cove, it lets Aquarium Core renew the one worker in a quiet moment, while the Steward holds the requests. <!-- aquarium:variant cove -->
 
 ### Why Tabler and Bootstrap, and not Tailwind?
 
@@ -117,24 +118,40 @@ value, key and counter. The steps are in [data.md](data.md#moving-to-another-dat
 <!-- aquarium:end part database-servers -->
 <!-- aquarium:end block external-db -->
 <!-- aquarium:begin variant reef -->
-### Why not plain SQLite, with one writer at a time?
+### Reef: why not plain SQLite, with one writer at a time?
 
 Plain SQLite lets one connection write at a time, and every other writer waits for it. In an Aquarium program, the web
 workers, the jobs and the command line all write. With sqlite-multiwriter, each transaction works on a snapshot of its
 own, and only two that touch the same page conflict. The load test in the verify and full gates runs against exactly
 this ([operations.md](operations.md#load-test)).
 
-### Why TinyDB next to SQLite?
+### Reef: why TinyDB next to SQLite?
 
 They do different jobs. TinyDB holds documents without a fixed structure that are mostly read, which every process
 keeps in memory with a query cache; everything relational, counters and values that change often stay in SQLite
 ([data.md](data.md#documents)).
 
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+### Cove: is one writer at a time enough?
+
+For a few users, yes. SQLite lets one connection write at a time, so in an Aquarium program whoever writes stands in one
+queue: the web, the jobs and the command line each get their turn, in order, and reads never wait. A request
+joins it only at its first write, so its turn usually takes milliseconds; whatever takes longer belongs in a job, which
+writes in short steps. The load test in the verify and full gates runs against exactly this
+([operations.md](operations.md#load-test)). A program that many people use at once is better off as the larger variant.
+
+### Cove: why documents next to the tables?
+
+They do different jobs. The documents have no fixed structure and are mostly read; everything relational, counters and
+values that change often stay in the tables. Both are files of SQLite, so nothing else has to be installed or learned
+([data.md](data.md#documents)).
+
+<!-- aquarium:end variant cove -->
 ### Why no Redis and no Celery?
 
-Both are good tools, and both mean more moving parts to run and to watch. For one container on one machine, files on
-a tmpfs do what the cache needs, and a queue in the database does what the jobs need. Each job runs as a process of
+Both are good tools, and both mean more moving parts to run and to watch. For one container on one machine, its own
+memory does what the cache needs, and a queue in the database does what the jobs need. Each job runs as a process of
 its own, and work that was interrupted can continue after a restart, which matters on machines that reboot for
 updates ([architecture.md](architecture.md#processes)).
 
@@ -184,8 +201,8 @@ the data as it was and says so. Going back after a successful update restores th
 `scripts/update_standards apply` replaces only the files that belong to the template: the skills, the pointer files, the
 marked blocks of `AGENTS.md` and the chat package in `chat/`. Fixes and changes to the code of the foundation come with
 every release that has them, a patch release too, as steps under `### Code changes` in the changelog, security fixes
-first, and your agent carries them out in your project as a step of its own ([build.md](build.md#standards-updates)). A project
-that is several releases behind takes them one after the other; none is skipped.
+first, and your agent carries them out in your project as a step of its own ([build.md](build.md#standards-updates)). A
+project that is several releases behind takes them one after the other; none is skipped.
 
 ## Running it
 
@@ -231,8 +248,8 @@ signs the user out everywhere ([operations.md](operations.md#web-interface)).
 
 ### Where does a new function start?
 
-In the catalog of commands: one entry gives the command, the endpoint of the API and the tool for agents. The use
-case, its port and its adapter follow the layers ([architecture.md](architecture.md#a-new-function),
+In the catalog of commands: one entry gives the command, the endpoint of the API and, with access from outside, the tool
+for agents. The use case, its port and its adapter follow the layers ([architecture.md](architecture.md#a-new-function),
 [development.md](development.md#a-new-module-use-case-or-adapter)).
 
 ### Can a job wait for a person, for example for an approval or a one-time code?

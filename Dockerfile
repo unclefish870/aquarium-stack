@@ -141,7 +141,9 @@ FROM system AS native
 RUN --network=none \
     --mount=type=bind,from=fetch,source=/fetch,target=/fetch \
     --mount=type=bind,source=config/build/targets.toml,target=/build/targets.toml \
+    # aquarium:begin variant reef
     --mount=type=bind,source=config/build/patches,target=/build/patches \
+    # aquarium:end variant reef
     --mount=type=bind,source=src/native,target=/build/native <<'EOF'
 set -eu
 value() {  # $1 = section, $2 = key: a string value of targets.toml
@@ -164,6 +166,9 @@ dpkg --install --skip-same-version /fetch/debs/native/*.deb >/dev/null
 arch=$(uname -m)
 install -d /out/sbom
 # What the variant builds sets `headers` and `created` for scratchvfs below.
+# aquarium:without scribe # Debian's SQLite headers, all scratchvfs needs beside the C library; the SBOM has their time.
+# aquarium:without scribe headers=/usr/include
+# aquarium:without scribe created=$(date -u -r "$headers/sqlite3ext.h" +%Y-%m-%dT%H:%M:%SZ)
 # aquarium:begin variant reef
 version=$(value sqlite_multiwriter version)
 license=$(value sqlite_multiwriter license)

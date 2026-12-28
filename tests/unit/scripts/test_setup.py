@@ -19,6 +19,10 @@ import prune
 import setup as setup_tool
 from blocks import ROOT, TEMPLATE
 
+# The template holds several variants, and a plan names one; a project is settled on its own.
+SEVERAL = len(prune.variant_names(prune.load_manifest(ROOT))) > 1
+VARIANT = prune.FIRST_VARIANT if SEVERAL else ""
+
 
 def _copy_repo(target: Path) -> Path:
     """Copies tracked template files into `target` for isolated setup tests."""
@@ -69,7 +73,8 @@ def _plan(answers: dict[str, str], blocks: dict[str, str], *, german: bool = Fal
     """A plan.md with every always-asked item of PLN-05 answered, these answers overriding."""
     always, _ = setup_tool.mandatory_items(ROOT)
     testing = {"testing": "package standard, no further tests"}
-    values = dict.fromkeys(always, "answered") | testing | answers
+    variant = {"variant": VARIANT} if SEVERAL else {}
+    values = dict.fromkeys(always, "answered") | testing | variant | answers
     heads = ("Pflichtpunkte", "Bausteine") if german else ("Mandatory items", "Building blocks")
     rows = "".join(
         f"| `{key}` | preference | {value} | round | user | - |\n" for key, value in values.items()
@@ -654,11 +659,13 @@ def test_apply_setup_configures_project_prunes_blocks_and_keeps_aquarium_notice(
         keep_blocks=frozenset({"two-factor", "sortable"}),
         working_data="CSV statements in /data/files",
         backup_working_data=False,
+        variant=VARIANT,
     )
     report = setup_tool.apply_setup(repo, config, dry_run=False, relock=False, regenerate=True)
     assert report.orphans == []
 
-    assert {"example", "external-access", "external-db"} <= set(report.pruned_blocks)
+    assert {"example", "external-db"} <= set(report.pruned_blocks)
+    assert "external-access" in report.pruned_blocks  # aquarium:block external-access
     assert not ({"two-factor", "sortable"} & set(report.pruned_blocks))
     assert report.pruned_languages == ["de"]
     assert "gemini" in report.pruned_pointers

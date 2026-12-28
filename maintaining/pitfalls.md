@@ -50,7 +50,8 @@ it starts; add the lesson of every bug or failure whose cause was found, unless 
   at least 30 times after the fix: a bug may have two causes. Count what really ran: skipped tests are listed in the
   summary, and a test that needs a service (PostgreSQL: `AQUARIUM_TEST_POSTGRES`) skips without a word unless the
   loop starts it. The working tree stays unchanged during the runs. Force a race with a test (a monkeypatch that
-  finishes in between) and check it against the old code.
+  finishes in between) and check it against the old code. These runs are for the one red or new test alone, never for
+  its file, a level or the whole suite.
 - **Serial tests run alone.** A test marked `serial` measures the machine or a shared place (the free space of
   `/dev/shm` in `test_scratch.py`); started with `-n` beside other tests, it measures them and turns red either way.
   `tests/conftest.py` skips it in a worker of pytest-xdist; run it with `pytest -m serial`, as the gates do.
@@ -90,7 +91,8 @@ it starts; add the lesson of every bug or failure whose cause was found, unless 
   notice, in code nearly every test runs through (`app/kernel/`). More parts do not shorten it. mutmut starts with the
   fastest test, so a test without threads, waits or processes that kills it does (`test_background_rounds.py`).
 - **Filters on output** never look only for "failed", which matches test names; look for `^FAILED` and `FAIL `, and
-  never show only the last line of a collected run.
+  never show only the last line of a collected run. After a run, look at every kind of warning in its log. What a
+  warning shows is fixed before the merge, never put off.
 - **An empty list.** `pytest $FILES` with an empty `$FILES` runs the whole suite one by one: check the list first
   (`[ -n "$FILES" ]`).
 - **Durations** are taken from a real run, never estimated.

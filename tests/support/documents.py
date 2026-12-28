@@ -14,6 +14,8 @@ from pathlib import Path
 # Any (QUA-02): the tables of a TOML file as tomllib reads them.
 from typing import Any
 
+from blocks import of_the_folder  # aquarium:variant layout
+
 ROOT = Path(__file__).resolve().parents[2]
 _APP: dict[str, Any] = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"][
     "app"
@@ -65,6 +67,7 @@ def notice(languages: list[str]) -> str:
 def parts(path: Path) -> dict[str, str]:
     """The document's text per language, without the title and the language headings."""
     text = path.read_text(encoding="utf-8").split("\n", 1)[1]
+    text = of_the_folder(text)  # aquarium:variant layout
     if len(LANGUAGES) == 1 or path.name in GENERATED:
         return {"en" if path.name in GENERATED else LANGUAGES[0]: text}
     found: dict[str, str] = {}

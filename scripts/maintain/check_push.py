@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """The lock before a push: what goes to Aquarium's repository was green here first.
 
-MAINTAINING.md allows a push only after the fast gates and the tests of what changed were green
-here; everything else runs on GitHub. The `pre-push` hook runs this check for every ref of a push,
-and guard_command.py runs it before a command that starts a run without a push.
+MAINTAINING.md allows a push only after the fast gates, the checks of the variants (`FIRST`) and
+the tests of what changed were green here; everything else runs on GitHub. The `pre-push` hook runs
+this check for every ref of a push, and guard_command.py runs it before a command that starts a run
+without a push.
 
 It refuses:
 
@@ -23,7 +24,7 @@ When GitHub does not answer or something is unclear, it refuses. A push to anoth
 than Aquarium's own (a fork, a copy on a disk) is not its business. A lock is never bypassed; one
 that is wrong is fixed by a pull request.
 
-    python3 scripts/maintain/check_push.py ready [TEST ...]    the fast gates and these tests
+    python3 scripts/maintain/check_push.py ready [TEST ...]    the first checks and these tests
     python3 scripts/maintain/check_push.py push ADDRESS    the hook: Git's lines on stdin
     python3 scripts/maintain/check_push.py run [BRANCH]    before a pull request, a run by hand
 
@@ -46,6 +47,12 @@ from maintain import session_start  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 SECONDS = 20  # the most one call of git or gh takes
 NO_TESTS = 5  # how pytest ends when it found none
+# Before the tests: the short check, then what a change of a variant owes its issue and the others.
+FIRST = (
+    ("scripts/gates", "fast"),
+    ("scripts/dev", "--no-build", "python3", "scripts/maintain/released_variants.py", "check"),
+    ("scripts/dev", "--no-build", "python3", "scripts/maintain/affected_places.py", "changed"),
+)
 RELEASE = re.compile(r"release-(\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?)")
 RELEASE_BRANCH = re.compile(r"release-\d")  # with any mistake in its version too
 TAG = re.compile(r"v\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?")
@@ -131,7 +138,12 @@ def has_open_pull_request(repository: str, branch: str) -> bool:
 def green_here(branch: str, commit: str) -> None:
     """Refuses a state that was not green on this computer; a release needs its proof too."""
     tree = output("git", "rev-parse", f"{commit}^{{tree}}")
-    if tree not in (recorded("push-green"), recorded("green")):
+    if tree != recorded("push-green") and tree == recorded("green"):
+        raise RefusedError(
+            f"the gates were green for {branch} ({commit[:8]}), but not what a variant owes its "
+            "issue and the others; `python3 scripts/maintain/check_push.py ready` checks just that"
+        )
+    if tree != recorded("push-green"):
         raise RefusedError(
             f"{branch} ({commit[:8]}) was not green here. Commit everything that belongs to it, "
             "then run `python3 scripts/maintain/check_push.py ready TEST ...` with the test files "
@@ -237,20 +249,21 @@ def check_run(branch: str = "") -> None:
 
 
 def ready(tests: list[str]) -> None:
-    """Runs the fast gates and the given tests on what is committed, and records it as green."""
+    """Runs the first checks and the given tests on what is committed, and records it as green."""
     if output("git", "status", "--porcelain"):
         raise RefusedError("something is not committed; commit everything that belongs to it")
     tree = output("git", "rev-parse", "HEAD^{tree}")
-    commands = [["scripts/gates", "fast"]]
+    first = FIRST[1:] if recorded("green") == tree else FIRST  # the gates hold the short check
+    commands = [list(command) for command in first]
     if tests:  # those that need the machine for themselves come after the others
         for how in (("-n", "auto", "-m", "not serial"), ("-m", "serial")):
             commands.append(["scripts/dev", "pytest", "-q", *how, *tests])
     ended = []
     for command in commands:
         ended.append(subprocess.run(command, cwd=ROOT, check=False).returncode)  # noqa: S603 - this repository's checks
-        if ended[-1] not in ((0,) if len(ended) == 1 else (0, NO_TESTS)):
+        if ended[-1] not in ((0,) if len(ended) <= len(first) else (0, NO_TESTS)):
             raise RefusedError(f"`{' '.join(command)}` is not green")
-    if tests and 0 not in ended[1:]:
+    if tests and 0 not in ended[len(first) :]:
         raise RefusedError(f"there is no test in {' '.join(tests)}")
     if output("git", "status", "--porcelain") or output("git", "rev-parse", "HEAD^{tree}") != tree:
         raise RefusedError("the files changed during the checks; commit them and run it again")

@@ -156,10 +156,16 @@ runtime = ["ca-certificates", "libpq5"]
 git = ["git"]
 node = ["libatomic1"]
 procps = ["procps"]
+# aquarium:begin part scribe
 # The C compiler of the stage `native`, which builds the variant's SQLite extensions with their patches and Aquarium's own
 # extension scratchvfs from src/native/. Resolved on top of `runtime` alone and installed only there: neither the dev
 # stage nor the image gets it (scripts/fetch_toolchain.py).
 native = ["gcc", "make", "libc6-dev", "patch"]
+# aquarium:end part scribe
+# aquarium:without scribe # The C compiler of the stage `native` and SQLite's headers, which build Aquarium's own
+# aquarium:without scribe # extension scratchvfs from src/native/. Resolved on top of `runtime` alone and installed
+# aquarium:without scribe # only there: neither the dev stage nor the image gets it (scripts/fetch_toolchain.py).
+# aquarium:without scribe native = ["gcc", "libc6-dev", "libsqlite3-dev"]
 chromium-headless-shell = [
     "libasound2t64", "libatk-bridge2.0-0t64", "libatk1.0-0t64", "libatspi2.0-0t64", "libcairo2", "libcups2t64",
     "libdbus-1-3", "libdrm2", "libgbm1", "libglib2.0-0t64", "libnspr4", "libnss3", "libpango-1.0-0", "libx11-6",

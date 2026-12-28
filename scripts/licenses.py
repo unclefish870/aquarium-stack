@@ -47,6 +47,8 @@ PACKAGE_JSON_PATH = Path("frontend/package.json")
 PACKAGE_LOCK_PATH = Path("frontend/package-lock.json")
 NOTICES_PATH = Path("THIRD_PARTY_NOTICES.md")
 REFERENCE_PATH = Path("reference/seed/reference.tinydb")  # aquarium:variant reef
+REFERENCE_PATH = Path("reference/seed/reference.json")  # aquarium:variant layout
+# aquarium:without scribe REFERENCE_PATH = Path("reference/seed/reference.json")
 DEBIAN_INVENTORY_PATH = Path("config/build/debian_runtime.toml")
 BUNDLED_INVENTORY_PATH = Path("config/build/bundled_runtime.toml")
 # aquarium:begin variant reef

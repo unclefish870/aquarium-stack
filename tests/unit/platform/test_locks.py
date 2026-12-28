@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from app.platform import locks
+from asking_locks import ask
 
 
 def test_the_ofd_commands_match_the_kernel() -> None:
@@ -41,17 +42,12 @@ def test_shared_locks_exclude_only_an_exclusive_one(tmp_path: Path) -> None:
         assert (exclusive, shared) == (True, False)
 
 
-def _ask(path: str, stop: float) -> None:
-    while time.monotonic() < stop:
-        locks.is_held(Path(path))
-
-
 def test_asking_never_takes_the_lock_from_a_process_that_wants_it(tmp_path: Path) -> None:
     """Asking must not take the lock, not even briefly: a job could start without its lock."""
     path = tmp_path / "job-1.lock"
     path.touch()
     context = multiprocessing.get_context("forkserver")
-    asker = context.Process(target=_ask, args=(str(path), time.monotonic() + 1.0))
+    asker = context.Process(target=ask, args=(str(path), time.monotonic() + 1.0))
     asker.start()
     try:
         for _ in range(2000):
@@ -59,6 +55,7 @@ def test_asking_never_takes_the_lock_from_a_process_that_wants_it(tmp_path: Path
                 assert holding
     finally:
         asker.join()
+    assert asker.exitcode == 0  # it really asked
 
 
 # aquarium:begin part rack-cache

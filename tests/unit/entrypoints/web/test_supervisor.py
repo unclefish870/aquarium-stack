@@ -146,9 +146,15 @@ def test_a_crashed_child_starts_again_after_a_growing_pause(
     assert supervisor.run()
     restarts = [record for record in events.records if record.msg is Event.PROCESS_RESTARTED]
     first = restarts[0].__dict__
+    # aquarium:begin part many-workers
     assert (first["child"], first["exit_code"], first["pause"]) == ("worker", 3, 1.0)
     assert len(starts) >= 2
     assert starts[1] - starts[0] >= 1.0
+    # aquarium:end part many-workers
+    # aquarium:without many-workers assert (first["child"], first["exit_code"]) == ("worker", 3)
+    # aquarium:without many-workers pauses = [record.__dict__["pause"] for record in restarts[:3]]
+    # aquarium:without many-workers assert pauses == [0.0, 2.0, 4.0]
+    # aquarium:without many-workers assert starts[2] - starts[1] >= 2.0
 
 
 def test_too_many_restarts_end_the_supervision_as_failed(
@@ -205,10 +211,15 @@ def test_the_regulator_s_number_starts_new_web_workers_under_the_lowest_free_num
     )
     states = _states(supervisor, tmp_path)
     assert supervisor.run()
+    # aquarium:begin part many-workers
     assert sorted(starts) == ["web-1", "web-2", "web-3", "web-4"]
+    # aquarium:end part many-workers
+    # aquarium:without many-workers assert sorted(starts) == ["web-1", "web-3"]  # never a new one
     last = states[-2]  # the last round before the stop
+    # aquarium:begin part many-workers
     assert sorted(last["children"]) == ["web-1", "web-2", "web-3", "web-4"]
     assert last["workers"] == 4
+    # aquarium:end part many-workers
     # What the regulator decided goes on to the job slots, `status` and `/metrics`.
     assert (last["regulator"], last["stage"], last["job_cores"]) == ("starting", 1, 3)
     assert (last["regulator_change"], last["regulator_why"]) == ("up", "cpu")

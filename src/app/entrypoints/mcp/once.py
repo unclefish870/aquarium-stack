@@ -38,6 +38,8 @@ def once_guard(app: Application) -> Guard:
         for command in app.commands
         if command.changes_data or command.deletes_data or command.queued
     )
+    # aquarium:without many-writers # They wait for someone outside the program and never run twice.
+    # aquarium:without many-writers waiting = frozenset(c.key for c in app.commands if c.long)
     development = app.paths.development
 
     def guarded(tool: str, work: Callable[[], Answer]) -> Answer:
@@ -51,7 +53,16 @@ def once_guard(app: Application) -> Guard:
             what=f"mcp {tool}",
         )
         try:
+            # aquarium:begin part many-writers
             answer = run_once(stewarded.request_key(), work, shape, development=development)
+            # aquarium:end part many-writers
+            # aquarium:without many-writers answer = run_once(
+            # aquarium:without many-writers     stewarded.request_key(),
+            # aquarium:without many-writers     work,
+            # aquarium:without many-writers     shape,
+            # aquarium:without many-writers     development=development,
+            # aquarium:without many-writers     apart=tool in waiting,
+            # aquarium:without many-writers )
         except LostCommit:
             stewarded.send_again()
             return Answer(None, (), error=True, exit_code=ExitCode.BLOCKED, again=True)

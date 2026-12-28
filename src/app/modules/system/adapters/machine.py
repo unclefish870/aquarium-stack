@@ -16,7 +16,7 @@ from app.modules.system.domain.status import ServerStatus
 from app.platform import (
     cache_store,  # aquarium:part rack-cache
     capacity,
-    host,
+    host,  # aquarium:variant reef
     system,
 )
 from app.platform.data_volume import is_in_place
@@ -140,11 +140,14 @@ class ServeStateServer:
         memory: Reads the memory, for when `serve` does not run.
         files: Where the watcher and the others leave what they counted.
         ceilings: The caps of the environment.
+        # aquarium:begin variant reef
         shared_memory: Measures `/dev/shm`.
+        # aquarium:end variant reef
         entries: Counts the entries of the rack cache.  # aquarium:part rack-cache
     """
 
-    def __init__(  # noqa: PLR0913 - the parts tests replace
+    # aquarium:without scribe def __init__(
+    def __init__(  # noqa: PLR0913 - the parts tests replace  # aquarium:part scribe
         self,
         state_file: Path,
         cores: Callable[[], tuple[int, str | None]] = capacity.measured_cores,
@@ -152,7 +155,9 @@ class ServeStateServer:
         *,
         files: ServerFiles | None = None,
         ceilings: Ceilings | None = None,
+        # aquarium:begin variant reef
         shared_memory: Callable[[], host.SharedMemory] = host.shared_memory,
+        # aquarium:end variant reef
         entries: Callable[[Path], int | None] = cache_store.entries,  # aquarium:part rack-cache
     ) -> None:
         self._entries = entries  # aquarium:part rack-cache
@@ -161,7 +166,7 @@ class ServeStateServer:
         self._memory = memory
         self._files = files or ServerFiles()
         self._ceilings = ceilings or Ceilings()
-        self._shared_memory = shared_memory
+        self._shared_memory = shared_memory  # aquarium:variant reef
 
     def server(self) -> ServerStatus:
         """What `serve` wrote last; an unreadable file counts as `serve` not running."""
@@ -175,8 +180,10 @@ class ServeStateServer:
                 cores=state.cores,
                 quota=state.quota,
                 workers=state.workers,
+                # aquarium:begin part many-workers
                 workers_min=capacity.MIN_WORKERS,
                 workers_by_cores=state.workers_by_cores,
+                # aquarium:end part many-workers
                 threads_limit=state.threads_limit,
                 threads=state.threads,
                 stage=state.stage,
@@ -206,8 +213,10 @@ class ServeStateServer:
                 cores=cores,
                 quota=quota,
                 workers=None,
+                # aquarium:begin part many-workers
                 workers_min=capacity.MIN_WORKERS,
                 workers_by_cores=capacity.most_workers(cores),
+                # aquarium:end part many-workers
                 threads_limit=capacity.THREADS,
                 threads=None,
                 stage=None,
@@ -220,15 +229,17 @@ class ServeStateServer:
     def _operation(self, found: ServerStatus) -> ServerStatus:
         """Adds the caps, `/dev/shm`, the caches, the watcher and the others."""
         ceilings = self._ceilings
-        most = found.workers_by_cores
+        most = found.workers_by_cores  # aquarium:part many-workers
         # aquarium:begin part worker-limit
         if ceilings.workers is not None:
             most = min(most, ceilings.workers)
         # aquarium:end part worker-limit
+        # aquarium:begin variant reef
         try:
             shm: host.SharedMemory | None = self._shared_memory()
         except OSError:
             shm = None
+        # aquarium:end variant reef
         files = self._files
         watcher = None if files.watcher_state is None else read_watcher_state(files.watcher_state)
         # aquarium:begin variant reef
@@ -240,12 +251,14 @@ class ServeStateServer:
         # aquarium:end part rack-cache
         return replace(
             found,
-            workers_most=most,
+            workers_most=most,  # aquarium:part many-workers
             workers_ceiling=ceilings.workers,  # aquarium:part worker-limit
             jobs_most=ceilings.jobs,
             jobs_ceiling=ceilings.jobs if ceilings.jobs_capped else None,
+            # aquarium:begin variant reef
             shm_size=None if shm is None else shm.size,
             shm_used=None if shm is None else shm.ours,
+            # aquarium:end variant reef
             # aquarium:begin part rack-cache
             cache_rack=shared,
             cache_entries=entries,

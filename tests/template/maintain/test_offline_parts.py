@@ -226,6 +226,7 @@ def test_the_probe_s_git_is_never_tied_to_the_repository_it_came_from(
 
 def test_the_probe_is_set_up_with_fixed_answers() -> None:
     options = argparse.Namespace(
+        variant="reef",
         doc_languages="en",
         ui_languages="en,de",
         encryption=True,
@@ -239,3 +240,7 @@ def test_the_probe_is_set_up_with_fixed_answers() -> None:
     assert pairs["--backup-encryption"] == "yes" and pairs["--external-db"] == "no"
     assert pairs["--package"] == "heavy"
     assert pairs["--ui-languages"] == "en,de" and pairs["--external-access"] == "no"
+    assert pairs["--variant"] == "reef"
+    options.variant = "cove"  # which offers no access from outside, so nobody answers for it
+    answers = probe_project.setup_answers("probe-a", "owner", options)
+    assert "cove" in answers and "--external-access" not in answers

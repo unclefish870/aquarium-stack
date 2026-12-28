@@ -68,7 +68,7 @@ commits, reviews and deviation records. This file is generated from the rule fil
 | `aquarium-release` | [rules-release.md](../../aquarium-release/references/rules-release.md) | REL | REL-01–REL-13 | for the setup step, package and toolchain updates, the end of every milestone, publishing and standards updates |
 | `aquarium-external-access` | [rules-mcp.md](../../aquarium-external-access/references/rules-mcp.md) | MCP | MCP-01–MCP-06 | whenever commands change and the block is kept |
 
-Total: 302 rules in 30 files of 23 skills.
+Total: 302 rules in 30 files of 25 skills.
 
 ## Principles (PRI) – `aquarium-main`, [rules-principles.md](rules-principles.md)
 

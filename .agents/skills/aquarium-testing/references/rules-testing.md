@@ -262,6 +262,7 @@ do not count: `docs/*.md`, `AGENTS.md`, `src/app/catalog/commands.py`, `config/f
 `config/build/gates.toml`, `config/build/doc_headings.toml`, `docs/openapi.json`, `frontend/src/api/generated.ts`,
 `THIRD_PARTY_NOTICES.md`; the fast gate and the license audit check them against the code and the locks.
 The component directory `reference/seed/reference.tinydb` is one of them. <!-- aquarium:variant reef -->
+The component directory `reference/seed/reference.json` is one of them. <!-- aquarium:variant cove -->
 Some files count only by their part that is Aquarium Core's (`scripts/core_changed.py`):
 `uv.lock` and `frontend/package-lock.json` when anything of a package locked before changes (its version, source, files
 or dependencies) or it goes, never for a new package of the project or the project's own version;

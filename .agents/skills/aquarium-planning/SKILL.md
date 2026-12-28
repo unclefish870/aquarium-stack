@@ -231,5 +231,5 @@ All in [rules-planning.md](references/rules-planning.md). PLN-07 (question techn
 | File | Load when |
 | --- | --- |
 | [references/rules-planning.md](references/rules-planning.md) | every planning phase: the binding rules, the mandatory items of PLN-05 |
-| [references/guide-planning.md](references/guide-planning.md) | taking in material, discovery, a requirements summary, cutting and ordering the plan, acceptance criteria, functional specification entries, the self-check, a plan change |
+| [references/guide-planning.md](references/guide-planning.md) | taking in material, discovery, a requirements summary, cutting and ordering the plan, acceptance criteria, functional specification entries, the self-check, a plan change, choosing the variant |
 | `aquarium-main` `assets/templates/` | `requirements.md`, `plan.md`, `decisions.md`, `inbox-index.md`, `records-README.md`, `review-plan.md` |

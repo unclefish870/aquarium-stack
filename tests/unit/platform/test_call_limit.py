@@ -56,7 +56,10 @@ def test_the_counts_live_in_the_cache_and_are_saved(tmp_path: Path) -> None:
     assert _stored() == [("anna", "status", minute, 4)]  # the larger count stays
     from django.core.cache import caches  # noqa: PLC0415 - set up
 
+    # aquarium:begin part rack-cache
     caches["default"].clear()  # a new container starts with an empty cache
+    # aquarium:end part rack-cache
+    # aquarium:without rack-cache caches["counts"].clear()  # as in a new container
     assert CallLimit(lambda: clock[0]).load() == 1
     assert limit.take("anna", "status", 4) == 50  # the fifth call still counts
 
@@ -73,7 +76,8 @@ def test_a_failing_cache_fails_the_call_and_the_database_never_counts(
 
     from django.core.cache import caches  # noqa: PLC0415 - set up
 
-    monkeypatch.setattr(caches["default"], "add", broken)
+    monkeypatch.setattr(caches["default"], "add", broken)  # aquarium:part rack-cache
+    # aquarium:without rack-cache monkeypatch.setattr(caches["counts"], "add", broken)
     with pytest.raises(AdapterError):
         limit.take("anna", "status", 2)
     limit.save()
@@ -86,7 +90,8 @@ def test_a_count_the_cache_dropped_meanwhile_is_counted_again(tmp_path: Path) ->
     limit = _limit(tmp_path, clock)
     from django.core.cache import caches  # noqa: PLC0415 - set up
 
-    cache = caches["default"]
+    cache = caches["default"]  # aquarium:part rack-cache
+    # aquarium:without rack-cache cache = caches["counts"]
     incr = cache.incr
     dropped: list[str] = []
 
@@ -136,7 +141,11 @@ def test_counts_the_cache_no_longer_holds_are_not_kept_while_the_database_refuse
     limit.take("anna", "status", 5)
     clock[0] = START + timedelta(minutes=1)
     limit.take("anna", "status", 5)
+    # aquarium:begin part rack-cache
     caches["default"].delete(f"count:calls:{int(START.timestamp()) // 60}:status:anna")  # ended
+    # aquarium:end part rack-cache
+    # aquarium:without rack-cache ended = f"count:calls:{int(START.timestamp()) // 60}:status:anna"
+    # aquarium:without rack-cache caches["counts"].delete(ended)
 
     def refused(*_args: object, **_kwargs: object) -> None:
         raise DatabaseError("database_failed", detail="database is locked")

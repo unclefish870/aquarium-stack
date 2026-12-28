@@ -40,7 +40,8 @@ def test_a_count_that_is_gone_every_time_is_an_error_and_never_a_number(
     def gone(key: str, *_args: object, **_kwargs: object) -> int:
         raise ValueError(f"Key '{key}' not found.")
 
-    monkeypatch.setattr(caches["default"], "incr", gone)
+    monkeypatch.setattr(caches["default"], "incr", gone)  # aquarium:part rack-cache
+    # aquarium:without rack-cache monkeypatch.setattr(caches["counts"], "incr", gone)
     with pytest.raises(AdapterError) as failed:
         counted(f"{COUNT}calls:anna", 60)
     assert failed.value.message_key == "count_failed"

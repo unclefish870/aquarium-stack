@@ -9,6 +9,7 @@
       "!**/static/vendor",
       "!**/package-lock.json",
       "!docs/openapi.json",
+      "!reference/seed/reference.json",
       "!frontend/src/api/generated.ts",
       "!playground"
     ]

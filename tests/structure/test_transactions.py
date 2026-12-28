@@ -20,6 +20,7 @@ first commit.
 import ast
 from pathlib import Path
 
+import prune  # aquarium:variant layout
 from blocks import ROOT, sources
 
 # The files that open Django's `atomic()` themselves, and why.
@@ -28,6 +29,10 @@ OWN_ATOMIC = {
     "src/app/platform/once_run.py": "a call that may change data: both databases (DAT-11)",
     "src/app/platform/reference/__init__.py": "the build writes its new file alone, plain SQLite",
 }
+# aquarium:begin variant layout
+_ONCE_RUN = "src/app/platform/once_run.py"
+OWN_ATOMIC[f"variants/{prune.FIRST_VARIANT}/{_ONCE_RUN}"] = OWN_ATOMIC.pop(_ONCE_RUN)
+# aquarium:end variant layout
 # The loops over the tries of a transaction.
 _TRIES = {"retrying", "transactions", "attempts"}
 
@@ -108,10 +113,14 @@ def test_no_transaction_takes_the_lock_of_one_writer() -> None:
     migrates it at a time.
     """
     plain = "src/app/platform/gateways/relational_gateway/dialects.py"
+    # aquarium:without many-writers # the engine alone knows how a transaction that writes begins
+    # aquarium:without many-writers engine = {"database_engine.py", "documents.py", "base.py"}
+    # aquarium:without many-writers engine |= {"write_queue.py"}
     found = [
         name
         for path in _sources()
         if (name := str(path.relative_to(ROOT))) != plain
+        # aquarium:without many-writers and path.name not in engine
         and any(
             lock in path.read_text(encoding="utf-8")
             for lock in ("BEGIN IMMEDIATE", "BEGIN EXCLUSIVE", "transaction_mode")

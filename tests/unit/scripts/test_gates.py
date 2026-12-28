@@ -321,6 +321,7 @@ def test_full_parts_cover_every_part_of_full_and_never_record_green(tmp_path: Pa
         if blocks.TEMPLATE and without_core == "0":
             smaller = [ran(f"full_part_inside {part}", without_core) for part in _TEMPLATE_PARTS]
             assert sorted(name for found in smaller for name in found) == sorted(whole)
+            assert ran("full_part_inside pruned-2/3", without_core) == ["pruned:2-3"]
         # With Core's tests left out, those of the fast gate run whole all the same.
         assert whole.count("quick") == (2 if without_core == "1" else 1)
     assert "record " not in branches["full-part"]
@@ -395,11 +396,20 @@ tests/e2e/database() { echo "step: database"; }
 
 
 def test_every_merge_part_of_the_ci_is_a_part_the_gates_take() -> None:
-    """REL-06: every part of `_MERGE_PARTS` in scripts/workflow.py is accepted by scripts/gates."""
+    """REL-06: scripts/gates accepts every part of the jobs in scripts/workflow.py after a merge.
+
+    Another variant runs the same parts but those of the template and the audits.
+    """
     pattern = "".join(re.findall(r"check_parts\+?='([^']+)'", GATES.read_text(encoding="utf-8")))
     assert pattern
     parts = [part for job in workflow._MERGE_PARTS for part in job.split()]
-    assert (len(workflow._MERGE_PARTS), len(parts), len(set(parts))) == (10, 12, 12)
+    assert (len(parts), len(set(parts))) == (14, 14)
+    variant = [part for job in workflow._VARIANT_MERGE_PARTS for part in job.split()]
+    assert sorted(variant) == sorted(
+        part for part in parts if part != "audits" and not part.startswith("pruned-")
+    )
+    # GitHub runs 20 jobs at once, for two architectures.
+    assert len(workflow._MERGE_PARTS) + len(workflow._VARIANT_MERGE_PARTS) == 10
     assert [part for part in parts if not re.fullmatch(pattern, part)] == []
 
 
@@ -464,7 +474,7 @@ _SERVE = "serial:tests/integration/test_web_workers.py"
         ("src/app/modules/system/domain/status.py", ["integration", "programs"]),
         ("src/app/entrypoints/web/api.py", ["integration", "programs", "browser", "serial"]),
         ("src/app/platform/locks.py", ["integration", "programs", "serial"]),
-        ("variants/reef/src/app/platform/writer.py", ["integration", "programs", "serial"]),
+        ("variants/lagoon/src/app/platform/writer.py", ["integration", "programs", "serial"]),
         ("src/app/kernel/paths.py", ["integration", "programs", "browser", "serial"]),
         ("config/backend/app_config.yaml", ["integration", "programs"]),
         ("docs/openapi.json", ["integration", "programs"]),

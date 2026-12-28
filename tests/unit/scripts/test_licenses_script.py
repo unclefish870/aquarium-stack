@@ -10,7 +10,12 @@ from pathlib import Path
 import pytest
 
 import licenses as license_tool
-from blocks import ROOT, TEMPLATE, pruned, with_dependents
+from blocks import (
+    ROOT,
+    TEMPLATE,  # aquarium:block external-access
+    pruned,  # aquarium:block external-access
+    with_dependents,  # aquarium:block external-access
+)
 
 
 def test_classify_license_follows_lic_02_matrix() -> None:
@@ -92,6 +97,7 @@ def test_collect_image_licenses_writes_expected_collection(tmp_path: Path) -> No
     assert (out / "notices" / "npm-fontsource-variable_geist.txt").is_file()
 
 
+# aquarium:begin block external-access
 @pytest.mark.texts
 @pytest.mark.skipif(
     not (ROOT / "frontend" / "node_modules").is_dir(), reason="needs the dev container"
@@ -120,6 +126,7 @@ def test_pruning_external_access_drops_jwcrypto_and_swagger_from_notices(tmp_pat
     (copy / "frontend" / "node_modules").unlink()
 
 
+# aquarium:end block external-access
 _INVENTORY = """
 [package."grep"]
 needed_by = ["base image"]

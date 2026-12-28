@@ -270,7 +270,7 @@ the log, and `argument` names the argument the error is about, so that a form ca
 
 Every answer carries the request ID the program gave the call (`X-Request-Id`); name it when you report a problem.
 A call that changes data runs exactly once, even when the web worker that ran it ended in the middle: the program
-sends it again to another worker itself, and a change made already gives back its stored answer. A call the client
+sends it again itself, to a worker that runs, and a change made already gives back its stored answer. A call the client
 sends anew is a new call. The program's own answers of `413`, of `500` for a poison request and of `503` without a
 worker are problem details (RFC 9457, `application/problem+json`) instead of an `ErrorOutput`, with `type`
 `urn:aquarium:too-large`, `urn:aquarium:poison-request` or `urn:aquarium:recovering`, the `status`, a translated
@@ -398,13 +398,12 @@ its SHA-256 there, computed while it was written, as the example's `files` does 
 belongs to the user who began it; one that gets no piece for `transfer.unfinished_hours` is removed. The largest upload
 is `transfer.max_upload_gb`.
 
-`GET /api/v1/downloads/<purpose>/<key>` sends a file as a stream, for example `/api/v1/downloads/backup/<name>`: a
-plain link, which the browser saves itself. One `Range` continues a download (`206`), `If-Range` with the `ETag` makes
-sure both parts are of the same file; several ranges get the whole file, a range outside it `416`. When the web
-worker that sends a download ends in the middle, the program continues it itself on another worker the same way, and
-the client sees one unbroken answer. A purpose for
-administrators may name a command whose right opens it to other roles too: whoever may run `dir backup` downloads
-backups, whoever may run `export setting` the exported settings.
+`GET /api/v1/downloads/<purpose>/<key>` sends a file as a stream, for example `/api/v1/downloads/backup/<name>`: a plain
+link, which the browser saves itself. One `Range` continues a download (`206`), `If-Range` with the `ETag` makes sure
+both parts are of the same file; several ranges get the whole file, a range outside it `416`. When the web worker that
+sends a download ends in the middle, the program continues it itself on a worker that runs, the same way, and the client
+sees one unbroken answer. A purpose for administrators may name a command whose right opens it to other roles too:
+whoever may run `dir backup` downloads backups, whoever may run `export setting` the exported settings.
 An access from outside downloads the same way, with its role. <!-- aquarium:block external-access -->
 
 Every list exports as CSV: `POST /api/v1/export/<object>` with the filters of `GET /api/v1/dir/<object>` queues a job,

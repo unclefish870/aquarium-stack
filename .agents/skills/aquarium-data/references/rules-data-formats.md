@@ -52,6 +52,7 @@ habit is no necessity. Every exception is listed with its reason in `docs/config
 - `frontend/.npmrc` (npm),
 - Django `settings.py` and gettext translations,
 - TinyDB files (native JSON), <!-- aquarium:variant reef -->
+- the program's documents in SQLite's key-value store, JSON inside, <!-- aquarium:variant cove -->
 - SPDX SBOM,
 - `compose*.yaml`, GitHub workflows and issue forms, Dependabot's settings (`.github/dependabot.yml`, and its
   template in `aquarium-main`), `.pre-commit-config.yaml`,

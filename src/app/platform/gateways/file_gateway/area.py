@@ -44,7 +44,10 @@ from app.kernel.files import (
     StorageCapabilities,
     Written,
 )
-from app.platform import retries, safe_walk, volumes
+
+# aquarium:without many-writers from app.platform import lost_tries, retries
+# aquarium:without many-writers from app.platform import safe_walk, volumes
+from app.platform import retries, safe_walk, volumes  # aquarium:part many-writers
 from app.platform.gateways.file_gateway.names import new_name
 from app.platform.sizes import size_text
 
@@ -242,7 +245,16 @@ class LocalArea:
             self.ensure_space(size)
         *folders, name = self._steps(path)
         with _lasting(path, "file_unwritable"), self._folder(folders, create=True) as parent:
+            # aquarium:begin part many-writers
             return _save(parent, name, pieces, new_only=new_only, path=path, modified=modified)
+            # aquarium:end part many-writers
+            # aquarium:without many-writers written = _save(
+            # aquarium:without many-writers     parent, name, pieces, new_only=new_only, path=path,
+            # aquarium:without many-writers     modified=modified,
+            # aquarium:without many-writers )
+        # aquarium:without many-writers if new_only:  # the call finds it there when it comes again
+        # aquarium:without many-writers     lost_tries.when_lost(lambda: self.delete(path))
+        # aquarium:without many-writers return written
 
     def copy(
         self,
@@ -259,6 +271,7 @@ class LocalArea:
     def move(self, source: FilePath, target: FilePath) -> None:
         """Renames a file or folder within the area; an existing target file is replaced."""
         self._require_writable(target)
+        # aquarium:without many-writers lost_tries.before_change()
         *source_folders, source_name = self._steps(source)
         *target_folders, target_name = self._steps(target)
         with (
@@ -277,6 +290,7 @@ class LocalArea:
     def delete(self, path: FilePath) -> None:
         """Removes a file; a missing one is fine, a link is removed itself."""
         self._require_writable(path)
+        # aquarium:without many-writers lost_tries.before_change()
         *folders, name = self._steps(path)
         try:
             with self._folder(folders) as parent:
@@ -290,6 +304,7 @@ class LocalArea:
         if not self._own:
             raise PathNotAllowedError("path_not_allowed", path=str(path))
         self._require_writable(path)
+        # aquarium:without many-writers lost_tries.before_change()
         *folders, name = self._steps(path)
         try:
             with (

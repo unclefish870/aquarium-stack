@@ -170,7 +170,8 @@ def _name(one: Counted) -> str:
 def _cache() -> Any:  # Any (QUA-02): Django's cache, known once it is set up
     from django.core.cache import caches  # noqa: PLC0415 - Django is set up
 
-    return caches["default"]
+    return caches["default"]  # aquarium:part rack-cache
+    # aquarium:without rack-cache return caches["counts"]
 
 
 def _saved(one: Counted) -> int:

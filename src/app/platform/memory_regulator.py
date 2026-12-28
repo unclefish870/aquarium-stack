@@ -5,7 +5,9 @@ second. Every cache that holds memory is a participant, of these kinds:
 
 - `blade`: Halo 1, the blade cache, each process's own (platform/cache_blade.py), per process;
 - `documents`: the query caches and indexes of the documents (platform/documents.py), per process;
+# aquarium:begin variant reef
 - `sqlite`: SQLite's page cache (platform/sqlite_backend/base.py), per connection;
+# aquarium:end variant reef
 # aquarium:begin part rack-cache
 - `rack`: Halo 2, the rack cache all processes share on the tmpfs (platform/cache_backend.py), once.
 # aquarium:end part rack-cache
@@ -28,8 +30,12 @@ the regulator answers with a budget per unit of each kind, which each process ap
 - **The limit** is the container's; without one, what it needs and what the host has available,
   so that the other services of the host come first (`capacity.read_memory`).
 - **When every cache holds its least** and the memory is still short, the caches are exhausted:
+  # aquarium:begin part many-workers
   then the stages of the emergency mode follow (`capacity.EmergencyMode`): jobs one at a time, one
   web worker fewer, never fewer than 2, no new jobs.
+  # aquarium:end part many-workers
+  # aquarium:without many-workers then the stages of the emergency mode follow
+  # aquarium:without many-workers (`capacity.EmergencyMode`): jobs one at a time, then none.
 
 What the caches could give back (`reclaimable`) does not count against the room of one more web
 worker or job: they would make room for it. It is pure: no clock, no files.
@@ -42,12 +48,12 @@ from dataclasses import dataclass, field, replace
 # The kinds of caches, in the order they shrink: the blade cache first.
 BLADE = "blade"
 DOCUMENTS = "documents"
-SQLITE = "sqlite"
+SQLITE = "sqlite"  # aquarium:variant reef
 RACK = "rack"  # aquarium:part rack-cache
 ORDER = (
     BLADE,
     DOCUMENTS,
-    SQLITE,
+    SQLITE,  # aquarium:variant reef
     RACK,  # aquarium:part rack-cache
 )
 # The caches that are levels of Halo (DAT-18), by kind: `/metrics` names their level as `halo`.
@@ -112,7 +118,7 @@ class Kind:
 KINDS: Mapping[str, Kind] = {
     BLADE: Kind(BLADE, "process", 2 * _MIB, 256 * _MIB, 16 * _MIB, 1),
     DOCUMENTS: Kind(DOCUMENTS, "process", _MIB, 64 * _MIB, 8 * _MIB, 2),
-    SQLITE: Kind(SQLITE, "connection", 512 * 1024, 64 * _MIB, 2 * _MIB, 3),
+    SQLITE: Kind(SQLITE, "connection", 512 * 1024, 64 * _MIB, 2 * _MIB, 3),  # aquarium:variant reef
     # aquarium:begin part rack-cache
     RACK: Kind(RACK, "container", 4 * _MIB, RACK_UNMEASURED, 32 * _MIB, 4),
     # aquarium:end part rack-cache

@@ -110,7 +110,13 @@ Generated from `config/build/data_map.toml` (`scripts/generate_docs.py`); do not
 | `program.sqlite` | the program database, with the files of SQLite and multiwriter next to it; there even while no module keeps data in it | its tables as listed below | yes | <!-- aquarium:variant reef -->
 | `documents/` | the program's documents in TinyDB, one file per group (`<group>.tinydb`): `system.tinydb` with the tool directory and the system profile, and the program's own; only the scribe writes them | bounded by their content: a document is set or deleted under its ID, never appended; the start replaces the tool directory | yes | <!-- aquarium:variant reef -->
 | `documents/results.tinydb` | the kept results: what is expensive to compute and cheap to keep, such as the last check of each backup archive and the version and checksum of each external program; one document per result; a missing one is computed again; never replaced by a restore | at most `cache.files_max_mb` (256) megabytes; the clean-up removes the oldest results first | no | <!-- aquarium:variant reef -->
+| `core.sqlite` | the core database, with the files of SQLite next to it (`-wal`, `-shm`) | its tables as listed below | yes | <!-- aquarium:variant cove -->
+| `program.sqlite` | the program database, with the files of SQLite next to it; there even while no module keeps data in it | its tables as listed below | yes | <!-- aquarium:variant cove -->
+| `documents/` | the program's documents in SQLite's key-value store, one file per group (`<group>.dbm`) with SQLite's own files next to it: `system.dbm` with the tool directory and the system profile, and the program's own; every process writes them itself, one after the other; a backup holds them as JSON | bounded by their content: a document is set or deleted under its ID, never appended; the start replaces the tool directory | yes | <!-- aquarium:variant cove -->
+| `documents/results.dbm` | the kept results: what is expensive to compute and cheap to keep, such as the last check of each backup archive and the version and checksum of each external program; one document per result; a missing one is computed again; never replaced by a restore | at most `cache.files_max_mb` (256) megabytes; the clean-up removes the oldest results first | no | <!-- aquarium:variant cove -->
+| `.variant` | the variant of Aquarium whose program wrote the data; the program of another variant refuses to start on it and changes nothing | one file | no | <!-- aquarium:variant cove -->
 | `documents/dashboard.tinydb` | where each account put the tiles of the dashboards: one document per account with its layouts and their version, written by `edit layout` and `del layout` and taken over by `import preference` | one document per account, at most 50 dashboards of 200 tiles; deleted with the account | yes | <!-- aquarium:block dashboard --> <!-- aquarium:variant reef -->
+| `documents/dashboard.dbm` | where each account put the tiles of the dashboards: one document per account with its layouts and their version, written by `edit layout` and `del layout` and taken over by `import preference` | one document per account, at most 50 dashboards of 200 tiles; deleted with the account | yes | <!-- aquarium:block dashboard --> <!-- aquarium:variant cove -->
 | `.instance.lock` | the lock of the running `serve` | one file | no |
 | `program.version` | the version that last started on this config volume; another one at the start means an update, which backs up first | one file | yes |
 | `external_db.revision` | the external database and the revisions it was last found up to date with, so that a start neither connects nor migrates while nothing changed | one file; removed when a process finds the database lacking migrations; a backup leaves it out and a restore keeps this installation's | no | <!-- aquarium:block external-db -->
@@ -181,7 +187,7 @@ external program is written there too and enters its folder in one step, only wh
 | `/app/reference/reference.sqlite` | data shipped with the program, for example mappings and master data | read only |
 
 <!-- aquarium:begin variant reef -->
-Every process of the container writes the core and the program database at the same time, through the SQLite extension
+In Reef, every process of the container writes the core and the program database at the same time, through the extension
 sqlite-multiwriter: each transaction works on a snapshot of its own, and none waits for a lock held by another. Its
 files lie next to the database (`-mw*`) and, shared by the processes, in memory in `/dev/shm/aquarium`, which is why the
 container needs `shm_size` ([operations.md](operations.md#capacity-and-memory)) and why only one container may work with
@@ -189,6 +195,14 @@ a `/config` at a time. The image builds the extension for the SQLite of its Pyth
 it the program does not start.
 
 <!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+In Cove, every process of the container writes the core and the program database itself, one after the other: whoever
+writes stands in one queue with all the others and begins once it has its turn, and reads never wait. SQLite's
+own files lie next to the database (`-wal`, `-shm`); the lock files of the queue lie in memory in `/dev/shm/aquarium`,
+which is why only one container may work with a `/config` at a time. SQLite is the one the bundled Python brings, and
+every start checks its version.
+
+<!-- aquarium:end variant cove -->
 The reference database, which is only read, is plain SQLite.
 
 Django reads the core database as `default`, the program database as `program` and the reference database as
@@ -256,12 +270,19 @@ the queue or the counts that add up, are SQL on Django's connection. The web int
 stays warm; a thread of a web worker has a second one to each database for the requests that may change data, so that
 the requests that only read never wait behind them.
 
-**Writing.** A commit that lost against another one on the same page fails, and the whole transaction runs again: every
-write transaction runs in `retrying()` (`src/app/platform/orm.py`), which waits a short, growing random time and runs
-the block again, for at most five seconds. Whatever a transaction does besides the database, a file or a message, comes
-after the commit (`transaction.on_commit()`), so that it happens once. No table counts its IDs up with `AUTOINCREMENT`,
-which every insert would write in the same row; counters are kept per process and written in batches. `/metrics` counts
-the write transactions and their lost tries (`sqlite_commits_*`, `sqlite_retries_*`).
+**Writing.** Every write transaction runs in `retrying()` (`src/app/platform/orm.py`).
+In Reef, a commit that lost against another one on the same page fails, and `retrying()` waits a short, growing <!-- aquarium:variant reef -->
+random time and runs the whole transaction again, for at most five seconds. <!-- aquarium:variant reef -->
+In Cove, a transaction waits for its turn in the queue, for at most five seconds in a request, and then begins with <!-- aquarium:variant cove -->
+`BEGIN IMMEDIATE`. A request that changes data reads first and joins the queue at its first write. When someone else <!-- aquarium:variant cove -->
+saved meanwhile, SQLite refuses that write: nothing is changed, and the Steward sends the request again, which then has <!-- aquarium:variant cove -->
+its turn from the start. Commits of the same moment wait for the disk together, and no answer goes out before its <!-- aquarium:variant cove -->
+change is on the disk. When the disk fails, every change is refused until the program has checked and repaired the <!-- aquarium:variant cove -->
+database itself; reading goes on ([operations.md](operations.md#emergency-modes)). <!-- aquarium:variant cove -->
+Whatever a transaction does besides the database, a file or a message, comes after the commit
+(`transaction.on_commit()`), so that it happens once. No table counts its IDs up with `AUTOINCREMENT`, which every
+insert would write in the same row; counters are kept per process and written in batches. `/metrics` counts the write
+transactions and their lost tries (`sqlite_commits_*`, `sqlite_retries_*`).
 
 ```mermaid
 erDiagram
@@ -318,6 +339,7 @@ and a missing or removed entry is read or computed anew, never an error.
 | Cache | Where | Holds |
 | --- | --- | --- |
 | Halo 1, the blade cache | the memory of each process, shared by its threads | the settings, the users with their roles and rights, the OpenAPI document |
+| Halo 1 in the one web worker | the memory of the web worker, each kind with a share of its own | the sessions, the counts of the API calls | <!-- aquarium:variant cove -->
 | Halo 2, the rack cache | SQLite files of diskcache on the tmpfs `/run/aquarium/cache`, shared by every process of the container | the sessions, the counts of the API calls and of the registrations of MCP clients | <!-- aquarium:part rack-cache -->
 | the kept results | documents of the group `results` in `/config/documents/`, below `cache.files_max_mb` | what is expensive to compute and cheap to keep across starts: the last check of each backup, the version and checksum of each external program |
 | the documents' caches | each process, per file | the query caches and indexes of the documents |
@@ -356,15 +378,22 @@ with `scripts/dev scripts/reference.py dump`; then commit the CSV files.
 
 Program information without a fixed structure that is mostly read, for example the descriptions of a tool, lives in
 `/config/documents/`, one file per group of documents. Everything relational, counters and values that change often
-belong in the program database. Every process reads the files itself and reads one again when it changed, with a query
-cache and indexes in memory; only one process writes them and bundles the changes of all processes into one write per
-file, under the file's lock, atomically.
-The files are TinyDB's (`<group>.tinydb`), and the process that writes them is the Scribe. <!-- aquarium:variant reef -->
+belong in the program database. Every process reads the files itself, with indexes in memory.
+<!-- aquarium:begin variant reef -->
+In Reef, the files are TinyDB's (`<group>.tinydb`). A process reads one again when it changed, with a query cache. Only
+one process writes them, the Scribe: it bundles the changes of all processes into one write per file, under the file's
+lock, atomically.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+In Cove, the files are SQLite's key-value store (`<group>.dbm`), one entry per document with its JSON. Every process
+writes them itself, one after the other under the file's lock; the changes of one call are one transaction and touch
+only the documents they name. After a change, a process reads only what changed.
+<!-- aquarium:end variant cove -->
 A change sets a
 document under its ID or deletes it, so that a change sent again does no harm. A change may name the version of the
 document it was made for, and is written only while the document still has it; otherwise its sender alone gets
-`changed_meanwhile` (`412` in the API) and the other changes of the bundle are written. A restore holds the lock
-`locks/documents.lock` while it switches `documents/`, so that no change lands in between. Documents shipped with the
+`changed_meanwhile` (`412` in the API) and every other change is written. A restore holds a lock on the folder
+while it switches `documents/`, so that no change lands in between. Documents shipped with the
 program are read from `reference/seed/` and never changed: the build's license inventory
 (`scripts/licenses generate`) writes the **component and license directory** (every shipped third-party Python,
 frontend, Debian, tool and vendored component plus the Aquarium template itself, with version, SPDX license, source

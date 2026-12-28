@@ -158,6 +158,7 @@ first. The pressure of CPU, memory and I/O comes from the container's cgroup, el
 cgroup v1 (older NAS systems) it reads the v1 files (`memory.limit_in_bytes`, `cpu.cfs_quota_us`); only without them
 does it work with the machine's memory and cores.
 
+<!-- aquarium:begin variant reef -->
 **The web workers** run between two and one per usable core, each with 32 threads (UI-02); the program starts with
 two:
 
@@ -177,6 +178,21 @@ two:
   one drained once the new one answers, five minutes apart; the Watcher's 25 hours are the net behind it (CTR-15).
 - **The web first:** the jobs get the cores the web does not use now, and none beside those that run while the web
   wants more workers and the CPU is full.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+**The web worker** is exactly one, with 16 threads (UI-02). It keeps the caches, the sessions and the counts of the API
+calls for the whole program, so two never run at the same time:
+
+- **Renewal in a quiet moment:** a worker that ran a day, or whose memory grew beyond 512 MiB, ends first, and a new one
+  starts once it is gone. The regulator waits for that until no short request has been open for five seconds, half an
+  hour at most; beyond 768 MiB it does not wait. The Steward holds the requests that come meanwhile, and the answers that flow continue on the new worker
+  (CTR-15); the Watcher's 25 hours are the net behind it.
+- **After a crash** the worker starts again at once, without the first pause of the other children, since no second one
+  answers meanwhile.
+- **More at once** than the four short requests the worker takes wait at the Steward, first come, first served. Work
+  that takes long is a job (DAT-10), so that it never holds one of the places.
+- **The jobs** get the cores the web does not use now.
+<!-- aquarium:end variant cove -->
 
 **Optional caps.** Two variables of the deployment, empty by default, lower a limit and change nothing else:
 `WEB_MAX_WORKERS` (`web.max_workers`) the most web workers, never below two, and `JOBS_MAX_PARALLEL`
@@ -199,11 +215,12 @@ limit, or 10% of the time tasks waited for memory, for a minute:
 | --- | --- |
 | normal | workers and jobs as above |
 | 1 | new jobs start only one at a time; running jobs go on |
-| 2 | one web worker fewer than run now, and one fewer with each further step, never fewer than two; the drained worker finishes its requests |
+| 2 | one web worker fewer than run now, and one fewer with each further step, never fewer than two; the drained worker finishes its requests | <!-- aquarium:variant reef -->
+| 2 | nothing: there is only one web worker | <!-- aquarium:variant cove -->
 | 3 | no new jobs start; a clear warning |
 
 It changes one stage at a time and at most once every ten minutes, and returns only after ten minutes of relief (below
-70%); while only two web workers run, stage 2 has none to take, and stage 1 steps down to 3 at once. It never stops
+70%); while only the fewest web workers run, stage 2 has none to take, and stage 1 steps down to 3 at once. It never stops
 running jobs itself; if memory still runs out, the kernel ends a process and `serve` or Granian starts it again
 (CTR-15), whose requests the Steward sends again. Every change is an event, a log entry, visible on the status page and
 in `/metrics`, and a notification when the event is among `notifications.events` (UI-16).
@@ -211,13 +228,27 @@ in `/metrics`, and a notification when the event is among `notifications.events`
 Thresholds and waiting times are constants in the code, backed by the load test and the measurements (QUA-14), never
 settings beyond the two caps.
 
-**Why.** Small NAS devices run many containers with little memory; large servers have cores to spare. A fixed number of
-workers is wrong for both, and for the same host at another hour. Measuring every second fits the program to what the
-machine gives now: caches give back memory first, workers come and go by the load, and only when nothing is left to
+**Why.** Small NAS devices run many containers with little memory; large servers have cores to spare. Measuring every
+second fits the program to what the machine gives now: caches give back memory first, and only when nothing is left to
 give does the program step down in a controlled way instead of being ended by the kernel at an arbitrary moment.
+<!-- aquarium:begin variant reef -->
+A fixed number of workers is wrong for both kinds of machine, and for the same one at another hour, so workers come and
+go by the load.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+A few users never fill one web worker, and a second one would cost its memory all day. What one process keeps for the
+whole program needs no store the processes share.
+<!-- aquarium:end variant cove -->
 
+<!-- aquarium:begin variant reef -->
 **Rejected alternatives.** "A fixed number of workers, or one measured at start": wrong for every host but one, and for
-the same host under another load. "Settings for the thresholds": values that are hard to choose and easy to get wrong;
+the same host under another load.
+<!-- aquarium:end variant reef -->
+<!-- aquarium:begin variant cove -->
+**Rejected alternatives.** "A second web worker under load": the sessions and the counts would need a shared store, and
+the memory it saves is what this variant is for; a program that outgrows one worker moves to the larger variant.
+<!-- aquarium:end variant cove -->
+"Settings for the thresholds": values that are hard to choose and easy to get wrong;
 the measurements back the constants. "Only a warning": the program would still be ended by the kernel. "Hand open
 connections over with `net.ipv4.tcp_migrate_req`": the Steward holds the requests instead, and the setting stops the
 container from starting on kernels older than 5.14. "A cap that also raises the limit": a value above the machine only

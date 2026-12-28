@@ -8,7 +8,9 @@ still resolve there, which is why the imports are searched first.
 """
 
 import json
+import os
 import re
+import runpy
 import shutil
 import subprocess
 from pathlib import Path
@@ -37,15 +39,28 @@ pytestmark = [
 ]
 
 
-def _npx(frontend: Path, *command: str) -> None:
+def _npx(frontend: Path, *command: str, image: bool = False) -> None:
+    """Runs a tool of the interface; with `image`, as the build of the image does."""
+    env = {k: v for k, v in os.environ.items() if not image or k != "AQUARIUM_DEV_CONTAINER"}
     done = subprocess.run(  # noqa: S603 - the dev container's npx, a list without shell
         [shutil.which("npx") or "npx", "--no-install", *command],
         cwd=frontend,
+        env=env,
         capture_output=True,
         text=True,
         check=False,
     )
     assert done.returncode == 0, f"{' '.join(command)}:\n{done.stdout}\n{done.stderr}"
+
+
+def _stays_within_its_limits(root: Path) -> None:
+    """The image's build holds no file above the limits the copy's own test sets (UI-10)."""
+    limit = runpy.run_path(str(root / "tests" / "integration" / "test_vue_bundles.py"))["_limit"]
+    built = root / "image"
+    _npx(root / "frontend", "vite", "build", "--outDir", str(built), image=True)
+    sizes = {path.name: path.stat().st_size for path in built.glob("*.js")}
+    assert sizes
+    assert {name: size for name, size in sizes.items() if size > limit(name)} == {}
 
 
 @pytest.mark.parametrize("block", FRONTEND_BLOCKS)
@@ -78,3 +93,4 @@ def test_a_frontend_without_the_block_builds(tmp_path: Path, block: str) -> None
         scripts = "".join(path.read_text(encoding="utf-8") for path in built.glob("*.js"))
         assert "/admin/api" not in scripts
         assert "/account/accesses" not in scripts
+        _stays_within_its_limits(root)

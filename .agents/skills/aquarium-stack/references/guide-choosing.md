@@ -56,7 +56,8 @@ series type), and the standard library. Take at least two candidates into the we
 | --- | --- |
 | Native first | the browser's API (`Intl`, `<input type="date">`, `navigator.clipboard`, Web Audio), the standard library (`zipfile`, `csv`, `email`, `sqlite3`), or the base already does it |
 | License | the package's metadata, then its license file (LIC-02, [guide-licenses.md](guide-licenses.md)); weak copyleft, AGPL and anything not open source only after the user's decision (W3) |
-| Maintenance | releases in the last year, issues answered, more than one maintainer or a known organization; "no commit for two years" is a warning, not a verdict on its own |
+| Source | PyPI, npm, the Debian snapshot, or the maker's own release, preferably with a checksum; a code host or an author's page helps to find a package but is no source (STK-08) |
+| Maintenance | a release or answered issues in the last year, or a finished standard package without open defects; more than one maintainer or a known organization is a plus |
 | Platforms | a Python package: wheels for Linux x86-64 and ARM64 on the image's Python (look at the files of the release on PyPI); a compiled npm package: binaries for both architectures; an external program: a binary per architecture or a Debian package |
 | CSP | no inline script or style, no `eval` or `new Function`, no `<style>` element written at run time; the workbench's browser test fails on every CSP violation in the console |
 | Offline | it loads nothing from a CDN or another host: fonts, icons, maps, language files come from the image |
@@ -68,19 +69,18 @@ series type), and the standard library. Take at least two candidates into the we
 **Packages before custom code** (STK-08). The best candidate is taken and made to fit: a wrapper, glue code, a
 translation of names and values, configuration, also when that costs more code and time than writing the function would.
 A finished package with a weakness is taken, and the weakness closed with code around it first: the program's own `Disk`
-for diskcache, a lock around cachetools. Where that does not work, costs far more than a change inside, or is
-impossible, the package itself is changed (STK-08): if its license allows it, with one patch file in
-`config/build/patches/` built into a self-provided package (REL-03), an ADR, and a pull request upstream if the project
-is maintained; never a copy of the package's code in the program. A detour that keeps a package beats a shortcut with
+for diskcache, a lock around cachetools. What such code cannot close leads to the next candidate. The package itself is
+changed only on the user's own instruction for this one package, which the agent neither asks for nor suggests; how it
+is then done is in STK-08, "Only on the user's own instruction". A detour that keeps a package beats a shortcut with
 custom code, and a tie goes to the package.
 
 **Custom code** only under a proven limit, each with its evidence in the ADR:
 
 | Limit | Holds when | Not enough |
 | --- | --- | --- |
-| none exists | the wide search (registries, code hosts, distributions, authors' pages) finds nothing for the task | one search on PyPI or npm |
+| none exists | the wide search (registries, code hosts, distributions, authors' pages) finds no maintained package from an official source for the task | one search on PyPI or npm |
 | unsuitable | every candidate misses the core of the task, and nothing around it can add the missing part | "its interface is awkward", "it does more than we need" |
-| out of proportion | (1) the glue is larger or more complex than custom code with tests **and** already does the core, the package an empty shell; (2) it needs private internals that updates break, and no isolated patch is possible; (3) a tiny part would pull in a foreign heavyweight (another framework or runtime, a native build chain, hundreds of MB), or the dependencies break a rule | "the glue is longer than the function" while the package still does the core; "many dependencies"; "custom code would be just as good" |
+| out of proportion | (1) the glue is larger or more complex than custom code with tests **and** already does the core, the package an empty shell; (2) it needs private internals that updates break; (3) a tiny part would pull in a foreign heavyweight (another framework or runtime, a native build chain, hundreds of MB), or the dependencies break a rule | "the glue is longer than the function" while the package still does the core; "many dependencies"; "custom code would be just as good" |
 | harm elsewhere | a security finding, a second tool for a purpose (STK-05), a blocked tool, the CSP, a data world, no wheel for an architecture, memory or start time beyond the limits | "one more dependency", "it is large" without a measured limit |
 | excluded by license or rule | the class is not allowed or not chosen (LIC-02, PRI-08), or a rule excludes it | – |
 

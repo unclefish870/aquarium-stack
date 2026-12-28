@@ -21,6 +21,7 @@ from typing import IO, BinaryIO, cast
 
 from app.kernel.errors import NotFoundError
 from app.modules.transfer.application.ports.transfer_ports import Download
+from app.platform import once
 from app.platform.config_files import ConfigFiles
 
 # Where the files wait, relative to /config.
@@ -127,13 +128,15 @@ class ConfigExports:
     def take(self, owner: str | None, name: str) -> Iterator[BinaryIO]:
         """Opens a file of the owner; removes it when the block ends without an error.
 
+        In a request only once it committed: one that lost comes again and must find the file.
+
         Raises:
             NotFoundError: The owner has no such file.
         """
         relative = self._relative(owner, name)
         with self._found(relative, name).open("rb") as file:
             yield file
-        self._files.remove(relative)
+        once.after_commit(lambda: self._files.remove(relative))
 
     def older_than(self, moment: datetime) -> int:
         """Removes every file written or fetched last before `moment`, and empty folders.

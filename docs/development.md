@@ -136,13 +136,13 @@ things differ from Linux and Windows:
 <!-- aquarium:begin template -->
 ## Variants
 
-Aquarium is a family of variants ([terms.md](terms.md#aquarium-and-its-family)): Reef today, Cove and Atoll later.
+Aquarium is a family of variants ([terms.md](terms.md#aquarium-and-its-family)): Cove and Reef today, Atoll later.
 None is the base of another ([ADR 0020](decisions/0020-three-variants-side-by-side.md)).
 
 | Where | What |
 | --- | --- |
 | at its normal place | everything the variants share, once |
-| `variants/<name>/` | only what this variant has for itself, under the path it has in a project (`variants/reef/src/app/platform/database.py`) |
+| `variants/<name>/` | only what this variant has for itself, under the path it has in a project (`variants/reef/src/app/platform/database_engine.py`) |
 | `[part.<name>]` in `config/build/blocks.toml` | what only some variants have: a function or an adapter, with the variants that have it, its files, packages, tools and texts, and the block it belongs to, if any |
 | `variants = [...]` on a `[block.<name>]` there | the variants that offer the building block; without the line, every one |
 | a marker `aquarium:part <name>` | lines of a shared file for a part: at the end of a line, or `aquarium:begin part <name>` to `aquarium:end part <name>`; the comment `aquarium:without <name> <line>` holds the line a program without the part has instead |
@@ -151,25 +151,57 @@ None is the base of another ([ADR 0020](decisions/0020-three-variants-side-by-si
 | `variants/parts.toml` | the register of the files below `variants/`: what each is for, why it is not shared, and its files per variant |
 
 **A file lies at exactly one place.** Python reads `src/` and `variants/reef/src/` as one package, since the folders both
-have in common carry no `__init__.py`; so do the tests, mypy, the linters and the image. Nothing is copied or put
-together to work on it: edit the file where it lies, and use `scripts/gates` and `scripts/dev` as always.
+have in common carry no `__init__.py`; so do the tests, mypy, the linters and the image. The folder as it lies here is
+therefore Reef, the first variant: edit a file where it lies, and use `scripts/gates` and `scripts/dev` as always.
 
-**Shared or per variant?** Shared, as long as that takes little work and little risk: as it is, or with a few marked
-lines. Where files would have to be taken apart for it, each variant has its own.
-
-**A variant without a function.** What a variant does not have is a part: today the rack cache, the cap on the web
-workers and the database servers of `external-db`, which Reef and Atoll have, as they alone offer the building block
-`external-access`. Nobody is asked about a part; it comes and goes with the variant, or with its block. A part ends at
-the files and lines that need it, and what a program without it still needs stays shared, such as a SQLite file as the
-external database or the document at `/api/openapi.json`.
-
-**A change reaches every variant.** `scripts/maintain/variant_parts.py check` runs with the tests of the template, so
-before every push and every merge. As soon as two variants have a part, a change to one of them fails until the others
-have it too, or until it is confirmed as that variant's alone, with the reason:
+**The other variants are checked in a copy.** Two variants have modules of the same name, so no check ever reads both.
+`scripts/maintain/in_variant.py` copies the files as they are, settles the copy on the variant as the setup does, and
+runs the commands there, several at the same time:
 
 ```bash
-scripts/dev python3 scripts/maintain/variant_parts.py confirm "database access" --why "Cove has no log to fold"
+scripts/dev python3 scripts/maintain/in_variant.py cove -- mypy -- pytest -q tests/unit/platform
+python3 scripts/maintain/in_variant.py cove -- scripts/gates check --part image-run
 ```
+
+The first line runs in the dev container, which all variants share; the second on the host, for what needs Docker, with
+an image of its own. With `--locked` the lock files, the notices and the chat package follow the variant as well.
+
+**Shared or per variant?** Shared, as long as no variant gives anything up for it: as it is, or with a few marked lines.
+Where one would get slower, larger or harder to read, or would carry code it does not use, each variant has its own.
+
+**A variant without a function.** What a variant does not have is a part: today the rack cache, the cap on the web
+workers, several web workers, several writers of a database and the database servers of `external-db`, which Reef and
+Atoll have, as they alone offer the building block `external-access`; and the scribe, which only Reef has. Nobody is
+asked about a part; it comes and goes with the variant, or with its block. A part ends at the files and lines that need
+it, and what a program without it still needs stays shared, such as a SQLite file as the external database or the
+document at `/api/openapi.json`.
+
+**A change reaches every variant.** An issue often names one place and seldom all of them, so the search starts at the
+code, not at the issue. Before the work, the first command lists every place that names a function, a file or the text
+of an error, for a comment in the issue. Before the push, the second one starts at the changed code:
+
+```bash
+python3 scripts/maintain/affected_places.py find is_busy "database is locked"
+python3 scripts/maintain/affected_places.py changed
+```
+
+The second fails while the function of the same name in another variant, a line for another variant inside a changed
+function, or the old code elsewhere is as it was. `scripts/maintain/variant_parts.py check` runs with the tests of the
+template, so before every commit, push and merge: a change to what one variant has for itself, or to the marked lines
+of a shared file, fails until the others have it too. A function two variants had alike stays alike. A file that is the
+same in every variant fails as well: it belongs to what they share.
+
+Only the maintainer decides that a change is one variant's alone, and enters the reason; an agent is refused the
+command:
+
+```bash
+python3 scripts/maintain/variant_parts.py confirm "database access" --why "Cove has no log to fold"
+```
+
+**A released variant changes only with an issue.** People build with it. `scripts/maintain/released_variants.py check`
+lays it out as a project has it, from the last release and as it is now, and compares every file. Each difference
+stands in `variants/changes.toml` with its issue; without one the check before the push fails. The first change after a
+release empties the file. A variant that is not released yet is free.
 
 The pull request says the same for its reader in the section `## Variants`, which `check_pr.py` asks for from the second
 variant on.
@@ -182,11 +214,13 @@ nothing: that the register is complete, the template proves once for every progr
 
 - `tests/template/test_variants.py` settles a copy on a made-up second variant that has none of the parts and fails when
   a line of the code, the tests, the documents or the rules still names a part or something of Reef.
-- `tests/template/test_pruned_variant.py` runs the static checks and the tests of a program without the parts, so a part
-  used in shared code without a mark turns red there.
+- The CI runs every check of Cove, which has none of the parts, and `tests/template/test_pruned_variant.py` those of
+  Cove without any building block, so a part used in shared code without a mark turns red there.
 
 Every document and every rule speaks of every variant or marks its lines. Where the variants differ in how, the shared
-text names what they have in common, such as "the writer of the documents", and the marked lines name how Reef does it.
+text names what they have in common, such as "the writer of the documents", and the marked lines say how each does it. A
+document on GitHub shows the lines of every variant, so they name theirs ("In Reef, …"). What an agent has to know
+about one variant alone is in its skill, `.agents/skills/aquarium-<variant>/`, which only its projects keep.
 
 **Adding a variant:**
 
@@ -194,12 +228,19 @@ text names what they have in common, such as "the writer of the documents", and 
    its files to every entry of `variants/parts.toml`; an entry it does not have gets an empty list. The tests of the
    register name what is missing.
 2. Write its own files below `variants/<name>/`, with the same functions and classes the shared code calls in the others.
-3. Mark the lines of the shared files that are not for it with the variants they are for.
-4. Where a document or a rule has marked lines of another variant, write its own beside them, with its own marker.
-5. Let the gates and the plan of the CI (`scripts/workflow.py`) run for each variant a change touches, each laid out as
-   a project has it (`scripts/prune.py --variant <name>` in a copy); with a single variant there was nothing to choose.
-6. Before its first release, set up a test project with it (`scripts/maintain/probe_project.py`): its gates are green and
-   nothing of the others is in it.
+3. Mark the lines of the shared files that are not for it with the part they belong to, and write its own line beside
+   them as `aquarium:without <part> <line>`. What the other variants have stays word for word as it is: a program of
+   theirs never changes because a variant was added. Lines marked with the variant itself stand only where nothing runs
+   them in the folder as it lies here, such as in registers and documents.
+4. Where a document or a rule has marked lines of another variant, write its own beside them, with its own marker; and
+   write its skill.
+5. Run every check in its copy (`in_variant.py`, above) until each is green. A test that names what another variant has
+   gets a marker or asks for what the program has.
+6. The plan of the CI (`scripts/workflow.py`) finds it by its folder, runs the parts of each variant a change reaches,
+   and settles their checkouts with `in_variant.py --here`. GitHub runs 20 jobs at once: one more variant means cutting
+   the jobs anew.
+7. Before its first release, set up a test project with it (`scripts/maintain/probe_project.py build <name> --variant
+   <variant>`): its gates are green and nothing of the others is in it.
 <!-- aquarium:end template -->
 
 ## The gates
@@ -210,12 +251,12 @@ it runs everything; a project tests what it changes, with the test package its u
 
 | | The Aquarium template's own repository | A project made from the template |
 | --- | --- | --- |
-| when its CI runs | the short `check` on every pull request (at most 10 minutes); `check` over everything after a merge to `main` (at most 30); `full` with the whole mutation suite on the pull request of a release (at most 60), never on that of a candidate; always both architectures | on every push, pull request and version tag, when the user chose the GitHub CI |
-| `check` | on a pull request three parts side by side on each architecture: the fast gates without their tests and two slices of the unit tests; after a merge every part of the gates, in the same ten jobs on each architecture | three parts side by side in a public repository |
-| after a merge to `main` | `check` over everything | `verify`; `full` on version tags |
+| when its CI runs | the short `check` on every pull request (at most 10 minutes); the whole `check` after a merge to `main`, in every variant that changed since its last green run (at most 30), and only the dev images and `static` after the merge of a release, whose pull request ran everything; `full` with the whole mutation suite on the pull request of a release (at most 60), never on that of a candidate; always both architectures | on every push, pull request and version tag, when the user chose the GitHub CI |
+| `check` | on a pull request three parts side by side on each architecture: the fast gates without their tests and two slices of the unit tests; after a merge every part of the gates, in the same ten jobs on each architecture; each variant a change reaches in jobs of its own | three parts side by side in a public repository |
+| after a merge to `main` | the whole `check`; after the merge of a release only the dev images and `static` | `verify`; `full` on version tags |
 | test package | `light` on a pull request, `complete` after a merge and on the pull request of a release | the user's choice in `config/build/gates.toml` |
 | Aquarium Core's tests | all of them, every run | only when the project changed Aquarium Core |
-| mutation testing | every file (`--all`), 12 parallel shards, only on x86-64 | only the changed files, minutes, with the packages `heavy` and `complete`; never `--all` |
+| mutation testing | every file (`--all`), 10 parallel shards, only on x86-64 | only the changed files, minutes, with the packages `heavy` and `complete`; never `--all` |
 | release | `standards-release.yml`; `release.yml` never publishes there | `release.yml`, without mutation testing, without the gates when the tag's CI ran green |
 <!-- aquarium:end template -->
 
@@ -361,7 +402,8 @@ Three rules keep the choice safe (`scripts/gates`, "What a change makes due"):
   part leaves out.
 <!-- aquarium:begin template -->
 
-In the template, the run on `main` after every merge runs every part of the table, whatever the change
+In the template, the run on `main` after a merge runs every part of the table, whatever the change; only after the
+merge of a release, whose pull request ran them all on the same files, it runs `static` alone
 ([the template's CI](../maintaining/release.md#the-ci-of-the-template)).
 <!-- aquarium:end template -->
 

@@ -1,12 +1,18 @@
 """`serve` as the container's supervisor over its child processes (CTR-15).
 
 PID 1 starts the watcher first (`serve` started it already, before the migrations), then the
+# aquarium:begin part scribe
 command line's steward, the scribe of the documents (platform/document_writer.py), one Granian per
+# aquarium:end part scribe
+# aquarium:without scribe command line's steward, one Granian per
 web worker (`web-1`, `web-2` …, each on its own Unix socket), the worker process, with the block
 `external-access` Granian with MCP over the network (MCP-05) and its steward, and last the steward
 on the published port (entrypoints/web/steward.py). It passes SIGTERM and SIGINT on, the stewards on
 the ports first, so that they take no more requests while the workers finish theirs, the watcher,
+# aquarium:begin part scribe
 the scribe and the command line's steward last; it collects every child that ended
+# aquarium:end part scribe
+# aquarium:without scribe and the command line's steward last; it collects every child that ended
 (also orphans, as PID 1 must), restarts a crashed child with a growing pause and gives up after too
 many restarts, so that Docker's restart policy takes over. A child the watcher ended
 (entrypoints/watcher.py) starts again at once and counts as no crash; a watcher that gave up after
@@ -18,9 +24,16 @@ restore_handover.py): once its job hands the switch over, `serve` ends every chi
 (the stewards hold the requests meanwhile, the watcher ends the other registered processes), runs
 the switch in a child of its own once none is left, and starts them again.
 
+# aquarium:begin part many-workers
 The web workers follow the capacity regulator in the watcher (platform/regulator.py): `serve` starts
 new ones, each under the lowest free number, until as many take requests as the regulator wants,
 and drains those it names. A drained worker gets nothing new from the steward (the state file says
+# aquarium:end part many-workers
+# aquarium:without many-workers The one web worker follows the capacity regulator in the watcher
+# aquarium:without many-workers (platform/regulator.py): `serve` drains it when the regulator says
+# aquarium:without many-workers so and starts the new one, under another number, once it is gone. A
+# aquarium:without many-workers drained worker gets nothing new from the steward (the state file
+# aquarium:without many-workers says
 so); once the steward reports nothing open at it but answers that flow, or after `DRAIN_SECONDS`,
 `serve` ends it with SIGTERM, and the steward continues those answers on another worker
 (entrypoints/web/steward_streams.py). A drained worker is never started again. It opens no
@@ -46,7 +59,7 @@ from app.platform.serve_state import (
     CLI_STEWARD,
     RESTORE_STOPPING,
     RESTORE_SWITCHING,
-    SCRIBE,
+    SCRIBE,  # aquarium:variant reef
     STEWARDS,
     WATCHER,
     ServeState,
@@ -56,7 +69,10 @@ from app.platform.watcher_state import WatcherState, read_watcher_state
 
 logger = logging.getLogger(__name__)
 
+# aquarium:begin part many-workers
 # A crashed child waits 1, 2, 4 … seconds, at most this long, before it starts again.
+# aquarium:end part many-workers
+# aquarium:without many-workers # A crashed child waits 0, 2, 4 … seconds, at most this long.
 MAX_PAUSE_SECONDS = 60.0
 # More restarts of one child than this within the window end `serve`.
 MAX_RESTARTS = 5
@@ -77,7 +93,11 @@ class Child:
     """A child process of `serve`.
 
     Attributes:
+        # aquarium:begin part scribe
         name: `watcher`, `steward-cli`, `scribe`, `web-<n>`, `worker`, `mcp`, `steward-mcp` or
+        # aquarium:end part scribe
+        # aquarium:without scribe name: `watcher`, `steward-cli`, `web-<n>`, `worker`, `mcp`,
+        # aquarium:without scribe `steward-mcp` or
             `steward`, for
             the log and the state file.
         command: Builds the command line.
@@ -91,9 +111,14 @@ class Child:
         draining: Since when it is drained (a web worker the regulator named); `None` while not.
             A drained child is never started again and leaves the supervisor once it ended.
         ending: Since when it was asked to end with SIGTERM after its drain; `None` before.
+        # aquarium:begin part scribe
         database: It opens a database, or writes the documents: it ends for the switch of a
             restore and starts again afterward (the web workers, the worker process, MCP's
             Granian, the scribe).
+        # aquarium:end part scribe
+        # aquarium:without scribe database: It opens a database: it ends for the switch of a
+        # aquarium:without scribe     restore and starts again afterward (the web worker, the worker
+        # aquarium:without scribe     process, MCP's Granian).
     """
 
     name: str
@@ -249,10 +274,17 @@ class Supervisor:
                 logger.info(Event.WORKER_DRAINED, extra={"child": child.name, "step": "begun"})
         if self._web is None:
             return
+        # aquarium:begin part many-workers
         while len(self._taking()) < decided.target:
             used = {c.web for c in self.children if c.web}
             number = next(n for n in range(1, len(used) + 2) if n not in used)
             self.children.append(self._web(number))
+        # aquarium:end part many-workers
+        # aquarium:without many-workers if any(c.web for c in self.children):
+        # aquarium:without many-workers     return  # never two at a time: the old one ends first
+        # aquarium:without many-workers # Another name than the one the regulator still drains.
+        # aquarium:without many-workers number = 2 if "web-1" in decided.drain else 1
+        # aquarium:without many-workers self.children.append(self._web(number))
 
     def _drain(self, now: float) -> None:
         """Ends a drained worker once nothing but answers that flow is open at it."""
@@ -420,7 +452,11 @@ class Supervisor:
             self._failed = True
             self._stopping = True
             return
-        pause = min(MAX_PAUSE_SECONDS, 2.0 ** len(child.restarts))
+        pause = min(MAX_PAUSE_SECONDS, 2.0 ** len(child.restarts))  # aquarium:part many-workers
+        # aquarium:without many-workers # At once the first time: no other web worker answers.
+        # aquarium:without many-workers restarts = len(child.restarts)
+        # aquarium:without many-workers pause = 2.0**restarts if restarts else 0.0
+        # aquarium:without many-workers pause = min(MAX_PAUSE_SECONDS, pause)
         child.restarts.append(now)
         child.due = now + pause
         logger.warning(
@@ -484,11 +520,17 @@ class Supervisor:
         self._stopping = True
         self._write_state()  # the watcher ends nothing from now on
         # The stewards first: they take no more requests, the workers finish theirs. The command
+        # aquarium:begin part scribe
         # line's steward, the scribe and the watcher last: the jobs that end meanwhile still
         # report it and write their documents, and the watcher watches the processes until they
         # ended.
+        # aquarium:end part scribe
+        # aquarium:without scribe # line's steward and the watcher last: the jobs that end
+        # aquarium:without scribe # meanwhile still report it, and the watcher watches the
+        # aquarium:without scribe # processes until they ended.
         self._terminate([c for c in self.children if c.name in STEWARDS])
-        last = {CLI_STEWARD, SCRIBE, WATCHER}
+        last = {CLI_STEWARD, SCRIBE, WATCHER}  # aquarium:part scribe
+        # aquarium:without scribe last = {CLI_STEWARD, WATCHER}
         self._terminate([c for c in self.children if c.name not in last and c.process])
         remaining = [c for c in self.children if c.process is not None]
         if remaining:

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+import blocks  # aquarium:variant layout
 import documents
 import generate_docs
 from app.bootstrap import MODULE_SETTINGS
@@ -287,6 +288,7 @@ NOT_SHIPPED = {
 def test_every_file_test_and_name_the_documents_point_to_exists(path: Path) -> None:
     """A row of the threat model or a pointer in the text must lead to code that is there."""
     text = path.read_text(encoding="utf-8")
+    text = blocks.named_where_they_lie(text)  # aquarium:variant layout
     places = r"(?:src|tests|scripts|frontend|config|data|docs)/[^`\s<>*]+"
     for place in set(re.findall(rf"`({places})`", text)) - NOT_SHIPPED:
         assert (ROOT / place.rstrip(":")).exists(), place

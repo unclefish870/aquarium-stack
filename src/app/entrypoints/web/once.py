@@ -20,10 +20,14 @@ included:
 - The request's log line and counts (`once.when_answered`) follow only an answer that goes out:
   not a 503, which the steward sends again.
 
+# aquarium:begin part many-writers
 The transaction itself is platform/once_run.py, which the tool calls of MCP over the network use
 too. It runs on the thread's own connections for changes (platform/change_connections.py): a commit
 that lost makes the database engine serialize the next transactions of its connection, and those of
 the requests that only read must never wait for that.
+# aquarium:end part many-writers
+# aquarium:without many-writers The transaction itself is platform/once_run.py, which the
+# aquarium:without many-writers tool calls of MCP over the network use too.
 
 A request without an ID, such as one of the tests or of `scripts/vue.py dev` straight to a worker,
 runs the same way and only stores no answer. Every other method only reads and runs as before.
@@ -38,6 +42,7 @@ from http import HTTPStatus
 
 from django.http import HttpRequest, HttpResponse, HttpResponseBase
 
+# aquarium:without many-writers from app.entrypoints.web.waiting_calls import waits_outside
 from app.entrypoints.web.wsgi import site
 from app.platform import request_ids
 from app.platform.once_run import LostCommit, Shape, run_once
@@ -76,7 +81,16 @@ class OnceMiddleware:
         )
         development = site(request).app.paths.development
         try:
+            # aquarium:begin part many-writers
             return run_once(key, lambda: self.get_response(request), shape, development=development)
+            # aquarium:end part many-writers
+            # aquarium:without many-writers return run_once(
+            # aquarium:without many-writers     key,
+            # aquarium:without many-writers     lambda: self.get_response(request),
+            # aquarium:without many-writers     shape,
+            # aquarium:without many-writers     development=development,
+            # aquarium:without many-writers     apart=waits_outside(request),
+            # aquarium:without many-writers )
         except LostCommit:
             return _again()  # the steward sends it again (DAT-11)
 

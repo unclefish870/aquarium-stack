@@ -18,11 +18,14 @@ from pathlib import Path
 
 from app.kernel.errors import ConfigError
 from app.platform import system
+from app.platform.files import read_toml
 from app.platform.locks import _FLOCK, OFD_SETLK
 
 MOUNTS = Path("/proc/mounts")
 # File systems on which SQLite's locks or shared memory are not reliable.
 NETWORK = frozenset({"nfs", "nfs4", "cifs", "smb3", "smbfs", "9p", "drvfs", "ceph", "glusterfs"})
+# The file that names the variant of Aquarium whose program wrote the data.
+VARIANT_FILE = ".variant"
 # Each run uses a probe of its own: `serve`, a command and a backup may check at the same time.
 PROBE_PREFIX = ".volume-check-"
 # A second process reads what the first wrote through mmap.
@@ -100,6 +103,32 @@ def check_config_volume(folder: Path, mounts: Path = MOUNTS) -> None:
         raise ConfigError("config_volume_not_writable", folder=str(folder), user=user, owner=owner)
     if not self_test(folder):
         raise ConfigError("config_volume_unsafe", folder=str(folder), type=kind or "")
+
+
+def own_variant(targets: Path) -> str:
+    """The variant of this program, from `[standards]` of config/build/targets.toml, or nothing."""
+    return str(read_toml(targets).get("standards", {}).get("variant", ""))
+
+
+def check_variant(folder: Path, own: str) -> None:
+    """Refuses a config volume that carries the name of another variant, and changes nothing.
+
+    Each variant keeps some of its data in its own way, and would not find what another one wrote.
+    A volume without a name is taken as it is.
+
+    Args:
+        folder: The config volume.
+        own: The variant of this program (`own_variant`).
+
+    Raises:
+        ConfigError: `config_other_variant`.
+    """
+    try:
+        found = (folder / VARIANT_FILE).read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return
+    if found and own and found != own:
+        raise ConfigError("config_other_variant", folder=str(folder), own=own)
 
 
 def self_test(folder: Path) -> bool:

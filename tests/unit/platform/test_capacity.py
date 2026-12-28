@@ -12,7 +12,7 @@ from app.platform.capacity import (
     CHANGE_SECONDS,
     HOLD_SECONDS,
     MIN_WORKERS,
-    RELIEF_SECONDS,
+    RELIEF_SECONDS,  # aquarium:variant reef
     Cpu,
     EmergencyMode,
     Memory,
@@ -48,10 +48,16 @@ def test_the_usable_cores_are_the_smaller_of_affinity_and_quota(
     assert usable_cores(affinity, cpu_max) == cores
 
 
+# aquarium:without many-workers @pytest.mark.parametrize(("cores", "workers"), [(1, 1), (64, 1)])
+# aquarium:without many-workers def test_one_web_worker_is_the_most_however_many_cores_there_are(
+# aquarium:without many-workers     cores: int, workers: int
+# aquarium:without many-workers ) -> None:
+# aquarium:begin part many-workers
 @pytest.mark.parametrize(("cores", "workers"), [(1, 2), (2, 2), (3, 3), (4, 4), (16, 16), (64, 64)])
 def test_the_most_web_workers_are_one_per_core_and_never_fewer_than_two(
     cores: int, workers: int
 ) -> None:
+    # aquarium:end part many-workers
     assert most_workers(cores) == workers
 
 
@@ -248,6 +254,7 @@ def test_the_emergency_mode_steps_only_once_the_caches_are_exhausted() -> None:
     assert decision.stage == 1
 
 
+# aquarium:begin variant reef
 def test_short_memory_steps_down_one_stage_at_a_time_and_never_below_two_workers() -> None:
     step = CHANGE_SECONDS
     readings = [(SHORT, 0.0)] + [(SHORT, HOLD_SECONDS + i * step) for i in range(6)]
@@ -272,10 +279,12 @@ def test_stage_two_allows_one_less_than_run_now_however_many_the_cores_allow() -
     assert two == [(1, 0), (3, 2)]
 
 
+# aquarium:end variant reef
 def test_a_short_spike_changes_nothing() -> None:
     assert _run(EmergencyMode(), [(SHORT, 0.0), (PLENTY, 30.0), (SHORT, 59.0)]) == [(0, 0)] * 3
 
 
+# aquarium:begin variant reef
 def test_relief_steps_back_one_stage_at_a_time_and_lifts_the_cap_from_stage_two() -> None:
     mode = EmergencyMode(stage=3, cap=2, changed_at=0.0)
     later = CHANGE_SECONDS
@@ -292,6 +301,7 @@ def test_relief_steps_back_one_stage_at_a_time_and_lifts_the_cap_from_stage_two(
     assert seen == [(3, 2), (2, 2), (1, 0), (0, 0)]
 
 
+# aquarium:end variant reef
 @given(st.lists(st.tuples(st.integers(0, 100), st.floats(0, 100), st.integers(2, 16)), max_size=60))
 def test_the_mode_never_caps_below_two_workers_and_changes_at_most_every_ten_minutes(
     readings: list[tuple[int, float, int]],

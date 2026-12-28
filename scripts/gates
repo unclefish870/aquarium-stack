@@ -108,7 +108,9 @@ export AQUARIUM_TEST_PACKAGE=$PACKAGE  # scripts/vue.py: the coverage limits of 
 if [[ -n $PART ]]; then
   if [[ ${1:-} == verify || ${1:-} == full || ${1:-} == full-part ]]; then
     full_parts='checks|tests|browser|image'
-    if [[ -d tests/template ]]; then full_parts+='|unit|integration|heavy|serial|pruned'; fi
+    if [[ -d tests/template ]]; then
+      full_parts+='|unit|integration|heavy|serial|pruned(-[1-9][0-9]*/[1-9][0-9]*)?'
+    fi
     [[ $PART =~ ^($full_parts)$ ]] || {
       echo "gates: part $PART is not checks, tests, browser or image" >&2
       exit 2
@@ -957,9 +959,15 @@ programs_group() {
     $(without_tests browser template)
 }
 
-pruned_group() {
-  group pruned "$HEAVY_WORKERS" "heavy and not serial" \
-    "the program without each of its blocks, $HEAVY_WORKERS at a time" tests/template
+pruned_group() {  # $1 = `pruned-K/N` for slice K of N of them, else all
+  local name=pruned slice=()
+  if [[ ${1:-} == pruned-* ]]; then
+    slice=(--slice "${1#pruned-}")
+    name=${1/-/:}
+    name=${name//\//-}
+  fi
+  group "$name" "$HEAVY_WORKERS" "heavy and not serial" \
+    "the program without each of its blocks, $HEAVY_WORKERS at a time" ${slice[@]+"${slice[@]}"} tests/template
 }
 
 # shellcheck disable=SC2046
@@ -1393,9 +1401,9 @@ full_part_inside() {  # $1 = part
       choose_core_tests
       group serial 0 serial "the tests that need the machine or a shared file for themselves, one at a time"
       ;;
-    pruned)
+    pruned | pruned-*)
       choose_core_tests
-      pruned_group
+      pruned_group "$1"
       ;;
     # aquarium:end template
     *)

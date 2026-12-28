@@ -42,7 +42,12 @@ class FakeServer:
     """The web server as `serve` measured it."""
 
     def server(self) -> ServerStatus:
+        # aquarium:begin part many-workers
         return ServerStatus(True, 2, None, 2, 2, 2, 32, 9, 0, 100, 1000, 0.0, "steady")
+        # aquarium:end part many-workers
+        # aquarium:without many-workers return ServerStatus(
+        # aquarium:without many-workers     True, 2, None, 2, 32, 9, 0, 100, 1000, 0.0, "steady"
+        # aquarium:without many-workers )
 
 
 class FakeVolumes:

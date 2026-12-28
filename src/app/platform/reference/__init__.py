@@ -15,7 +15,12 @@ directly (DAT-06).
 A build writes a new file through a database alias of its own, `reference_build`: Django's
 migrations of the app `reference`, then one `<table>.csv` per table (its header names the
 columns, an empty field is NULL), then it switches the file in with one rename. Django is imported
+# aquarium:begin part scribe
 only inside the functions, so that importing this module costs nothing.
+# aquarium:end part scribe
+# aquarium:without scribe only inside the functions, so that importing this module costs nothing.
+# aquarium:without scribe The shipped documents are built with it, from their text beside the
+# aquarium:without scribe seeds.
 """
 
 import json
@@ -29,6 +34,8 @@ from pathlib import Path
 
 from app.kernel.errors import ConfigError
 from app.kernel.events import Event
+
+# aquarium:without scribe from app.platform import documents
 from app.platform.database import DatabaseError
 from app.platform.files import parse_json, read_csv
 from app.platform.orm import translated
@@ -80,6 +87,7 @@ def build(seed: Path, target: Path) -> int:
     try:
         with _building(temporary):
             count = _migrate_and_load(seed)
+        # aquarium:without scribe documents.build_shipped(seed)
         temporary.chmod(0o644)
         temporary.replace(target)
         mark_built(target, seed)
@@ -188,6 +196,7 @@ def refresh(seed: Path, target: Path, *, apart: bool = False) -> None:
         target: The database file.
         apart: Build in a process of its own: this one has no Django of the program set up.
     """
+    # aquarium:without scribe documents.build_shipped(seed, stale=True)
     if not target.exists():
         _build(seed, target, apart=apart)
         return

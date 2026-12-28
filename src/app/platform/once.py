@@ -2,8 +2,12 @@
 
 The web runs every request that may change data in one transaction (entrypoints/web/once.py), so
 that its answer is stored in the commit of its change. Two databases can never commit together
+# aquarium:without many-writers (DAT-03): a second commit after the first may still fail, such as on
+# aquarium:without many-writers a full disk. So each request has one main database, the one with
+# aquarium:begin part many-writers
 (DAT-03): SQLite with the database engine refuses a conflicting commit only when it commits, so a
 second commit after the first may still fail. So each request has one main database, the one with
+# aquarium:end part many-writers
 its change, and stores its answer there. What it writes into the other one besides the change
 follows after the commit, in a small transaction of its own that is tried again alone:
 

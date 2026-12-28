@@ -3,15 +3,19 @@
 `serve` runs on temporary volumes (tests/support/serving.py) with its real watcher, stewards and
 and Granians. Callers read and write the whole time; each writer makes roles of its own names, so
 that a request run twice would answer 409 and one lost would be missing. Meanwhile processes are
+# aquarium:begin part many-workers
 killed or frozen as a crash, the kernel or a fault would: a web worker while the capacity regulator
 starts it, while it is drained and while `serve` ends it; a web worker frozen while it holds the
 write lock of the database; the process that writes the documents. Afterward every answer was 200,
+# aquarium:end part many-workers
+# aquarium:without many-workers frozen as a fault would: a web worker while it holds the write lock
+# aquarium:without many-workers of the database. Afterward every answer was 200,
 the roles are exactly those that were answered, and both databases pass SQLite's `integrity_check`.
 """
 
 import json
 import logging
-import multiprocessing
+import multiprocessing  # aquarium:variant reef
 import os
 import signal
 import subprocess
@@ -23,7 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import dataclass
 from itertools import count
-from multiprocessing.process import BaseProcess
+from multiprocessing.process import BaseProcess  # aquarium:variant reef
 from pathlib import Path
 
 import pytest
@@ -52,6 +56,7 @@ from databases import live
 from load_test import PASSWORD, Browser
 from ports import free_port
 
+# aquarium:begin part many-workers
 # Writers that queue behind SQLite's write lock fill the workers' short places without burning
 # every CPU core on a 4-core host (which would legitimately trigger `cpu_full` before `web-4`).
 READERS = 4
@@ -59,6 +64,7 @@ WRITERS = 24
 # How long the load may take to bring each further worker, and the low load to drain one.
 UP_SECONDS = 90.0
 DOWN_SECONDS = 150.0
+# aquarium:end part many-workers
 # How long the watcher may take to end a frozen worker: its `/health` fails twice (CTR-15).
 FROZEN_SECONDS = 30.0
 # How often the test freezes a worker until it caught one holding the write lock, how long writes
@@ -276,6 +282,7 @@ def _alive(pid: int) -> bool:
     return "\nState:\tZ" not in status
 
 
+# aquarium:begin part many-workers
 def _kill(pid: int) -> None:
     os.kill(pid, signal.SIGKILL)
 
@@ -345,6 +352,9 @@ def _kill_while_they_are_drained(serving: Serving) -> set[str]:
     _until(30.0, lambda: second not in serving.state().pids)
     _until(30.0, lambda: not _alive(orphan))  # no orphan lives on with the database
     return {first, second}
+
+
+# aquarium:end part many-workers
 
 
 def _live_workers(serving: Serving) -> list[int]:

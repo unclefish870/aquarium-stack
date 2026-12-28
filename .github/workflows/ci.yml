@@ -7,12 +7,14 @@
 # pull-request matrix. Aquarium Core's tests run only when Aquarium Core changed since the last green run on `main` (or
 # since the setup commit).
 #
-# In the Aquarium template repository itself (detected via `.github/workflows/standards-release.yml`), the CI has
-# three stages (MAINTAINING.md): every pull request runs the short `check` (aiming at 5 minutes, at most 10); a push
-# to `main`, after a merge, runs `check` over everything (aiming at 15, at most 30); a pull request from a
-# release branch `release-X.Y.Z` of the repository runs `full` with the template's whole mutation suite in parallel
-# shards (aiming at 45 minutes, at most 60), and so does `full` started by hand. Other pushes run nothing there, and
-# their summary job is named `CI status (not run)`, so it never stands in for the required `CI status`.
+# In the Aquarium template repository itself (detected via `.github/workflows/standards-release.yml`), the CI has three
+# stages (MAINTAINING.md): every pull request runs the short `check` (aiming at 5 minutes, at most 10); a push to
+# `main`, after a merge, runs the whole `check` in every variant that changed since the last green run there (aiming at
+# 15, at most 30), and after a release, whose pull request tested the same tree, only the static checks; a pull request
+# from a release branch `release-X.Y.Z` of the repository runs `full` with the template's whole mutation suite in
+# parallel shards (aiming at 45 minutes, at most 60), and so does `full` started by hand. Other pushes run nothing
+# there, and their summary job is named `CI status (not run)`, so it never stands in for the required `CI status`. A job
+# of another variant than the folder's own settles its checkout on it before it tests (docs/development.md).
 #
 # Every step of more than two lines is a command of `scripts/workflow.py`, which runs the same on a computer. A failed
 # job uploads its logs as the artifact `logs-<job>-<number>-<attempt>`; a run started by hand with `debug` opens, in a
@@ -75,7 +77,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read # read targets.toml, gates.toml and lock files
-      actions: read # find the last green CI run on main for Aquarium Core's tests
+      actions: read # find the last green CI run on main for Aquarium Core's tests and the template's variants
+      pull-requests: read # recognize the squashed commit of a release # aquarium:variant layout
     outputs:
       run: ${{ steps.plan.outputs.run }}
       green_sha: ${{ steps.plan.outputs.green_sha }}
@@ -111,6 +114,8 @@ jobs:
           VAR_PROFILE: ${{ vars.AQUARIUM_CI_PROFILE }}
           IS_PRIVATE: ${{ github.event.repository.private }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_HEAD_REF: ${{ github.head_ref }}
           REPO_FULL_NAME: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -208,6 +213,15 @@ jobs:
           cache-from: |
             type=gha,scope=dev-${{ matrix.arch }}-${{ needs.plan.outputs.lock_hash }}
 
+      # aquarium:begin variant layout
+      - name: Settle the checkout on the variant of this job
+        if: matrix.variant != ''
+        env:
+          AQUARIUM_DEV_NO_BUILD: "1"
+          VARIANT: ${{ matrix.variant }}
+        run: scripts/dev python3 scripts/maintain/in_variant.py "$VARIANT" --here
+
+      # aquarium:end variant layout
       - name: Build runtime image from cache
         if: contains(matrix.part, 'image') || matrix.part == 'whole'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -310,6 +324,15 @@ jobs:
           cache-from: |
             type=gha,scope=dev-${{ matrix.arch }}-${{ needs.plan.outputs.lock_hash }}
 
+      # aquarium:begin variant layout
+      - name: Settle the checkout on the variant of this job
+        if: matrix.variant != ''
+        env:
+          AQUARIUM_DEV_NO_BUILD: "1"
+          VARIANT: ${{ matrix.variant }}
+        run: scripts/dev python3 scripts/maintain/in_variant.py "$VARIANT" --here
+
+      # aquarium:end variant layout
       - name: Build runtime image from cache
         if: contains(matrix.part, 'image')
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

@@ -565,7 +565,7 @@ def granian_command(socket: Path) -> list[str]:
         "--blocking-threads-idle-timeout", str(capacity.THREADS_IDLE_SECONDS),
         "--backpressure", str(capacity.THREADS),
         "--respawn-failed-workers",
-        "--workers-max-rss", str(WORKER_MAX_RSS_MB),
+        "--workers-max-rss", str(WORKER_MAX_RSS_MB),  # aquarium:part many-workers
         "--workers-kill-timeout", str(WORKER_KILL_SECONDS),
         "--no-ws",
         "--no-access-log",

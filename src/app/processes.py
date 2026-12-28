@@ -55,7 +55,9 @@ from app.kernel.background import Periodic
 from app.kernel.events import Event
 from app.kernel.exit_codes import ExitCode
 from app.kernel.threads import ProgramThread, unit
-from app.platform import waiting_board, watched
+from app.platform import waiting_board, watched  # aquarium:part many-writers
+
+# aquarium:without many-writers from app.platform import disk_repair, waiting_board, watched
 from app.platform.document_writer import SCRIBE_VARIABLE  # aquarium:variant reef
 from app.platform.event_table import EventSpool, take_spool
 from app.platform.notify import NotificationHandler
@@ -207,6 +209,16 @@ def work() -> None:
     threads.append(ProgramThread(target=webhooks.run, args=(stop,), name="webhooks"))
     spooled = Periodic("spools", store_spools(app), seconds=SPOOL_SECONDS)
     threads.append(ProgramThread(target=spooled.run, args=(stop,), name="spools"))
+    # aquarium:without many-writers databases = (app.paths.core_db, app.paths.program_db)
+    # aquarium:without many-writers paused = serve.parts.maintenance
+    # aquarium:without many-writers repair = disk_repair.repairing(databases, paused)
+    # aquarium:without many-writers repairs = Periodic(
+    # aquarium:without many-writers     "repairs", repair, seconds=disk_repair.SECONDS, final=False
+    # aquarium:without many-writers )
+    # aquarium:without many-writers repairer = ProgramThread(
+    # aquarium:without many-writers     target=repairs.run, args=(stop,), name="repairs"
+    # aquarium:without many-writers )
+    # aquarium:without many-writers threads.append(repairer)
     for thread in threads:
         thread.start()
     serve.parts.metrics.start()

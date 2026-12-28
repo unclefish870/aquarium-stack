@@ -17,8 +17,8 @@ reasons are in the area skills (map: §7, index: [references/index.md](reference
 Aquarium is a family of variants of equal rank for programs of different size: Aquarium Cove (light), Aquarium Reef (one
 container with many processes) and Aquarium Atoll (several containers). A program is made from exactly one and holds no
 code of another; `variant` in `[standards]` of `config/build/targets.toml` names it, and a project without that line is
-Reef. Today the template offers Reef; Cove is in development, Atoll planned, and neither can be chosen yet. The rules
-hold for every variant unless one says otherwise.
+Reef. The template offers Cove and Reef; Atoll is planned and cannot be chosen yet. The rules hold for every variant
+unless one says otherwise, and what a variant does in its own way is in its skill (`aquarium-<variant>`).
 
 ## 1. Authority
 
@@ -57,7 +57,8 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
    exception: it is declined. (PRI-04, PRI-05, STK-05)
 4. The package: for every purpose exactly one tool from `aquarium-stack`, used by its rule of use; never a second tool for
    the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages before custom
-   code: a finished package is made to fit even at effort; custom code only under a proven limit. (STK-01–STK-08)
+   code: a finished, maintained package from an official source is made to fit even at effort, and changed inside only
+   when the user asks for it; custom code only under a proven limit. (STK-01–STK-08)
 5. Ask by the kind of question: recommend on expert questions, present preferences as equal options, help find out
    facts; never ask twice. At most three questions per round, an answer in the user's own words always possible.
    (PRI-09, PLN-07)
@@ -252,6 +253,8 @@ Every skill of the pack, with its purpose and when to load it. The skills live i
 | `aquarium-documentation` | documentation as part of every step | every step, every document |
 | `aquarium-release` | how versions are released and how newer Aquarium versions come in | session start, extension cycle start, release, version number, changelog, standards update |
 | `aquarium-external-access` | letting other programs and AI agents reach the program from outside; only with the block `external-access`, gone with it | commands change while the block is kept, access or MCP work |
+| `aquarium-cove` | what makes the program Aquarium Cove, what that asks of new code, and when it has outgrown it | the plan, every write transaction, every wish for more users or access from outside | <!-- aquarium:variant cove -->
+| `aquarium-reef` | what makes the program Aquarium Reef, and what that asks of new code | the plan, every write transaction, every document | <!-- aquarium:variant reef -->
 
 The files of this skill:
 
