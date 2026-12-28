@@ -154,7 +154,7 @@ class JobSettings:
     How many jobs run at a time, how many items of a job and how many per transaction is not
     set here: the slots and the workers decide it from what the container offers.
     `max_parallel` only caps the jobs at a time below that (`JOBS_MAX_PARALLEL`): empty for no
-    cap, a number from 1 to 8 (`capacity.ceiling`).
+    cap, a number from 1 up to the slots' own limit (`capacity.ceiling`).
     """
 
     shutdown_grace: Positive

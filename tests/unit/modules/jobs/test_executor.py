@@ -17,6 +17,7 @@ from app.modules.jobs import (
     Usage,
 )
 from app.modules.jobs.application import executor as executor_module
+from app.modules.jobs.application.slots import MAX_JOBS
 from conftest import logged
 from fakes.jobs import Clock, FakeCapacity, FakeProcess, FakeProcesses, InMemoryJobStore
 
@@ -39,6 +40,7 @@ def _executor(  # noqa: PLR0913 - the parts a test changes
     clock: Clock,
     *,
     cores: int = 1,
+    most_jobs: int = MAX_JOBS,
     paused: bool = False,
     capacity: FakeCapacity | None = None,
 ) -> JobExecutor:
@@ -47,7 +49,7 @@ def _executor(  # noqa: PLR0913 - the parts a test changes
         processes,
         policies=POLICIES,
         grace=GRACE,
-        capacity=capacity or FakeCapacity(cores),
+        capacity=capacity or FakeCapacity(cores, most_jobs),
         paused=lambda: paused,
         now=lambda: store.now,
         clock=clock,
@@ -89,17 +91,30 @@ def test_as_many_jobs_start_as_cores_leave_room_for_oldest_first() -> None:
 
 
 def test_with_nothing_running_the_next_job_always_starts() -> None:
-    store, processes, _, executor = _setup()
+    store, processes, clock, executor = _setup()
     capacity = FakeCapacity(1)
     capacity.offer = Supply(1, memory_used=99, memory_limit=100, cpu_pressure=90.0)
-    executor = _executor(store, processes, Clock(), capacity=capacity)
+    executor = _executor(store, processes, clock, capacity=capacity)
     job = _backup(store)
     executor.round()
     assert executor.running == (job,)
+    # aquarium:begin part many-writers
+    # The first one's peak counts until the memory in use holds it; then the second starts.
+    store.record_usage(job, Usage(cpu_seconds=1.0, max_rss=25, seconds=1.0))
+    processes.started[job].end(0)
+    first, second = _backup(store, n=1), _backup(store, n=2)
+    clock.now += 60.0
+    capacity.offer = Supply(1, memory_used=30, memory_limit=100, cpu_pressure=90.0)
+    executor.round()
+    assert (executor.running, executor.waiting) == ((first,), (second, "memory"))
+    clock.now += executor_module.STARTING_SECONDS
+    executor.round()
+    assert set(executor.running) == {first, second}
+    # aquarium:end part many-writers
 
 
 def test_the_slots_are_shared_by_turns_between_accounts() -> None:
-    store, processes, _, executor = _setup()
+    store, processes, _, executor = _setup(most_jobs=1)
     many = [_job(store, "backup", "anna", n=n) for n in range(3)]
     other = _job(store, "backup", "ben")
     started = []
@@ -114,7 +129,7 @@ def test_the_slots_are_shared_by_turns_between_accounts() -> None:
 
 
 def test_interactive_jobs_go_before_scheduled_ones_that_did_not_wait_long() -> None:
-    store, _, _, executor = _setup()
+    store, _, _, executor = _setup(most_jobs=1)
     scheduled = store.enqueue("backup", {}, task=None, actor=None, way="schedule", time_limit=None)
     interactive = _backup(store, n=1)
     executor.round()
@@ -640,7 +655,7 @@ def _ask(store: InMemoryJobStore, processes: FakeProcesses, job: int) -> str:
 
 
 def test_a_job_that_asks_leaves_its_slot_and_teaches_nothing() -> None:
-    store, processes, _, executor = _setup()
+    store, processes, _, executor = _setup(most_jobs=1)
     asking, other = _backup(store, n=1), _backup(store, n=2)
     executor.round()
     assert executor.running == (asking,)

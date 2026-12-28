@@ -60,7 +60,7 @@ Klammern dahinter: (Cove), (Reef) oder (Cove, Reef).
 | Was | Cove | Reef |
 | --- | --- | --- |
 | Web-Worker | genau einer, mit bis zu 16 Threads | von zwei bis zu einem je Kern, jeder mit bis zu 32 Threads |
-| Jobs und Zeitpläne | jeder Job in einem eigenen Prozess, bis zu 8 zugleich | jeder Job in einem eigenen Prozess, bis zu 8 zugleich |
+| Jobs und Zeitpläne | jeder Job in einem eigenen Prozess, bis zu 8 zugleich | jeder Job in einem eigenen Prozess, bis zu 16 zugleich |
 | Interne Datenbanken | SQLite; wer schreibt, kommt in einer Warteschlange der Reihe nach dran, wer liest, wartet nie | SQLite mit sqlite-multiwriter; alle Prozesse schreiben gleichzeitig |
 | Dokumente | `dbm.sqlite3`, der Schlüssel-Wert-Speicher auf SQLite aus Python | TinyDB, geschrieben von einem Prozess, dem Scribe |
 | Cache | Aquarium Halo mit einer Stufe: Halo 1 im Speicher des Prozesses | Aquarium Halo mit zwei Stufen: Halo 1 in jedem Prozess, Halo 2 für den ganzen Container |

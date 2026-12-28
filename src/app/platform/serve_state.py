@@ -79,7 +79,7 @@ class ServeState:
         regulator_why: Why it took that step (`queue`, `threads`, `cpu`, `low_load`, ...).
         stage: The stage of the memory emergency mode, 0 for normal.
         job_cores: The cores the jobs may use now, 0 until the regulator decided.
-        web_first: The web wants more workers and the CPU is full: no job starts beside others.
+        web_first: The web wants more workers and the CPU is full: the jobs hold back.
         memory_used: Bytes in use, `None` when they cannot be read.
         memory_limit: The limit of the container or the machine.
         memory_pressure: PSI "some" of memory, percent over 60 seconds.

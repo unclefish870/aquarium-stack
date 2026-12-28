@@ -116,6 +116,12 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(steward_module, "COMPLAIN_SECONDS", 0.1)
 
 
+def _deliver_patiently(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No request is sent again only because the machine stood still for a moment."""
+    monkeypatch.setattr(steward_module, "DELIVERY_SECONDS", 30.0)
+    monkeypatch.setattr(steward_module, "DEADLINE_SECONDS", 30.0)
+
+
 def _run_workers(places: Places, pids: dict[str, int], draining: tuple[str, ...] = ()) -> None:
     for name in pids:
         (places.sockets / f"{name.removeprefix('web-')}.sock").touch()
@@ -588,8 +594,11 @@ def test_the_requests_wait_for_a_worker_that_comes(places: Places) -> None:
     assert steward.counts.held == 1
 
 
-def test_requests_that_wait_for_a_place_are_served_in_the_order_they_came(places: Places) -> None:
+def test_requests_that_wait_for_a_place_are_served_in_the_order_they_came(
+    places: Places, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A request that comes while others wait never takes a place before them (no starving)."""
+    _deliver_patiently(monkeypatch)
     _run_workers(places, {"web-1": 101})  # two threads: one place
 
     async def handler(_name: str, _request: httpx2.Request) -> httpx2.Response:
@@ -616,6 +625,7 @@ def test_a_place_that_frees_goes_to_the_first_waiting_at_once(
     places: Places, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The waiting are woken when a place frees; they do not wait for their next look."""
+    _deliver_patiently(monkeypatch)
     monkeypatch.setattr(steward_module, "LOOK_SECONDS", 0.4)  # far longer than the test's wait
     _run_workers(places, {"web-1": 101})
     holding = asyncio.Event()

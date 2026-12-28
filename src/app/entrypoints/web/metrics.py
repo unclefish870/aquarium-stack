@@ -480,7 +480,7 @@ def _operation(prefix: str, server: ServerStatus | None) -> Iterator[str]:
         # aquarium:begin part worker-limit
         ("web_workers_ceiling", "The cap of WEB_MAX_WORKERS.", server.workers_ceiling),
         # aquarium:end part worker-limit
-        ("jobs_most", "The most jobs at a time: 8, or JOBS_MAX_PARALLEL.", server.jobs_most),
+        ("jobs_most", "The most jobs at a time, JOBS_MAX_PARALLEL included.", server.jobs_most),
         ("jobs_ceiling", "The cap of JOBS_MAX_PARALLEL.", server.jobs_ceiling),
         # aquarium:begin variant reef
         ("shm_bytes", "The size of /dev/shm, where the database engine maps.", server.shm_size),
