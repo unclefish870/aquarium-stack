@@ -185,14 +185,15 @@ python3 scripts/maintain/affected_places.py find is_busy "database is locked"
 python3 scripts/maintain/affected_places.py changed
 ```
 
-The second fails while the function of the same name in another variant, a line for another variant inside a changed
-function, or the old code elsewhere is as it was. `scripts/maintain/variant_parts.py check` runs with the tests of the
-template, so before every commit, push and merge: a change to what one variant has for itself, or to the marked lines
-of a shared file, fails until the others have it too. A function two variants had alike stays alike. A file that is the
-same in every variant fails as well: it belongs to what they share.
+The second fails while the old code stands elsewhere. It also names the function of the same name in another variant and
+the lines for another variant inside a changed function when they stayed as they were; the pull request says of each why.
+A function two variants have alike stays alike: the hook before a commit stops a change to one of them until the others
+have it too, and records every other change to what a variant has for itself in `variants/confirmed.json`. The tests of
+the template check the record before every push and merge. A file that is the same in every variant fails as well: it
+belongs to what they share.
 
-Only the maintainer decides that a change is one variant's alone, and enters the reason; an agent is refused the
-command:
+That a function differs from now on is the maintainer's decision. An agent explains it, and the tool asks the
+maintainer before the command runs:
 
 ```bash
 python3 scripts/maintain/variant_parts.py confirm "database access" --why "Cove has no log to fold"

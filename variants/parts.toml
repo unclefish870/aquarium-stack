@@ -6,8 +6,9 @@
 #   <variant> its files, by the path they have in a project; an empty list when the variant has no such part
 #
 # Every variant of blocks.toml names its files in every part, so a new variant cannot forget one. Once two variants
-# have a part, a change to one of them stops the gates until the others are changed too or the change is confirmed as
-# this variant's alone:
+# have a part, a function they have alike stays alike: the hook before a commit stops a change to one of them until the
+# others have it too, and records every other change in confirmed.json. That a function differs from now on is the
+# maintainer's decision:
 #   scripts/dev python3 scripts/maintain/variant_parts.py confirm "<name>" --why "<reason>"
 # The same holds for the lines of a shared file between the markers of two variants; there the name is the file.
 

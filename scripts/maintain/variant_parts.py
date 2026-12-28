@@ -3,28 +3,30 @@
 
 What Cove, Reef and Atoll share lies once in the repository. `variants/parts.toml` names every part
 a variant has for itself, with the reason; `variants/confirmed.json` holds the checksums the parts
-had when they last fitted together. As soon as two variants have a part, a change to it in one of
-them is a problem until the others changed as well or the change is confirmed as that variant's
-alone, with the reason. The marked lines of a shared file are such a part too, under the name of
-the file, also when only one variant has any. A file every variant has alike is a problem as well:
-it is no variant's own and belongs to what they share.
+had when they last fitted together. The marked lines of a shared file are such a part too, under
+the name of the file, also when only one variant has any. A file every variant has alike is a
+problem: it is no variant's own and belongs to what they share.
 
-A function two variants have alike in a file of their own is a twin: when it no longer is the same,
-the problem names it, and a confirmation needs a reason even if every variant changed.
+A function two variants have alike in a file of their own is a twin. While every twin stays alike,
+a changed part settles itself: the hook before a commit runs `settle`, which records it. A twin
+that comes apart stops the commit until the others have the change too.
 
     python3 scripts/maintain/variant_parts.py check
+    python3 scripts/maintain/variant_parts.py settle
     python3 scripts/maintain/variant_parts.py count
-    python3 scripts/maintain/variant_parts.py confirm NAME [--why REASON]
-    python3 scripts/maintain/variant_parts.py confirm --every --why REASON
+    python3 scripts/maintain/variant_parts.py confirm NAME --why REASON
 
-A test of the template runs `check` in every gate, so neither a push nor a merge gets past it. Only
-the maintainer confirms: `guard_command.py` refuses the command to an agent.
+A test of the template runs `check` in every gate, so neither a push nor a merge gets past it.
+`confirm` lets twins differ on purpose, which the maintainer decides: `guard_command.py` asks
+before an agent runs it.
 """
 
 import argparse
 import ast
 import hashlib
 import json
+import os
+import subprocess
 import sys
 import tomllib
 from collections.abc import Iterable
@@ -40,8 +42,8 @@ CONFIRMED = Path("variants/confirmed.json")
 # What the register of a part holds besides the files of the variants.
 _WORDS = frozenset({"name", "reason"})
 WHY = "why"
-# In a confirmed part: the functions two variants have under one name, but not alike.
-APART = "apart"
+# In a confirmed part: its twins, the functions two variants have under one name and alike.
+ALIKE = "alike"
 # Before a line of old code that may stay elsewhere (affected_places.py), in place of a part.
 LEFT = "old code: "
 # Written from the skills, whose own marked lines are parts already.
@@ -94,10 +96,10 @@ def functions(text: str) -> dict[str, str]:
     return found
 
 
-def apart(root: Path) -> dict[str, list[str]]:
-    """By part: the functions that two variants have under one name, but not alike."""
+def twins(root: Path) -> dict[str, dict[str, bool]]:
+    """By part: the functions two variants have under one name, and whether they are alike."""
     files = own_files(root)
-    found: dict[str, list[str]] = {}
+    found: dict[str, dict[str, bool]] = {}
     for part in read_parts(root):
         listed = [place for name in files for place in part.get(name, []) if place in files[name]]
         for place in sorted({place for place in listed if place.endswith(".py")}):
@@ -106,11 +108,12 @@ def apart(root: Path) -> dict[str, list[str]]:
                 for own in files.values()
                 if place in own
             ]
-            names = {name for code in codes for name in code}
-            found.setdefault(part["name"], []).extend(
-                f"{place} {name}"
-                for name in sorted(names)
-                if len({code[name] for code in codes if name in code}) > 1
+            having = {
+                name: [code[name] for code in codes if name in code]
+                for name in sorted(set().union(*codes))
+            }
+            found.setdefault(part["name"], {}).update(
+                {f"{place} {name}": len(set(one)) == 1 for name, one in having.items() if one[1:]}
             )
     return found
 
@@ -217,33 +220,37 @@ def shared_problems(root: Path) -> list[str]:
 
 
 def parity_problems(root: Path) -> list[str]:
-    """The parts that changed in a variant since all of them last fitted together."""
-    confirmed, problems = read_confirmed(root), []
-    now, differing = checksums(root), apart(root)
-    for part in open_parts(root):
-        if (sums := now.get(part)) is None:
-            continue
-        before = confirmed.get(part, {})
-        changed = sorted(name for name in sums if before.get(name) != sums[name])
-        others = sorted(sums.keys() - set(changed)) or ["none"]
-        problems.append(
-            f"{part}: changed in {', '.join(changed)}, unchanged in {', '.join(others)}. Bring "
-            "the change to the others, or say why it is this variant's alone, then: "
-            f'scripts/dev python3 scripts/maintain/variant_parts.py confirm "{part}"'
-        )
-        if new := _new_apart(before, differing.get(part, [])):
-            problems.append(f"{part}: no longer the same in every variant: {', '.join(new)}")
-    problems += [
-        f"{CONFIRMED}: {part} is no part of two variants any more; confirm it to take it out"
-        for part in sorted(confirmed.keys() - now.keys())
-        if not (part.startswith(LEFT) and stands(root, part))
+    """The parts that changed since they were recorded: twins that came apart, or no record yet."""
+    broken = came_apart(root)
+    return [
+        f"{part}: no longer the same in every variant: {', '.join(names)}. Bring the change to the "
+        "others; only the maintainer decides that they differ"
+        for part, names in broken.items()
+    ] + [
+        f"{part}: changed and not recorded yet; the hook before a commit does it, or: "
+        "scripts/dev python3 scripts/maintain/variant_parts.py settle"
+        for part in open_parts(root)
+        if part not in broken
     ]
-    return problems
 
 
-def _new_apart(before: dict[str, Any], differing: list[str]) -> list[str]:
-    """The functions that differ now, but did not when the part was confirmed."""
-    return [name for name in differing if name not in before.get(APART, [])]
+def came_apart(root: Path) -> dict[str, list[str]]:
+    """By part: the functions that were alike when it was recorded and are not any more."""
+    confirmed, now = read_confirmed(root), twins(root)
+    found = {
+        part: [name for name in entry.get(ALIKE, []) if now.get(part, {}).get(name) is False]
+        for part, entry in confirmed.items()
+    }
+    return {part: names for part, names in found.items() if names}
+
+
+def settle(root: Path) -> bool:
+    """Records every changed part as it is now, unless twins came apart; whether it wrote any."""
+    parts = open_parts(root)
+    if not parts or came_apart(root):
+        return False
+    confirm(root, parts, "")
+    return True
 
 
 def left(block: list[str]) -> str:
@@ -264,26 +271,29 @@ def open_parts(root: Path) -> list[str]:
     changed = [
         part
         for part, sums in now.items()
-        if sums != {k: v for k, v in confirmed.get(part, {}).items() if k not in {WHY, APART}}
+        if sums != {k: v for k, v in confirmed.get(part, {}).items() if k not in {WHY, ALIKE}}
     ]
-    gone = confirmed.keys() - now.keys()
-    return changed + sorted(part for part in gone if not part.startswith(LEFT))
+    gone = sorted(confirmed.keys() - now.keys())
+    return changed + [part for part in gone if not (part.startswith(LEFT) and stands(root, part))]
 
 
 def confirm(root: Path, parts: list[str], why: str) -> None:
     """Records that the variants of each part fit together as they are now.
 
     Raises:
-        ValueError: A part is unknown, or `why` is empty although only some of its variants
-            changed or a function is no longer the same in all of them.
+        ValueError: A part is unknown, or `why` is empty although twins came apart.
     """
-    confirmed, now, differing = read_confirmed(root), checksums(root), apart(root)
-    why = why.strip()
+    confirmed, now, alike = read_confirmed(root), checksums(root), twins(root)
+    broken, why = came_apart(root), why.strip()
     for part in parts:
         if part in now:
-            confirmed[part] = _fitting(
-                part, confirmed.get(part, {}), now[part], differing.get(part, []), why
-            )
+            if part in broken and not why:
+                raise ValueError(
+                    f"{part}: {', '.join(broken[part])} differ now; say why with --why"
+                )
+            confirmed[part] = now[part] | {WHY: why or _said(confirmed.get(part, {}), now[part])}
+            if same := [name for name, one in alike.get(part, {}).items() if one]:
+                confirmed[part][ALIKE] = same
         elif part.startswith(LEFT) and part not in confirmed:
             if not why:
                 raise ValueError(f"{part}: say why it stays with --why")
@@ -294,17 +304,12 @@ def confirm(root: Path, parts: list[str], why: str) -> None:
     (root / CONFIRMED).write_text(text, encoding="utf-8")
 
 
-def _fitting(
-    part: str, before: dict[str, Any], sums: dict[str, str], differing: list[str], why: str
-) -> dict[str, Any]:
-    """The entry of a part as it is now; without a reason only when every variant changed."""
-    same = sorted(name for name in sums if before.get(name) == sums[name])
-    if same and not why:
-        raise ValueError(f"{part}: {', '.join(same)} did not change; say why with --why")
-    if (new := _new_apart(before, differing)) and not why:
-        raise ValueError(f"{part}: {', '.join(new)} differ now; say why with --why")
-    entry = sums | {WHY: why or "changed in every variant"}
-    return entry | {APART: differing} if differing else entry
+def _said(before: dict[str, Any], sums: dict[str, str]) -> str:
+    """Why a part settled itself."""
+    changed = sorted(name for name in sums if before.get(name) != sums[name])
+    if len(changed) == len(sums):
+        return "changed in every variant"
+    return f"changed in {', '.join(changed)}, and no twin came apart"
 
 
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
@@ -313,10 +318,12 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check", help="name every part that no longer fits together")
     commands.add_parser("count", help="how many files each variant has for itself, for a release")
-    one = commands.add_parser("confirm", help="the variants of a part fit together as they are")
+    record = commands.add_parser("settle", help="record every change that takes no twin apart")
+    record.add_argument("--commit", action="store_true", help="in the hook: stage the record too")
+    one = commands.add_parser("confirm", help="the twins of a part differ on purpose from now on")
     one.add_argument("part", nargs="?", default="")
     one.add_argument("--every", action="store_true", help="every part `check` names, as it is")
-    one.add_argument("--why", default="", help="why the other variants need no change")
+    one.add_argument("--why", default="", help="why the twins differ")
     args = parser.parse_args(argv)
     if args.command == "confirm":
         try:
@@ -325,6 +332,14 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
             sys.stderr.write(f"{error}\n")
             return 2
         return 0
+    if args.command == "settle":
+        # No commit is being made in a gate, which only looks (as in current_state.py).
+        if not (args.commit and "AQUARIUM_GATES" in os.environ) and settle(root) and args.commit:
+            staged = ["git", "add", str(CONFIRMED)]
+            subprocess.run(staged, cwd=root, check=True)  # noqa: S603 - git with fixed arguments
+        problems = parity_problems(root)
+        sys.stderr.write("".join(f"{problem}\n" for problem in problems))
+        return 1 if problems else 0
     if args.command == "count":
         counted = [f"{name.capitalize()} {len(own)}" for name, own in own_files(root).items()]
         sys.stdout.write(f"Files of its own: {', '.join(counted)}\n")

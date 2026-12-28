@@ -168,7 +168,7 @@ CLI):
 | --- | --- |
 | before a push, `scripts/maintain/check_push.py` | refuses a branch whose exact state `python3 scripts/maintain/check_push.py ready TEST ...` did not find green here (the fast gates, the two checks of the [variants](docs/development.md#variants) and the test files of what changed; after a green `scripts/gates check`, `verify` or `full`, `ready` runs only the two checks), a release branch without its proof, `main`, a tag that is no release or stands on a commit of `main` without a green run, and a push that starts tests while a run is going. When GitHub does not answer, it refuses too |
 | the proof of a release branch, `scripts/maintain/release_proof.py` | written only when the one test project of the version, the attachments and the short check of the branch are green ([maintaining/release.md](maintaining/release.md#3-the-release-branch)) |
-| before a command, `scripts/maintain/guard_command.py` | refuses what goes past the checks: `--no-verify`, `git commit -n`, another `core.hooksPath`, `git push --tags`, `--all`, `--mirror` or `--follow-tags`, `gh release create`, `edit` or `upload`, and the same through `gh api`; and `variant_parts.py confirm`, since only the maintainer grants an exception for one variant. Asks the maintainer before a run is canceled, deleted or repeated, a release is deleted, a workflow is switched on or off, or `gh api` deletes something. Lets `gh pr create` and `gh workflow run` through only when the check before a push does |
+| before a command, `scripts/maintain/guard_command.py` | refuses what goes past the checks: `--no-verify`, `git commit -n`, another `core.hooksPath`, `git push --tags`, `--all`, `--mirror` or `--follow-tags`, `gh release create`, `edit` or `upload`, and the same through `gh api`. Asks the maintainer before a run is canceled, deleted or repeated, a release is deleted, a workflow is switched on or off, `gh api` deletes something, or `variant_parts.py confirm` lets a function differ between two variants. Lets `gh pr create` and `gh workflow run` through only when the check before a push does |
 
 A refusal says what is missing and which command brings it. **A lock is never bypassed;** one that is wrong is fixed by
 a pull request. Only [unfinished work](#handing-over-unfinished-work) goes out without green gates. A maintainer who
@@ -246,10 +246,11 @@ Claude Code also lists the skills of the repository to the agent. A maintainer t
    gets a branch `fix-…` of its own ([the fix loop](#what-an-agent-may-do-for-a-maintainer)).
 4. **Work.** Tests first: a bug is shown by a test that fails without the fix, a new one only [with the maintainer's
    yes](#tests-few-and-exact). Documentation, rules and their generated files change in the same pull request as the
-   code. What a variant has for itself lies below `variants/`; a change there reaches every variant it concerns, and the
-   register stops the gates until it does or the maintainer confirms the exception. A change to a released variant names
-   its issue in `variants/changes.toml` ([docs/development.md](docs/development.md#variants)). The repository as it
-   lies there is Reef; the tests of another variant run with `scripts/maintain/in_variant.py`. Which tests run
+   code. What a variant has for itself lies below `variants/`. A change there reaches every variant it concerns: the hook
+   before a commit stops one to a function that variants have alike until all of them have it, or the maintainer decides
+   that they differ. A change to a released variant names its issue in `variants/changes.toml`
+   ([docs/development.md](docs/development.md#variants)). The repository as it lies there is Reef; the tests of another
+   variant run with `scripts/maintain/in_variant.py`. Which tests run
    meanwhile, before the push and after it, is in [Tests](#tests-few-and-exact).
 
    A bug found on the way is fixed at once: a small one on the open branch, a larger one with an issue of its own; none

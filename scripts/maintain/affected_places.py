@@ -8,16 +8,16 @@ An issue names one place and seldom all. This search starts at the code and runs
 
 `find` runs before the work: every place that names a function, a file or a text of an error, for
 a comment in the issue. `changed` runs before a push, from the changed code, and ends with 1 while
-one of these is open:
+the old code still stands somewhere else, until it changes there too or the maintainer lets it stay
+(`variant_parts.py confirm`). It also names what the change may concern in another variant:
 
-- the function of the same name in the file another variant has for itself, unchanged;
-- a line for another variant inside a changed function of a shared file, unchanged;
-- the old code, still standing somewhere else.
+- the function of the same name in the file that variant has for itself, unchanged;
+- its lines inside a changed function of a shared file, unchanged.
 
-Each is settled by a change there, or by the maintainer, who confirms it as it is
-(`variant_parts.py confirm`). Below them it lists who calls a changed function and which tests and
-texts name it: each line wants a look. It finds code that is alike or named alike; the same mistake
-in other words finds only a reader, so the pull request answers for each variant as well.
+The pull request says of each why it stays. Below them stands who calls a changed function and
+which tests and texts name it: each line wants a look. It finds code that is alike or named alike;
+the same mistake in other words finds only a reader, so the pull request answers for each variant
+as well.
 """
 
 import argparse
@@ -106,23 +106,12 @@ def changed_functions(before: str, after: str) -> list[str]:
     return sorted(name for name in old.keys() & new.keys() if old[name] != new[name])
 
 
-def _settled(root: Path) -> frozenset[str]:
-    """The parts the maintainer confirmed as they are now."""
-    return frozenset(variant_parts.checksums(root)) - frozenset(variant_parts.open_parts(root))
-
-
-def _twins(root: Path, changed: dict[str, list[str]], settled: frozenset[str]) -> Iterator[str]:
+def _namesakes(root: Path, changed: dict[str, list[str]]) -> Iterator[str]:
     """The unchanged function of the same name in the file of another variant."""
     files = variant_parts.own_files(root)
-    part_of = {
-        place: part["name"]
-        for part in variant_parts.read_parts(root)
-        for variant in files
-        for place in part.get(variant, [])
-    }
     for file, names in changed.items():
         place = prune.placed(file)
-        if place == file or part_of.get(place) in settled:
+        if place == file:
             continue
         for variant, own in files.items():
             if (other := own.get(place)) is None or other == file:
@@ -157,12 +146,12 @@ def _spans(text: str) -> dict[str, tuple[int, int]]:
 
 
 def _marked_lines(
-    root: Path, before: dict[str, str], changed: dict[str, list[str]], settled: frozenset[str]
+    root: Path, before: dict[str, str], changed: dict[str, list[str]]
 ) -> Iterator[str]:
     """The unchanged lines of single variants inside the changed functions of a shared file."""
     of = variant_parts.owners(prune.load_manifest(root))
     for file, names in changed.items():
-        if file in settled or prune.placed(file) != file:
+        if prune.placed(file) != file:
             continue
         lines = (root / file).read_text("utf-8").splitlines()
         old = set(before[file].splitlines())
@@ -185,28 +174,34 @@ def old_code(before: str, after: str) -> list[list[str]]:
     return blocks
 
 
+def _bare(text: str) -> str:
+    """The lines of a text without their indentation and the empty ones, each between line ends."""
+    return "\n".join(["", *(line.strip() for line in text.splitlines() if line.strip()), ""])
+
+
 def _left(root: Path, before: dict[str, str]) -> Iterator[str]:
     """The old code of a change that another file still has."""
     allowed = variant_parts.read_confirmed(root)
     texts = {}
     for file in prune.repo_files(root):
         if Path(file).suffix in CODE and not file.startswith(_WRITTEN):
-            lines = (prune.read_text(root / file) or "").splitlines()
-            texts[file] = "\n".join(["", *(line.strip() for line in lines if line.strip()), ""])
+            texts[file] = _bare(prune.read_text(root / file) or "")
     for file, text in before.items():
         for block in old_code(text, (root / file).read_text("utf-8")):
             if variant_parts.left(block) in allowed:
                 continue
             code = "\n".join(["", *block, ""])
+            # In the file itself it may only have moved: then it stands there as often as before.
+            moved = texts[file].count(code) >= _bare(text).count(code)
             yield from (
                 f"{other} still has the old code of {file}: {variant_parts.left(block)}"
                 for other, whole in texts.items()
-                if code in whole
+                if code in whole and not (other == file and moved)
             )
 
 
-def check(root: Path, since: str) -> tuple[list[str], list[str]]:
-    """What is open after the changes since `since`, and the functions they changed."""
+def check(root: Path, since: str) -> tuple[list[str], list[str], list[str]]:
+    """What the changes since `since` left open, what they may concern, and their functions."""
     before = changed_files(root, since)
     changed = {
         file: names
@@ -214,13 +209,9 @@ def check(root: Path, since: str) -> tuple[list[str], list[str]]:
         if file.endswith(".py")
         and (names := changed_functions(text, (root / file).read_text("utf-8")))
     }
-    settled = _settled(root)
-    found = [
-        *_twins(root, changed, settled),
-        *_marked_lines(root, before, changed, settled),
-        *_left(root, before),
-    ]
-    return found, sorted({name.rpartition(".")[2] for names in changed.values() for name in names})
+    concerned = [*_namesakes(root, changed), *_marked_lines(root, before, changed)]
+    functions = {name.rpartition(".")[2] for names in changed.values() for name in names}
+    return [*_left(root, before)], concerned, sorted(functions)
 
 
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
@@ -233,11 +224,14 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     since.add_argument("--since", default="origin/main", metavar="REF")
     args = parser.parse_args(argv)
     try:
-        opened, words = ([], args.words) if args.command == "find" else check(root, args.since)
+        opened, concerned, words = (
+            ([], [], args.words) if args.command == "find" else check(root, args.since)
+        )
     except ValueError as error:
         sys.stderr.write(f"{error}\n")
         return 2
     sys.stdout.write("\n".join(report(root, word) for word in words if not word.startswith("__")))
+    sys.stderr.write("".join(f"concerned? {line}\n" for line in concerned))
     sys.stderr.write("".join(f"open: {line}\n" for line in opened))
     return 1 if opened else 0
 

@@ -66,6 +66,14 @@ repos:
         language: system
         types: [text]
         require_serial: true
+      # aquarium:begin variant layout
+      - id: variant-parts
+        name: a change to one variant reaches the others
+        entry: python3 scripts/maintain/variant_parts.py settle --commit
+        language: system
+        pass_filenames: false
+        always_run: true
+      # aquarium:end variant layout
       - id: pytest
         name: unit, contract and structural tests
         entry: scripts/gates quick

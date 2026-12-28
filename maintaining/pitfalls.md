@@ -14,6 +14,9 @@ it starts; add the lesson of every bug or failure whose cause was found, unless 
   against the skills never checks a fixed total, only against the skills that are there; the tests of an optional
   block and their imports sit between its markers. A new test file with block markers runs once in copies with the
   block and its dependents removed, never in a combination without the blocks that depend on it.
+- **The folder itself.** The template's folder is Reef with its markers and with files under `variants/`, so a finished
+  program that is green does not prove it. In a shell script a marker line never follows a line that ends with `\`: it
+  cuts the command in two. After a change of the layout or of the jobs, every part it touches runs once in the folder.
 - **Twice in one process.** `mutmut` runs every test twice in the same process: an object usable only once
   (`sa.Column` in `parametrize`) is made per run in a function, never at module level.
 - **Integration tests.** `scripts/gates fast` holds no integration tests: when a change touches program code (jobs,
