@@ -115,9 +115,9 @@
     "why": "changed in every variant"
   },
   "database access": {
-    "cove": "1385ce491a7f5a5414ea4655639150c2506a3b3c92d8049b6c6b1ffd916cf057",
+    "cove": "10b62bde95724df9a6d7ce46c13ba5a36aecefc3ceca064b532ca1c7a6e71e8a",
     "reef": "fc185e13b06fb00ba4aa87195780ac7cbbaec82b01737982348110f63c7b6a81",
-    "why": "Cove beside Reef: the state before its first release",
+    "why": "changed in cove, and no twin came apart",
     "alike": [
       "src/app/platform/database.py Database.__init__",
       "src/app/platform/database.py Database._count",
@@ -186,9 +186,9 @@
     ]
   },
   "docs/architecture.md": {
-    "cove": "8e6fbaf94ee8bd37a3f886cd5a2e7c87b67000e3ff3fcf98e0d63101d974229c",
-    "reef": "6a78468fdf08fcaffe8a6768867a7629fe200c201ce585177ae9924ea5457af8",
-    "why": "Cove beside Reef: the state before its first release"
+    "cove": "c609dc101de0292dd810f890830cbe9392657911f4d2fb6b7f2dfb4f0220eba0",
+    "reef": "2793e632a3c143da083d2cd792377fcca02acabca60e7887b35e95ec93bf1056",
+    "why": "changed in every variant"
   },
   "docs/backup.md": {
     "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
@@ -216,9 +216,9 @@
     "why": "Cove beside Reef: the state before its first release"
   },
   "docs/installation.md": {
-    "cove": "9e9fe0bb80033b5d6d72f4d3861bed005ff54fd985b196657071f8495351106b",
+    "cove": "abd3fa6a164f4cde2fb0e0decd13fa21382745ffb6ee99411bbb82d09f9477e1",
     "reef": "31a5b1b1881f2ce1a65cd54d60a1ac9630e9e98f0e9bbc4a053a091cb1b79349",
-    "why": "Cove beside Reef: the state before its first release"
+    "why": "changed in cove, and no twin came apart"
   },
   "docs/operations.md": {
     "cove": "6533a2e3a7b4ab89d8c63faf99819137f819dd6006ed027a71c2ba14c68fbdde",

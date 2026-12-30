@@ -473,13 +473,33 @@ git fetch ../aquarium-move && git cherry-pick --no-commit FETCH_HEAD
 The first commit in that folder is Aquarium's own code as your project has it, the second the same version as Reef, both
 without the building blocks, languages and tools you left out. Git carries over only the difference. Your modules, your
 pages and your tests are not in it. Where you changed a file of Aquarium yourself, on the same lines, Git stops and
-marks both sides (`both modified`); keep your change where it still applies.
+marks both sides (`both modified`); keep your change where it still applies. In the generated tables of
+`docs/configuration.md` either side will do: a command below writes them anew.
+
+Reef is built with a few small files that Cove does not need, so your project does not have them. They come from
+Aquarium's release of the version your project has, and go into Git. `repository` and `version` stand under
+`[standards]` in `config/build/targets.toml`:
+
+```bash
+git clone --depth 1 --branch v<version> <repository> ../aquarium
+../aquarium/scripts/update_toolchain fetch
+cp -R ../aquarium/toolchain/tools ../aquarium/toolchain/wheels toolchain/
+git add --force $(cd ../aquarium && ls toolchain/tools/* toolchain/wheels/*)
+```
+
+Name the new ones under `[project]` in `config/build/blocks.toml`, like the other files in `toolchain/` there.
+
+With an external database, the checks of Reef also start a database server, whose image is new to your project too. It
+has a section of its own in `config/build/targets.toml`. If `images` there is `registry`, write your own registry into
+its `mirror`, as it stands under `[uv]`, and copy the image there with `scripts/mirror_images --confirm`. If it is
+`local`, run `scripts/mirror_images --save`.
 
 Then the lock files and the files that commands write follow the new variant (`scripts/licenses` writes the tool
 directory under Reef's name), and the checks prove the result:
 
 ```bash
 git rm --quiet reference/seed/reference.json
+rm -f reference/reference.dbm
 git checkout FETCH_HEAD -- uv.lock frontend/package-lock.json
 scripts/dev --no-build uv lock
 scripts/dev --no-build sh -c 'cd frontend && npm install --package-lock-only --ignore-scripts --no-audit --no-fund'

@@ -121,3 +121,11 @@ files = [
 issue = 178
 variants = ["reef"]
 files = ["src/app/modules/jobs/adapters/child_processes.py", "tests/support/blocks.py"]
+
+[[change]]  # what the checks of the release 1.6.0 found: projects without Claude or with the package light
+issue = 175
+variants = ["reef"]
+files = [
+    "docs/architecture.md", "frontend/src/styles/_components.scss", "tests/integration/test_vue_script.py",
+    "tests/structure/test_repository.py", "tests/unit/scripts/test_gate_parts.py",
+]

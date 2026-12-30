@@ -315,7 +315,8 @@ def test_every_part_is_known_and_leaves_out_only_files_there_are() -> None:
     # What only the template has, or a project takes out with a block.
     may_miss = {"maintaining/*", "chat/*", "scripts/maintain/*", "tests/template/*"}
     may_miss |= {".agents/*", ".claude/*", ".cursor/*", ".gemini/*", ".github/*"}
-    may_miss |= {".github/instructions/*"}  # the hints for one of the AI tools
+    # The hints for one of the AI tools, which a project without that tool leaves out.
+    may_miss |= {".github/instructions/*", ".claude/skills/*", ".claude/rules/*"}
     may_miss |= {"tests/e2e/database"}
     assert missing <= may_miss
     if blocks.TEMPLATE:

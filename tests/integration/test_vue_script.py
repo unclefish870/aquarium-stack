@@ -24,6 +24,8 @@ def npm_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, ...]]:
             (frontend / "node_modules").mkdir(exist_ok=True)
 
     monkeypatch.setattr(vue, "npm", fake)
+    # The gates that run this test set it: `light` would add arguments.
+    monkeypatch.delenv("AQUARIUM_TEST_PACKAGE", raising=False)
     return calls
 
 

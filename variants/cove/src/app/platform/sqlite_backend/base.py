@@ -9,7 +9,8 @@
   outside a transaction that may write waits for its turn as well; one that only reads never does.
 - A request that may change data (platform/once_run.py) reads first and waits for its turn at its
   first write (`turn_at_first_write`). Had someone else committed since it began to read, SQLite
-  refuses that write (`LostTurn`), and the request comes again.
+  refuses that write (`LostTurn`), and the request comes again; so it does when its turn does not
+  come in time.
 - The commit of an `atomic()` waits for the disk together with those of other threads, after it
   gave its turn back (platform/shared_sync.py): only its own transaction runs with
   `synchronous=NORMAL`. Every other statement waits for the disk itself.
@@ -53,7 +54,14 @@ from typing import Any
 from django.db.backends.sqlite3 import base
 
 from app.platform import database_engine
-from app.platform.database import LostTurn, is_busy, read_only_uri, run_again, shared_file
+from app.platform.database import (
+    DatabaseBusyError,
+    LostTurn,
+    is_busy,
+    read_only_uri,
+    run_again,
+    shared_file,
+)
 from app.platform.database_engine import FULL, WRITING, check_beside, uri
 from app.platform.meter import Meter, labels, measured
 from app.platform.shared_sync import SharedSync
@@ -312,13 +320,14 @@ class DatabaseWrapper(base.DatabaseWrapper):
         """Runs a statement of a transaction, with the turn when it may write.
 
         Raises:
-            LostTurn: Someone else committed since the transaction began to read.
+            LostTurn: Someone else committed since the transaction began to read, or its turn did
+                not come in time.
         """
         if self.plain or _NO_WRITE.match(query):
             yield
             return
         if self._turn is None:
-            self._take_turn()
+            self._take_late_turn()
         self._wrote = True
         try:
             yield
@@ -331,12 +340,12 @@ class DatabaseWrapper(base.DatabaseWrapper):
         """Takes the turn of an open transaction that waits for it until its first write.
 
         Raises:
-            LostTurn: Someone else committed since the transaction began to read.
-            DatabaseBusyError: The turn did not come in time.
+            LostTurn: Someone else committed since the transaction began to read, or its turn did
+                not come in time.
         """
         if self.connection is None or not self.connection.in_transaction or self._turn is not None:
             return
-        self._take_turn()
+        self._take_late_turn()
         try:
             # Changes nothing without `auto_vacuum`, but takes SQLite's right to write.
             self.connection.execute("PRAGMA incremental_vacuum(1)").fetchall()
@@ -344,6 +353,17 @@ class DatabaseWrapper(base.DatabaseWrapper):
             if is_busy(error):
                 raise LostTurn from error
             raise
+
+    def _take_late_turn(self) -> None:
+        """Waits for the turn within a transaction that began to read without it.
+
+        One that waits in vain is lost like one that is refused: the call comes again, so what it
+        changed besides the databases must go (platform/lost_tries.py).
+        """
+        try:
+            self._take_turn()
+        except DatabaseBusyError as error:
+            raise LostTurn from error
 
     def _take_turn(self) -> None:
         """Waits for the turn; the time from here to the commit is counted (LOG-13)."""

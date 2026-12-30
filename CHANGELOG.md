@@ -59,9 +59,11 @@ Reef with its code and data. Aquarium Reef now runs up to 16 jobs at a time inst
 - **A command that gives up waiting for the database** says that it is busy and ends with exit code 4 instead of 1.
 - **An uploaded settings file** is removed only once its import is stored, so that a request that has to come again
   still finds it.
+- **The banner on the page "About"** is no longer cut off by a pixel at some widths of the program's name.
 - **Tests of a project:** the limits for the size of the bundles fit a program without `external-access`, the test of
   the locks really asks from a second process, the tests copy the reference data without its temporary files, and a test
-  ends the thread it started.
+  ends the thread it started. They also pass in a project without Claude among its AI tools and in one with the test
+  package `light`.
 
 ### Code changes
 
