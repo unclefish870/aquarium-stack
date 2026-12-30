@@ -11,6 +11,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
+# aquarium:without rack-cache from django.core.cache import caches
 from django.test import Client
 
 from app.bootstrap import Bootstrap
@@ -100,6 +101,7 @@ def client(site: Site) -> Client:
 
 def program(paths: AppPaths, environ: Mapping[str, str], **settings: Any) -> Application:
     app = Bootstrap(paths, dict(environ)).start(StartOptions(None, logging.WARNING))
+    # aquarium:without rack-cache caches["counts"].clear()  # those of the test before
     return replace(app, settings=replace(app.settings, web=replace(app.settings.web, **settings)))
 
 
