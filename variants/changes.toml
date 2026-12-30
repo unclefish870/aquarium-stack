@@ -98,3 +98,13 @@ files = [
 issue = 171
 variants = ["reef"]
 files = ["tests/unit/kernel/test_background.py"]
+
+[[change]]  # the package check before 1.6.0
+issue = 173
+variants = ["reef"]
+files = [
+    "THIRD_PARTY_NOTICES.md", "config/build/audit_exceptions.toml", "config/build/bundled_runtime.toml",
+    "config/build/targets.toml", "docs/reference/tabler/**", "docs/security.md", "frontend/package-lock.json",
+    "frontend/package.json", "pyproject.toml", "reference/seed/reference.tinydb",
+    "tests/unit/platform/test_outgoing.py", "uv.lock",
+]

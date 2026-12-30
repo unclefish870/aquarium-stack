@@ -87,4 +87,4 @@ reason = """A crafted image can crash a program that divides with ImageMath; no 
 ImageMath, and Pillow itself loads it nowhere else. Only in development: the browser tests and scripts/convert.py
 compare screenshots with Pillow; nothing of it is in the image."""
 guard = "tests/structure/test_pillow_advisory.py"
-review = 2027-01-31
+review = 2027-03-31
