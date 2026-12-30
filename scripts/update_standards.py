@@ -4,7 +4,8 @@
 Commands:
 - `check`: read-only check against the template repository's releases on GitHub (default command).
   Skips cleanly when `update_check = false` or when offline; skips a declined version until a newer
-  version exists. It offers the version that follows the project's own: none is skipped.
+  version exists. It offers the version that follows the project's own: none is skipped, and
+  `apply` and `code` refuse to, without network too.
 - `apply`: fetches the next template version (read-only) and replaces only template-owned files:
   the Aquarium skills `.agents/skills/aquarium-*/**`, pointer files of active AI tools,
   template-owned blocks of `AGENTS.md` and `chat/**` (when present); a skill the template dropped
@@ -25,7 +26,9 @@ Commands:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -37,7 +40,7 @@ import tempfile
 import tomllib
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from pathlib import Path, PurePosixPath
@@ -57,6 +60,8 @@ CHAT_DIR = Path("chat")
 CHANGELOG_PATH = Path("CHANGELOG.md")
 GITHUB_API = "https://api.github.com/repos"
 
+# The heading of an entry of the changelog, such as "## [1.5.0] - 2026-12-27".
+_ENTRY = re.compile(r"^##\s+\[?(v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\]?")
 _SEMVER = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$")
 _GITHUB_SLUG = re.compile(r"github\.com[:/]([^/\s]+/[^/\s.]+?)(?:\.git)?/?$")
 _PLAIN_SLUG = re.compile(r"^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$")
@@ -754,18 +759,71 @@ def steps_for(section: str, variant: str) -> str:
     return "".join(kept)
 
 
+def _refuse_a_jump(current: SemVer, target: SemVer, released: Iterable[SemVer]) -> None:
+    """Refuses a way that skips one of the `released` versions (REL-12)."""
+    between = sorted({ver for ver in released if not ver.prerelease and current < ver < target})
+    if between:
+        raise ValueError(
+            f"{target} skips {', '.join(map(str, between))}: an update goes from one version to "
+            f"the next, and only that way is tried (REL-12). First take {between[0]}"
+        )
+
+
+def refuse_another_way(
+    current: SemVer, template: Path, *, include_prerelease: bool = False
+) -> None:
+    """Refuses every way but the one from the release directly before to `template` (REL-12).
+
+    The released versions come from the changelog of `template`, so this needs no network.
+
+    Raises:
+        ValueError: The way skips a version, leads to a candidate, or the changelog does not reach
+            from the one version to the other, so that nothing says what lies between.
+    """
+    target = load_standards(template).version
+    if target <= current:
+        return
+    _refuse_a_candidate(target, include_prerelease=include_prerelease)
+    released = _changelog_versions(template / CHANGELOG_PATH)
+    if target not in released or min(released) > current:
+        raise ValueError(
+            f"{CHANGELOG_PATH} of {target} does not reach from {current} to it, so nothing says "
+            "which versions lie between; take a whole checkout of the release (REL-12)"
+        )
+    _refuse_a_jump(current, target, released)
+
+
+def _refuse_a_downgrade(current: SemVer, target: SemVer) -> None:
+    if target < current:
+        raise ValueError(f"refusing downgrade from {current} to {target}")
+
+
+def _refuse_a_candidate(target: SemVer, *, include_prerelease: bool) -> None:
+    if target.prerelease and not include_prerelease:
+        raise ValueError(
+            f"{target} is a release candidate, which serves the development of Aquarium itself; "
+            "a project waits for the release (REL-12)"
+        )
+
+
+def _changelog_versions(changelog: Path) -> list[SemVer]:
+    if not changelog.is_file():
+        return []
+    lines = changelog.read_text(encoding="utf-8").splitlines()
+    return [parse_version(found.group(1)) for line in lines if (found := _ENTRY.match(line))]
+
+
 def extract_changelog_range(
     changelog: Path, old: SemVer, new: SemVer, variant: str = prune.FIRST_VARIANT
 ) -> str:
     """Extracts `CHANGELOG.md` sections strictly after `old` up to `new`, for `variant`."""
     if not changelog.is_file():
         return ""
-    heading = re.compile(r"^##\s+\[?(v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\]?")
     sections: list[str] = []
     current_lines: list[str] = []
     keep = False
     for line in changelog.read_text(encoding="utf-8").splitlines(keepends=True):
-        if match := heading.match(line):
+        if match := _ENTRY.match(line):
             if keep and current_lines:
                 sections.append("".join(current_lines).strip())
             try:
@@ -873,8 +931,14 @@ def lay_out_code(
         _git(target, "tag", name)
 
 
-def lay_out_update(
-    root: Path, target: Path, *, old: str, new: str | None, source: Path | None
+def lay_out_update(  # noqa: PLR0913 - explicit CLI options for code
+    root: Path,
+    target: Path,
+    *,
+    old: str,
+    new: str | None,
+    source: Path | None,
+    include_prerelease: bool = False,
 ) -> None:
     """Lays out the code of Aquarium Core of the version `old` and of the new one.
 
@@ -884,15 +948,25 @@ def lay_out_update(
         old: The version whose code the project has.
         new: The version whose code it is to get; the one of its rules by default.
         source: A template checkout of the new version, instead of its tag.
+        include_prerelease: Take a candidate too; for the test projects of Aquarium itself.
+
+    Raises:
+        ValueError: The new version does not follow `old` directly, is older, or is a candidate.
     """
     config = load_standards(root)
+    current = parse_version(old)
     with tempfile.TemporaryDirectory(prefix="aquarium-standards-") as temp:
-        before = _fetch_template_tag(config.repository, parse_version(old), Path(temp) / "before")
         if source is None:
             wanted = parse_version(new) if new else config.version
+            _refuse_a_downgrade(current, wanted)
+            if wanted > current:
+                _refuse_a_candidate(wanted, include_prerelease=include_prerelease)
             after = _fetch_template_tag(config.repository, wanted, Path(temp) / "after")
         else:
             after = source.resolve()
+            _refuse_a_downgrade(current, load_standards(after).version)
+        refuse_another_way(current, after, include_prerelease=include_prerelease)
+        before = _fetch_template_tag(config.repository, current, Path(temp) / "before")
         lay_out_code(root, before, after, target)
 
 
@@ -930,13 +1004,19 @@ def lay_out_move(root: Path, target: Path, *, variant: str, source: Path | None)
 
 
 def _apply_from_dir(
-    root: Path, source: Path, *, dry_run: bool, allow_same: bool = False
+    root: Path,
+    source: Path,
+    *,
+    dry_run: bool,
+    allow_same: bool = False,
+    include_prerelease: bool = False,
 ) -> UpdateReport:
     """Applies the template at `source`, as the project's variant has it."""
     if checksum_errors := verify_all_skill_checksums(source):
         raise ValueError(
             f"template skill checksum verification failed: {'; '.join(checksum_errors)}"
         )
+    refuse_another_way(load_standards(root).version, source, include_prerelease=include_prerelease)
     with prune.as_variant(source, prune.project_variant(root)) as template:
         return _apply_template(root, template, dry_run=dry_run, allow_same=allow_same)
 
@@ -995,26 +1075,6 @@ def _apply_template(root: Path, template: Path, *, dry_run: bool, allow_same: bo
     return report
 
 
-def _refuse_a_jump(
-    config: StandardsConfig, target: SemVer, fetcher: Callable[[str], list[ReleaseInfo]]
-) -> None:
-    """Refuses an update that skips a release (REL-12); without the list there is nothing to say."""
-    try:
-        releases = fetcher(config.repository)
-    except (urllib.error.URLError, OSError, ValueError):
-        return
-    between = [
-        rel.version
-        for rel in releases
-        if not rel.prerelease and config.version < rel.version < target
-    ]
-    if between:
-        raise ValueError(
-            f"{target} skips {', '.join(map(str, sorted(between)))}: an update goes from one "
-            f"version to the next (REL-12). First apply --version {min(between)}"
-        )
-
-
 def apply_update(  # noqa: PLR0913 - explicit CLI options for apply
     root: Path,
     *,
@@ -1026,7 +1086,13 @@ def apply_update(  # noqa: PLR0913 - explicit CLI options for apply
 ) -> UpdateReport:
     """Applies a standards update from `--from <path>` or from the template repository (REL-12)."""
     if source is not None:
-        return _apply_from_dir(root, source.resolve(), dry_run=dry_run, allow_same=True)
+        return _apply_from_dir(
+            root,
+            source.resolve(),
+            dry_run=dry_run,
+            allow_same=True,
+            include_prerelease=include_prerelease,
+        )
     config = load_standards(root)
     if version is not None:
         target = parse_version(version)
@@ -1049,11 +1115,19 @@ def apply_update(  # noqa: PLR0913 - explicit CLI options for apply
         raise ValueError(f"refusing downgrade from {config.version} to {target}")
     if kind == "same":
         return UpdateReport(old_version=config.version, new_version=target, kind="same")
+    _refuse_a_candidate(target, include_prerelease=include_prerelease)
     if version is not None:
-        _refuse_a_jump(config, target, fetcher or fetch_releases)
+        # GitHub's list saves the download; the changelog of the version decides in any case.
+        listed: list[SemVer] = []
+        with contextlib.suppress(OSError, ValueError, http.client.HTTPException):
+            releases = (fetcher or fetch_releases)(config.repository)
+            listed = [rel.version for rel in releases if not rel.prerelease]
+        _refuse_a_jump(config.version, target, listed)
     with tempfile.TemporaryDirectory(prefix="aquarium-standards-") as temp:
         fetched = _fetch_template_tag(config.repository, target, Path(temp) / "template")
-        return _apply_from_dir(root, fetched, dry_run=dry_run)
+        return _apply_from_dir(
+            root, fetched, dry_run=dry_run, include_prerelease=include_prerelease
+        )
 
 
 # --- CLI output and argument parsing ------------------------------------------------------------
@@ -1116,10 +1190,15 @@ def _print_check(result: CheckResult, *, as_json: bool) -> int:
         sys.stdout.write(f"  {result.detail}\n")
     sys.stdout.write(
         f"Load the update? yes/no\n"
-        f"  yes: scripts/update_standards apply --version {result.latest}\n"
+        f"  yes: scripts/update_standards apply --version {result.latest}{_flag(result.latest)}\n"
         f"  no:  scripts/update_standards decline {' '.join(map(str, result.undeclined))}\n"
     )
     return 0
+
+
+def _flag(version: SemVer | None) -> str:
+    """What a command needs beside a release candidate."""
+    return " --include-prerelease" if version is not None and version.prerelease else ""
 
 
 def _print_apply(report: UpdateReport, *, dry_run: bool) -> int:
@@ -1160,7 +1239,8 @@ def _print_apply(report: UpdateReport, *, dry_run: bool) -> int:
         if "### Code changes" in report.migration_notes:
             sys.stdout.write(
                 "  the code: scripts/update_standards code --old "
-                f"{report.old_version} --target <empty folder>, then follow the code steps above\n"
+                f"{report.old_version}{_flag(report.new_version)} --target <empty folder>, "
+                "then follow the code steps above\n"
             )
         sys.stdout.write(
             "  next: run scripts/licenses generate (if notices track the template version) and "
@@ -1197,6 +1277,7 @@ def _parser() -> argparse.ArgumentParser:
     code.add_argument("--old", required=True, help="the version whose code the project has")
     code.add_argument("--version", default=None, help="the version it is to get (default: its own)")
     code.add_argument("--from", dest="source", type=Path, help="local checkout of that version")
+    code.add_argument("--include-prerelease", action="store_true", help="include pre-releases")
 
     move = sub.add_parser(
         "variant", help="lay out Aquarium's code as this variant and as a larger one, for a move"
@@ -1231,7 +1312,12 @@ def main(argv: list[str] | None = None) -> int:
         if command in ("code", "variant"):
             if command == "code":
                 lay_out_update(
-                    args.root, args.target, old=args.old, new=args.version, source=args.source
+                    args.root,
+                    args.target,
+                    old=args.old,
+                    new=args.version,
+                    source=args.source,
+                    include_prerelease=args.include_prerelease,
                 )
             else:
                 lay_out_move(args.root, args.target, variant=args.name, source=args.source)

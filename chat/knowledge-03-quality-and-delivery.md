@@ -10192,10 +10192,12 @@ blocks and unused AI tools and does not restore them; a template-owned file that
 and named. The agent recognizes new versions (REL-13), recommends the update and asks; the user decides. **An update
 goes from one version to the next, and none is ever skipped:** Aquarium guarantees only the way from the release
 directly before. A project that is several releases behind takes them one after the other, each one whole, with its code
-changes, green gates and commits, before the next begins; `check` offers only the next one, and `apply --version`
-refuses a later one. **A project never takes a release candidate of Aquarium.** Candidates (`vX.Y.Z-rc.N`) serve the
+changes, green gates and commits, before the next begins; `check` offers only the next one, and `apply` and `code`
+refuse a later one, with `--version` and with `--from`, without network too, by the changelog of the version they are to
+take. The agent never works around that refusal. **A project never takes a release candidate of Aquarium.** Candidates (`vX.Y.Z-rc.N`) serve the
 development of Aquarium itself and do not count as versions here: the agent never offers one and never updates a project
-to one, not on the user's request either; it names the release that follows. The update never changes code, so every
+to one, not on the user's request either; it names the release that follows, and `apply` and `code` refuse a candidate.
+The update never changes code, so every
 version that fixes or changes the code of Aquarium Core, a patch or a minor one too, lists the steps for existing
 projects under `### Code changes` in its changelog entry, security fixes marked and first; each says in brackets whom it
 concerns (`[all]`, `[Reef]`). `scripts/update_standards code` lays Aquarium's code before and after out in Git, as this
@@ -10646,7 +10648,9 @@ scripts/update_standards check
 newer ones are out, and names those as "then one after the other". The agent takes that one whole: the update (§3), its
 code changes (§5), green gates, the commits. Then it runs `check` again for the next. It never goes to a later version
 at once, neither with `--version` nor with `--from`: only the way from the release directly before is tried and
-guaranteed.
+guaranteed. `apply` and `code` refuse a jump, without network too, and name the version to take first: the agent takes
+that one and never works around the refusal, for example by changing `version` in `[standards]` by hand. The script of a
+project with Aquarium 1.4.0 or older does not refuse yet; there the agent keeps to it by itself.
 
 **Never a release candidate (REL-12).** The candidates of Aquarium (`vX.Y.Z-rc.N`) serve its own development. The agent
 never offers one and never updates a project to one: not with `--include-prerelease`, which is there for the test

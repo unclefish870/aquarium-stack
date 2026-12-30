@@ -453,7 +453,8 @@ building blocks, languages and unused AI tool pointers stay removed, and project
 | Command | What it does |
 | --- | --- |
 | `scripts/update_standards check [--include-prerelease] [--force] [--json]` | default command: read-only check against GitHub releases; skips cleanly when offline or when `update_check = false`, names a private template (it needs `GH_TOKEN`, or `gh` signed in on the host reads the newest release), and offers the version that follows the project's own (REL-13); `--include-prerelease` is only for the test projects of Aquarium itself, a project never takes a release candidate (REL-12) |
-| `scripts/update_standards apply [--version <ver>] [--from <path>] [--include-prerelease] [--dry-run]` | verifies every skill's `SHA256SUMS`, replaces template-owned files (never through a link), updates `[standards]` and prints changelog/migration notes (REL-12); takes the next version and refuses one that skips a release; `--from` may lie outside the project |
+| `scripts/update_standards apply [--version <ver>] [--from <path>] [--include-prerelease] [--dry-run]` | verifies every skill's `SHA256SUMS`, replaces template-owned files (never through a link), updates `[standards]` and prints changelog/migration notes (REL-12); takes the next version and refuses one that skips a release or is a release candidate, with `--version` and with `--from`, without network too; `--from` may lie outside the project |
+| `scripts/update_standards code --old <ver> [--version <ver>] --target <folder> [--from <path>] [--include-prerelease]` | writes Aquarium's code of the version the project has and of the next one into an empty folder, both as this project has it, as two commits Git merges into the project (REL-12); refuses the same ways as `apply` |
 | `scripts/update_standards variant <name> --target <folder> [--from <path>]` | writes this version of Aquarium into an empty folder, once as the project's variant and once as a larger one, as two commits Git merges into the project ([installation.md](installation.md#moving-to-a-larger-variant)) | <!-- aquarium:variant cove -->
 | `scripts/update_standards decline <version> ...` | records these versions in `[standards].declined` so they are not offered again until a newer one is out (REL-13) |
 
@@ -466,7 +467,8 @@ update when one is available; the owner decides.
 
 **Updates go from one version to the next.** Aquarium guarantees only the way from the release directly before. A
 project that is several releases behind takes them one after the other, each with its code changes and green gates
-before the next; no version is skipped.
+before the next; no version is skipped. `apply` and `code` hold this themselves: they read the released versions from the
+changelog of the version they are to take and name the one that comes next.
 
 ## See also
 

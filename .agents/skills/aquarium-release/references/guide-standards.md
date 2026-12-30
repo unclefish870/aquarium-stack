@@ -29,7 +29,9 @@ scripts/update_standards check
 newer ones are out, and names those as "then one after the other". The agent takes that one whole: the update (§3), its
 code changes (§5), green gates, the commits. Then it runs `check` again for the next. It never goes to a later version
 at once, neither with `--version` nor with `--from`: only the way from the release directly before is tried and
-guaranteed.
+guaranteed. `apply` and `code` refuse a jump, without network too, and name the version to take first: the agent takes
+that one and never works around the refusal, for example by changing `version` in `[standards]` by hand. The script of a
+project with Aquarium 1.4.0 or older does not refuse yet; there the agent keeps to it by itself.
 
 **Never a release candidate (REL-12).** The candidates of Aquarium (`vX.Y.Z-rc.N`) serve its own development. The agent
 never offers one and never updates a project to one: not with `--include-prerelease`, which is there for the test
