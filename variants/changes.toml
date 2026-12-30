@@ -108,3 +108,8 @@ files = [
     "frontend/package.json", "pyproject.toml", "reference/seed/reference.tinydb",
     "tests/unit/platform/test_outgoing.py", "uv.lock",
 ]
+
+[[change]]  # a job that ends at the wrong moment leaves no process behind
+issue = 178
+variants = ["reef"]
+files = ["src/app/modules/jobs/adapters/child_processes.py", "tests/support/blocks.py"]

@@ -274,7 +274,8 @@ def passes_the_checks_of_its_interface(root: Path) -> None:
 
 def passes_its_own_tests(root: Path, *tests: str, **env: str) -> None:
     """Runs tests of the copy at `root`, those that need no program or machine of their own."""
-    command = ["pytest", "-q", "-p", "no:cacheprovider", "-n", str(share())]
+    # Only what failed: the list of the skipped tests would push the reason out of the output.
+    command = ["pytest", "-q", "-rfE", "-p", "no:cacheprovider", "-n", str(share())]
     # The dev container's path points at the template's sources; the copy tests its own.
     env = {**env, "PYTHONPATH": f"{root / 'src'}"}
     run_in(root, [*command, "-m", "not heavy and not serial", *tests], **env)

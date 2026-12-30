@@ -724,6 +724,11 @@
     "reef": "f15b20165df70a24d84da1d8c08a1872ca307522e882f5527e952514507e6efa",
     "why": "Cove beside Reef: the state before its first release"
   },
+  "tests/support/web_client.py": {
+    "cove": "2976342e803de511eb319bd4992e77672560c19df5c55aa332ed38003aa4db56",
+    "reef": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
+    "why": "changed in every variant"
+  },
   "tests/unit/catalog/test_catalog.py": {
     "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
     "reef": "98d2456a66bd9e0aee389fa36c0de7eb8dc2121e0f47dd34a1e8edfc8bf69d39",

@@ -372,10 +372,8 @@ class ChildJobProcess:
             ended = os.waitid(os.P_PID, self.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
         except ChildProcessError:  # collected elsewhere, for example by PID 1: its code is lost
             return self._lost()
-        if ended is None:
-            if self._process.poll() is None:
-                return None
-            return self._process.returncode
+        if ended is None:  # never asks Popen, which would collect it before its group is killed
+            return None
         self._signal(signal.SIGKILL)  # the leader is a zombie: the group's number is still ours
         try:
             _pid, status, resources = os.wait4(self.pid, 0)
