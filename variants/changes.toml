@@ -109,6 +109,14 @@ files = [
     "tests/unit/platform/test_outgoing.py", "uv.lock",
 ]
 
+[[change]]  # every update refuses to skip a version
+issue = 176
+variants = ["reef"]
+files = [
+    ".agents/skills/**", "docs/build.md", "docs/faq.md", "scripts/update_standards",
+    "scripts/update_standards.py", "tests/unit/scripts/test_update_standards.py",
+]
+
 [[change]]  # a job that ends at the wrong moment leaves no process behind
 issue = 178
 variants = ["reef"]

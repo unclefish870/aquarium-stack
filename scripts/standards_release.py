@@ -1177,6 +1177,26 @@ def _on_github(commits: list[Commit], github: GitHub, *, without_github: bool) -
     )
 
 
+def _updating(older: std.SemVer | None, target: std.SemVer, flag: str) -> list[str]:
+    """How a project takes the release, and from which version the way leads (REL-12)."""
+    way = (
+        "An update goes from one version to the next, and none is skipped. This one is for a "
+        f"project with Aquarium {older}. A project with an older version first takes every version "
+        f"up to {older}, one after the other, each with its code changes. Only the way from the "
+        "release directly before is tried and guaranteed."
+    )
+    return [
+        "",
+        "## Updating an existing project",
+        "",
+        *([way, ""] if older else []),
+        "```bash",
+        f"scripts/update_standards check{flag}",
+        f"scripts/update_standards apply --version {target}{flag}",
+        "```",
+    ]
+
+
 def render_release_notes(  # noqa: PLR0913 - the release, where it comes from, and GitHub
     root: Path,
     raw_version: str,
@@ -1259,17 +1279,7 @@ def render_release_notes(  # noqa: PLR0913 - the release, where it comes from, a
             ]
         )
     if kind != "first":
-        parts.extend(
-            [
-                "",
-                "## Updating an existing project",
-                "",
-                "```bash",
-                f"scripts/update_standards check{flag}",
-                f"scripts/update_standards apply --version {target}",
-                "```",
-            ]
-        )
+        parts.extend(_updating(older, target, flag))
     parts.extend(
         [
             "",

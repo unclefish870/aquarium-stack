@@ -712,6 +712,8 @@ def test_a_later_release_lists_its_commits_with_authors_and_pull_requests(tmp_pa
     assert "@ada made their first" not in notes
     assert f"**Full Changelog:** {repo}/compare/v1.0.0...v1.1.0" in notes
     assert "scripts/update_standards check\nscripts/update_standards apply --version 1.1.0" in notes
+    # It says from where the way leads, since scripts up to 1.4.0 do not refuse to skip a version.
+    assert "This one is for a project with Aquarium 1.0.0. A project with an older version" in notes
     assert not re.search(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", notes)  # no emojis
     # The banner and the kind, then the highlights at once: nothing tells what Aquarium is.
     banner, kind, highlights = notes.split("\n\n")[:3]
@@ -743,8 +745,10 @@ def test_the_page_of_a_release_candidate_is_that_of_a_release(tmp_path: Path) ->
     expected = release.replace("1.1.0", "1.1.0-rc.2").replace(
         check, "- `scripts/gates check`, the stress tests and the image on x86-64 and ARM64"
     )
-    load = "scripts/update_standards check"
-    assert candidate == expected.replace(f"{load}\n", f"{load} --include-prerelease\n")
+    for load in ("check", "apply --version 1.1.0-rc.2"):
+        line = f"scripts/update_standards {load}"
+        expected = expected.replace(f"{line}\n", f"{line} --include-prerelease\n")
+    assert candidate == expected
 
 
 def test_without_an_answer_of_github_the_page_stops_and_names_every_commit(

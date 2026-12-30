@@ -859,7 +859,9 @@ starten.
   Prüfsummen der Skills und ersetzt sonst nichts. Korrekturen und Änderungen am Code des Fundaments kommen mit jedem
   Release, das sie enthält, auch einem kleinen, als Schritte für bestehende Projekte, Sicherheitskorrekturen zuerst,
   und dein Agent setzt sie in deinem Projekt als eigenen Schritt um. So bekommt ein bestehendes Projekt weiter
-  Korrekturen und Verbesserungen, und du entscheidest, wann.
+  Korrekturen und Verbesserungen, und du entscheidest, wann. Ein Update geht von einer Version zur nächsten: Ein
+  Projekt, das mehrere Versionen zurückliegt, übernimmt sie nacheinander, und der Befehl weigert sich, eine zu
+  überspringen. Erprobt und garantiert ist nur der Weg von der direkt vorherigen Version.
 - **Von Cove nach Reef:** `scripts/update_standards variant reef` legt den Code der größeren Variante bereit, Git
   übernimmt nur den Unterschied, und eine Sicherung bringt die Daten
   ([docs/installation.md](docs/installation.md#moving-to-a-larger-variant)).

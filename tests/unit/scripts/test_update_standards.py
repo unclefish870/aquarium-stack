@@ -138,7 +138,7 @@ def _make_template(
     version: str = "1.1.0",
     *,
     corrupt_skill: bool = False,
-    with_changelog: str = "",
+    with_changelog: str | None = None,
     extra_block: str = "",
 ) -> Path:
     _write(root, "config/build/targets.toml", _targets(version))
@@ -164,6 +164,8 @@ def _make_template(
         corrupt=corrupt_skill,
     )
     _write(root, "chat/core.md", f"Chat {version}\nAlpha chat. <!-- {_MARK}:block alpha -->\n")
+    if with_changelog is None:  # every release since the first, as Aquarium's own names them
+        with_changelog = f"# Changelog\n\n## [{version}]\n\n## [1.0.0]\n"
     if with_changelog:
         _write(root, "CHANGELOG.md", with_changelog)
     return root
@@ -311,6 +313,88 @@ def test_apply_replaces_only_template_owned_files_and_respects_pruned_parts(
     updated_cfg = std.load_standards(project)
     assert updated_cfg.version == std.parse_version("2.0.0")
     assert [str(v) for v in updated_cfg.declined] == ["3.0.0"]
+
+
+def _offline(_repository: str) -> list[std.ReleaseInfo]:
+    raise OSError("no network")
+
+
+@pytest.fixture
+def tags(monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
+    """What each tag holds; a way that asks for another one fails."""
+    held: dict[str, Path] = {}
+    monkeypatch.setattr(
+        std, "_fetch_template_tag", lambda _repository, version, _target: held[str(version)]
+    )
+    return held
+
+
+def test_every_way_to_a_version_refuses_to_skip_one_without_network(
+    tmp_path: Path, tags: dict[str, Path]
+) -> None:
+    """REL-12: only the way from the release directly before, by the version's own changelog."""
+    project = _make_project(tmp_path / "proj", "1.0.0")
+    entries = "# Changelog\n\n## [1.2.0] - 2026-12-30\n\n## [1.1.0]\n\n## [1.0.0]\n"
+    later = _make_template(tmp_path / "later", "1.2.0", with_changelog=entries)
+
+    skips = r"1\.2\.0 skips 1\.1\.0.*First take 1\.1\.0"
+    with pytest.raises(ValueError, match=skips):
+        std.apply_update(project, source=later)
+    code = tmp_path / "code"
+    with pytest.raises(ValueError, match=skips):
+        std.lay_out_update(project, code, old="1.0.0", new=None, source=later)
+    tags["1.2.0"] = later
+    with pytest.raises(ValueError, match=skips):
+        std.apply_update(project, version="1.2.0", fetcher=_offline)
+    with pytest.raises(ValueError, match=skips):  # GitHub's list lacks the one between
+        std.apply_update(project, fetcher=lambda _repo: [_release("1.2.0")])
+    with pytest.raises(ValueError, match=skips):
+        std.lay_out_update(project, code, old="1.0.0", new="1.2.0", source=None)
+
+    # A changelog that does not reach from the one version to the other says nothing about it.
+    for number, short in enumerate((entries, "# Changelog\n\n## [1.3.0]\n", "")):
+        unknown = _make_template(tmp_path / f"unknown{number}", "1.3.0", with_changelog=short)
+        with pytest.raises(ValueError, match=r"does not reach from 1\.0\.0"):
+            std.apply_update(project, source=unknown)
+
+    assert not code.exists()
+
+
+def test_a_candidate_needs_the_switch_of_the_test_projects(
+    tmp_path: Path, tags: dict[str, Path]
+) -> None:
+    """REL-12: neither `apply` nor `code` takes one, and `code` never leads back to an older one."""
+    project = _make_project(tmp_path / "proj", "1.0.0")
+    code = tmp_path / "code"
+    candidate = _make_template(tmp_path / "candidate", "1.1.0-rc.1")
+    refused = "is a release candidate"
+    with pytest.raises(ValueError, match=refused):
+        std.apply_update(project, source=candidate)
+    with pytest.raises(ValueError, match=refused):
+        std.apply_update(project, version="1.1.0-rc.1", fetcher=_offline)
+    for new, source in ((None, candidate), ("1.1.0-rc.1", None)):
+        with pytest.raises(ValueError, match=refused):
+            std.lay_out_update(project, code, old="1.0.0", new=new, source=source)
+        with pytest.raises(ValueError, match=r"refusing downgrade from 1\.1\.0"):
+            std.lay_out_update(project, code, old="1.1.0", new=new, source=source)
+    assert not code.exists()
+    tags["1.0.0"] = _make_template(tmp_path / "first", "1.0.0")
+    std.lay_out_update(
+        project, code, old="1.0.0", new=None, source=candidate, include_prerelease=True
+    )
+    assert _git(code, "tag").split() == ["after", "before"]
+    taken = std.apply_update(project, source=candidate, include_prerelease=True)
+    assert str(taken.new_version) == "1.1.0-rc.1"
+    assert std.load_standards(project).version == std.parse_version("1.1.0-rc.1")
+
+    # From a candidate to its release and on to the next one nothing is skipped.
+    released = "# Changelog\n\n## [1.1.0]\n\n## [1.0.0]\n"
+    std.apply_update(
+        project, source=_make_template(tmp_path / "next", "1.1.0", with_changelog=released)
+    )
+    entries = "# Changelog\n\n## [1.2.0]\n\n## [1.1.0]\n\n## [1.0.0]\n"
+    later = _make_template(tmp_path / "later", "1.2.0", with_changelog=entries)
+    assert str(std.apply_update(project, source=later).new_version) == "1.2.0"
 
 
 def test_apply_rejects_downgrade_and_corrupt_skill_checksums(tmp_path: Path) -> None:
@@ -622,6 +706,8 @@ def test_the_code_of_an_update_merges_with_the_project_s_own_changes(tmp_path: P
     """REL-12: before and after as the project has them; Git merges what changed between them."""
     old = _variants_template(tmp_path / "old", "1.0.0", "old", variants=False)
     new = _variants_template(tmp_path / "new", "1.1.0", "new", variants=True)
+    for root in (old, new):  # Aquarium's own changelog never goes into a project
+        (root / "CHANGELOG.md").unlink()
     project = _make_project(tmp_path / "project", "1.0.0")
     for name in ("src/store.py", "src/core.py", "config/build/blocks.toml"):
         _write(project, name, (old / name).read_text(encoding="utf-8"))

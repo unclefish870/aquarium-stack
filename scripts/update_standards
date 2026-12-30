@@ -7,9 +7,12 @@
 #
 #   scripts/update_standards [check [--include-prerelease] [--force] [--json]]
 #   scripts/update_standards apply [--version <ver>] [--from <path>] [--include-prerelease] [--dry-run]
-#   scripts/update_standards code --old <ver> [--version <ver> | --from <path>] --target <empty folder>
+#   scripts/update_standards code --old <ver> [--version <ver> | --from <path>] [--include-prerelease] \
+#     --target <empty folder>
 #   scripts/update_standards variant <name> [--from <path>] --target <empty folder>
 #   scripts/update_standards decline <version>
+#
+# apply and code refuse to skip a version and to take a release candidate, without network too.
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 if [[ ${AQUARIUM_DEV_CONTAINER:-} == 1 ]]; then

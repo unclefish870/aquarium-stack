@@ -841,6 +841,8 @@ themselves.
   replaces nothing else. Fixes and changes to the code of the foundation come with every release that has them, a
   small one too, as steps for existing projects, security fixes first, and your agent carries them out in your project
   as a step of its own. So a project that already exists keeps getting fixes and improvements, and you decide when.
+  An update goes from one version to the next: a project that is several versions behind takes them one after the
+  other, and the command refuses to skip one. Only the way from the release directly before is tried and guaranteed.
 - **From Cove to Reef:** `scripts/update_standards variant reef` lays out the code of the larger variant, Git carries
   over only the difference, and a backup brings the data
   ([docs/installation.md](docs/installation.md#moving-to-a-larger-variant)).
