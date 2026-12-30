@@ -2,6 +2,97 @@
 
 All notable changes to Aquarium are documented in this file.
 
+## [1.6.0] - 2026-12-30
+
+### Highlights
+
+Aquarium Cove is here, the variant for small programs with a few users: one container with one web worker that gets by
+on little memory, with the same interface, sign-in, backup and rules as Reef. When a program outgrows it, it moves to
+Reef with its code and data. Aquarium Reef now runs up to 16 jobs at a time instead of 8.
+
+### Security
+
+- **`psycopg` 3.3.11** no longer reads outside its memory when a malicious database server sends malformed values (Reef,
+  with an external PostgreSQL).
+- **`mcp` 2.4.1** refuses JSON that is nested too deeply before anything else reads it (Reef).
+- **`minimatch` 11.0.25** closes GHSA-p9q2-3w37-w9wr. It is only used in development and is not in the image.
+
+### Added
+
+- **Aquarium Cove** (`scripts/setup --variant cove`): its web worker, its processes and its command line write the
+  internal databases one transaction after the other, through one queue and without an extension of SQLite. Writers that
+  wait at the same time share one sync of the disk, and each gets its answer only after it. It has no MCP server, no
+  access for scripts from outside, and a SQLite file as its external database. The README compares both variants, and
+  the skills `aquarium-cove` and `aquarium-reef` say what an agent has to know about one of them; a project keeps only
+  its own.
+- **Moving to a larger variant:** `scripts/update_standards variant <name> --target <folder>` moves the code of a
+  project from Cove to Reef, and a backup brings the data (`docs/installation.md`).
+
+### Changed
+
+- **Reef runs 2 to 16 jobs at a time** instead of 1 to 8. A second job starts beside the first even on a single core, as
+  long as the memory allows it. A job that just started counts with its peak for ten seconds, so that jobs started
+  together do not take more memory than there is. `JOBS_MAX_PARALLEL=1` now means up to two jobs, as `WEB_MAX_WORKERS=1`
+  already means two web workers.
+- **An update never skips a version:** `scripts/update_standards apply` and `code` refuse it now with `--version`, with
+  `--from` and without network, and name the version to take first. They also refuse a release candidate, and `code` the
+  way back to an older version. The scripts up to 1.4.0 do not refuse yet: a project built with one of them takes every
+  version one after the other all the same, since only the way from the release directly before is tried (REL-12).
+- **Packages in the programs of users:** an agent takes only maintained packages from official sources and closes a gap
+  with code around them. It changes a package inside, takes one from elsewhere or provides one itself only when the user
+  asks for it by name (STK-06, STK-08, REL-03, ADR 0021). A project that has such a package already keeps it.
+- **Packages and toolchain:** Python packages (`httpx2` 2.18.2, `mcp` 2.4.1, `psycopg` 3.3.11, `sshfs` 2026.12.0; for
+  development `hypothesis` 6.179.0 and `schemathesis` 4.36.5), npm packages (`@tabler/core` 1.8.6, `diff` 10.0.1,
+  `vue-router` 5.7.7, `@pinia/colada` 2.0.4, `@tanstack/vue-table` 9.3.8, `@codemirror/view` 6.44.5, `@lucide/vue`
+  1.96.0; for development `vite` 8.4.6, `sass` 2.3.0, `@biomejs/biome` 2.6.12, `stylelint` 18.3.0, `eslint-plugin-vue`
+  10.14.0, `typescript-eslint` 8.77.0, `knip` 6.58.0 and `globals` 17.15.1) and the Debian snapshot
+  (`20261225T000000Z`).
+
+### Fixed
+
+- **A job never leaves a process behind:** when a job ended at one rare moment, a process it had started and not ended
+  itself ran on, and the CPU time and memory of the job were not measured.
+- **The data of another variant:** a program refuses a `/config` folder or a backup that it cannot read because another
+  variant wrote it, says how the data moves, and changes nothing.
+- **A restore** also takes documents that a backup holds as plain JSON, and no longer closes a connection whose commit
+  still has work to do.
+- **A command that gives up waiting for the database** says that it is busy and ends with exit code 4 instead of 1.
+- **An uploaded settings file** is removed only once its import is stored, so that a request that has to come again
+  still finds it.
+- **Tests of a project:** the limits for the size of the bundles fit a program without `external-access`, the test of
+  the locks really asks from a second process, the tests copy the reference data without its temporary files, and a test
+  ends the thread it started.
+
+### Code changes
+
+Carry these steps out in a project built with 1.5.0. One built with an older version takes every version before this one
+first, one after the other. The files come from the tag `v1.6.0` of the template. This time the update of the rules and
+all of these steps are one commit, the one of step 7 (`fix(core): update to Aquarium 1.6.0`): the older code does not
+know the new skill `aquarium-reef`, so the rules alone never turn green.
+
+1. [all] **The new tools first.** Take `scripts/update_standards`, `scripts/update_standards.py` and `scripts/prune.py`
+   from the new version: the older ones do not know Cove. They are needed for the next step only.
+2. [all] **Everything else, in one merge.** Lay out the code of both versions as the project has it, with an empty
+   folder beside the project: `scripts/update_standards code --old 1.5.0 --target ../aquarium-code`. Put the three files
+   of step 1 back, since the merge brings them too: `git checkout HEAD -- scripts/update_standards
+   scripts/update_standards.py scripts/prune.py`. Stage what the update of the rules changed, `git add --all`, and let
+   Git merge the difference: `git fetch ../aquarium-code`, then `git cherry-pick --no-commit FETCH_HEAD`. Where both
+   sides changed a file, show the user both and keep the project's change. The lock files are taken from Aquarium and
+   fitted to the project, as section 5 of `.agents/skills/aquarium-release/references/guide-standards.md` says.
+3. [Reef] **More jobs at a time.** Ask the user whether up to 16 are right for the machine; `JOBS_MAX_PARALLEL=8` in
+   `.env` keeps the limit of 1.5.0. Where it is set to 1, up to two jobs run at a time from now on: commands that must
+   never run beside another one are marked `exclusive` in the catalog.
+4. [Reef] **A UI language of the project's own** gets the new keys of `config/frontend/i18n/en.json`, among them
+   `error.config_other_variant`; `settings.help.jobs.max_parallel` is now `settings.help.jobs.max_parallel_from_two`,
+   with a new text.
+5. [Reef] **Scripts of the project that read exit codes:** a command that gave up waiting for the database ends with 4,
+   no longer with 1.
+6. [all] **What is written from them:** `scripts/update_toolchain update`, `scripts/licenses generate`, `scripts/dev
+   python scripts/generate_docs.py`, and `scripts/dev bash -c 'ruff check --fix-only --select I src tests scripts &&
+   ruff format src tests scripts'`.
+7. [all] `scripts/gates full`, then the commit with "Current state" (GIT-12). Databases, documents, backups and settings
+   stay as they are.
+
 ## [1.5.0] - 2026-12-27
 
 ### Highlights
