@@ -55,7 +55,7 @@ review date. One past its review date, one whose test is missing and one pip-aud
 
 | Advisory | Package | Why it is accepted | Proof | Review |
 | --- | --- | --- | --- | --- |
-| [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) (moderate) | `pillow` 13.0.0 | A crafted image can crash a program that divides with `ImageMath`; no fixed version exists. No code uses `ImageMath`, and Pillow itself loads it nowhere else. Only in development: the browser tests and `scripts/convert.py` compare screenshots with Pillow; nothing of it is in the image | `tests/structure/test_pillow_advisory.py` | 2027-01-31 |
+| [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) (moderate) | `pillow` 13.0.0 | A crafted image can crash a program that divides with `ImageMath`; no fixed version exists. No code uses `ImageMath`, and Pillow itself loads it nowhere else. Only in development: the browser tests and `scripts/convert.py` compare screenshots with Pillow; nothing of it is in the image | `tests/structure/test_pillow_advisory.py` | 2027-03-31 |
 
 ## File names
 

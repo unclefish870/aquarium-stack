@@ -1,4 +1,4 @@
-<!-- Tabler documentation, @tabler/core@1.8.5 (commit 9cb8ca2d5311), https://docs.tabler.io/ui/components/empty.md as built from that commit. MIT license, see LICENSE in this folder. Copied unchanged; replaced as a whole with the next version. -->
+<!-- Tabler documentation, @tabler/core@1.8.6 (commit 8f40a828bb76), https://docs.tabler.io/ui/components/empty.md as built from that commit. MIT license, see LICENSE in this folder. Copied unchanged; replaced as a whole with the next version. -->
 
 > **In Aquarium:** Use `EmptyState`, in every list or view without content.
 
@@ -151,6 +151,38 @@ You can also leave out the icon or illustration and show only the text:
         <path d="M5 12l6 -6" />
       </svg> Take me home
     </a>
+  </div>
+</div>
+```
+
+## Empty state in a scrolling table
+
+A cell that spans a wide table centers its content across all columns, even when some columns are off-screen. Add [`.contains-inline`](/ui/utilities/container-queries) to the `.table-responsive` wrapper and set the empty state's `inline-size` to `100cqi` to match the wrapper. Add `.position-sticky` and `.start-0` to the empty state to keep it centered in the visible area as the columns scroll.
+
+Set `colspan` to the number of columns and add `.p-0` to the cell so its padding does not offset the empty state. Give the scroll area an accessible name and `tabindex="0"` so keyboard users can focus and scroll it.
+
+```html
+<div class="card">
+  <div class="table-responsive contains-inline" role="region" aria-label="Orders" tabindex="0">
+    <table class="table card-table table-vcenter" style="min-inline-size: 64rem">
+      <thead>
+        <tr>
+          <th scope="col">Order</th>
+          <th scope="col">Warehouse</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td colspan="3" class="p-0">
+            <div class="empty position-sticky start-0" style="inline-size: 100cqi">
+              <h3 class="empty-title">No orders found</h3>
+              <p class="empty-subtitle text-secondary">Try changing the filters.</p>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </div>
 ```

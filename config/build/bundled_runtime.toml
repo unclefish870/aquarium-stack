@@ -838,9 +838,9 @@ aarch64 = "pyyaml-6.0.5-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64
 sboms = []
 
 [wheel."rpds-py"]
-version = "2026.9.1"
-x86_64 = "rpds_py-2026.9.1-cp315-cp315-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
-aarch64 = "rpds_py-2026.9.1-cp315-cp315-manylinux_2_17_aarch64.manylinux2014_aarch64.whl"
+version = "2026.12.2"
+x86_64 = "rpds_py-2026.12.2-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+aarch64 = "rpds_py-2026.12.2-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.whl"
 sboms = ["rpds-py.cyclonedx.json"]
 
 [wheel."sqlalchemy"]
@@ -2367,31 +2367,11 @@ texts = ["85ad950cce8752f7", "30fefc3a7d6a0041"]
 
 [[component]]
 name = "pyo3"
-version = "0.29.3"
-ecosystem = "cargo"
-license = "MIT OR Apache-2.0"
-source = "https://crates.io/crates/pyo3/0.29.3"
-part_of = ["rpds-py"]
-architectures = ["aarch64", "x86_64"]
-texts = ["f46077639918cbc5", "cff53bcf0a6c4dc1"]
-
-[[component]]
-name = "pyo3"
 version = "0.30.1"
 ecosystem = "cargo"
 license = "MIT OR Apache-2.0"
 source = "https://crates.io/crates/pyo3/0.30.1"
-part_of = ["cryptography", "granian", "pydantic-core"]
-architectures = ["aarch64", "x86_64"]
-texts = ["f46077639918cbc5", "cff53bcf0a6c4dc1"]
-
-[[component]]
-name = "pyo3-ffi"
-version = "0.29.3"
-ecosystem = "cargo"
-license = "MIT OR Apache-2.0"
-source = "https://crates.io/crates/pyo3-ffi/0.29.3"
-part_of = ["rpds-py"]
+part_of = ["cryptography", "granian", "pydantic-core", "rpds-py"]
 architectures = ["aarch64", "x86_64"]
 texts = ["f46077639918cbc5", "cff53bcf0a6c4dc1"]
 
@@ -2401,7 +2381,7 @@ version = "0.30.1"
 ecosystem = "cargo"
 license = "MIT OR Apache-2.0"
 source = "https://crates.io/crates/pyo3-ffi/0.30.1"
-part_of = ["cryptography", "granian", "pydantic-core"]
+part_of = ["cryptography", "granian", "pydantic-core", "rpds-py"]
 architectures = ["aarch64", "x86_64"]
 texts = ["f46077639918cbc5", "cff53bcf0a6c4dc1"]
 
@@ -2417,31 +2397,11 @@ texts = ["954f335b8baf5e1a", "0f1d575cfca3c627"]
 
 [[component]]
 name = "pyo3-macros"
-version = "0.29.3"
-ecosystem = "cargo"
-license = "MIT OR Apache-2.0"
-source = "https://crates.io/crates/pyo3-macros/0.29.3"
-part_of = ["rpds-py"]
-architectures = ["aarch64", "x86_64"]
-texts = ["f46077639918cbc5", "cff53bcf0a6c4dc1"]
-
-[[component]]
-name = "pyo3-macros"
 version = "0.30.1"
 ecosystem = "cargo"
 license = "MIT OR Apache-2.0"
 source = "https://crates.io/crates/pyo3-macros/0.30.1"
-part_of = ["cryptography", "granian", "pydantic-core"]
-architectures = ["aarch64", "x86_64"]
-texts = ["f46077639918cbc5", "cff53bcf0a6c4dc1"]
-
-[[component]]
-name = "pyo3-macros-backend"
-version = "0.29.3"
-ecosystem = "cargo"
-license = "MIT OR Apache-2.0"
-source = "https://crates.io/crates/pyo3-macros-backend/0.29.3"
-part_of = ["rpds-py"]
+part_of = ["cryptography", "granian", "pydantic-core", "rpds-py"]
 architectures = ["aarch64", "x86_64"]
 texts = ["f46077639918cbc5", "cff53bcf0a6c4dc1"]
 
@@ -2451,7 +2411,7 @@ version = "0.30.1"
 ecosystem = "cargo"
 license = "MIT OR Apache-2.0"
 source = "https://crates.io/crates/pyo3-macros-backend/0.30.1"
-part_of = ["cryptography", "granian", "pydantic-core"]
+part_of = ["cryptography", "granian", "pydantic-core", "rpds-py"]
 architectures = ["aarch64", "x86_64"]
 texts = ["f46077639918cbc5", "cff53bcf0a6c4dc1"]
 
@@ -2857,16 +2817,6 @@ texts = ["24fa06d8eae3c3ba"]
 
 [[component]]
 name = "syn"
-version = "2.0.111"
-ecosystem = "cargo"
-license = "MIT OR Apache-2.0"
-source = "https://crates.io/crates/syn/2.0.111"
-part_of = ["rpds-py"]
-architectures = ["aarch64", "x86_64"]
-texts = ["85ad950cce8752f7", "30fefc3a7d6a0041"]
-
-[[component]]
-name = "syn"
 version = "2.0.119"
 ecosystem = "cargo"
 license = "MIT OR Apache-2.0"
@@ -2902,6 +2852,16 @@ ecosystem = "cargo"
 license = "MIT OR Apache-2.0"
 source = "https://crates.io/crates/syn/3.0.6"
 part_of = ["pydantic-core"]
+architectures = ["aarch64", "x86_64"]
+texts = ["85ad950cce8752f7", "30fefc3a7d6a0041"]
+
+[[component]]
+name = "syn"
+version = "3.0.9"
+ecosystem = "cargo"
+license = "MIT OR Apache-2.0"
+source = "https://crates.io/crates/syn/3.0.9"
+part_of = ["rpds-py"]
 architectures = ["aarch64", "x86_64"]
 texts = ["85ad950cce8752f7", "30fefc3a7d6a0041"]
 

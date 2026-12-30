@@ -1,4 +1,4 @@
-<!-- Tabler documentation, @tabler/core@1.8.5 (commit 9cb8ca2d5311), https://docs.tabler.io/ui/components/table.md as built from that commit. MIT license, see LICENSE in this folder. Copied unchanged; replaced as a whole with the next version. -->
+<!-- Tabler documentation, @tabler/core@1.8.6 (commit 8f40a828bb76), https://docs.tabler.io/ui/components/table.md as built from that commit. MIT license, see LICENSE in this folder. Copied unchanged; replaced as a whole with the next version. -->
 
 > **In Aquarium:** Interactive tables are TanStack Table, plain display a `<table>`; both with `table`, `card-table` and `table-vcenter` inside `table-responsive`.
 
@@ -104,6 +104,8 @@ The `.table` class adds basic styling to a table:
 ## Responsive tables
 
 Use the `.table-responsive` class across each breakpoint for horizontal scrolling tables. If you want to create responsive tables up to a specific breakpoint, use `.table-responsive{-sm|-md|-lg|-xl}`. From that breakpoint and up, the table will behave normally, rather than scroll horizontally.
+
+When a wide table has no rows, [keep the empty state in the visible area](/ui/components/empty#empty-state-in-a-scrolling-table) instead of centering it across all columns.
 
 ```html
 <table class="table table-responsive">

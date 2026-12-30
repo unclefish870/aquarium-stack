@@ -281,11 +281,18 @@ def test_a_connection_that_signs_in_needs_its_secret() -> None:
 
 def test_an_answer_is_asked_for_as_it_is_and_a_packed_one_is_refused() -> None:
     """The size limit counts what arrives, never what a gzip or Brotli bomb grows to."""
+    read: list[bytes] = []
+
+    def bomb() -> Iterator[bytes]:
+        read.append(b"x")
+        yield b"x"
+
     caller, seen = _caller(
-        lambda _r: httpx2.Response(200, headers={"content-encoding": "gzip"}, content=b"x")
+        lambda _r: httpx2.Response(200, headers={"content-encoding": "gzip"}, content=bomb())
     )
     with pytest.raises(OutgoingRefusedError) as packed:
         caller.call("GET", "states")
+    assert read == []
     assert (packed.value.message_key, packed.value.params) == (
         "outgoing_packed",
         {"encoding": "gzip"},
