@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from app.platform import django_setup, request_ids
+from app.platform import database_engine, django_setup, request_ids, write_queue
 from app.platform.config_files import ConfigFiles
 from app.platform.document_record import Changeset, Put
 from app.platform.document_writer import DocumentFiles
@@ -20,8 +20,8 @@ from databases import core_database
 SHAPE = Shape[str](
     answer_of=lambda done: Answer(0, (), done.encode()),
     replayed=lambda answer: answer.body.decode(),
-    failed=lambda _done: False,
-    goes_out=lambda _done: True,
+    failed=lambda done: done == "failed",
+    goes_out=lambda done: done != "failed",
     what="test",
 )
 
@@ -129,6 +129,41 @@ def test_a_call_that_lost_changes_once_when_it_comes_again(
     assert (tmp_path / "part").read_bytes() == b"piece"
     assert request_ids.answered(key, CORE) is not None
     assert request_ids.answered(key, PROGRAM) is None
+
+
+def test_a_call_whose_turn_does_not_come_in_time_changes_once_when_it_comes_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What it changed besides the databases goes, also when it answers any error itself."""
+    monkeypatch.setattr(write_queue, "patience", lambda: 0.05)
+    key = request_ids.new_key()
+    config = ConfigFiles(tmp_path)
+    config.write("part", b"")
+    begun, over = threading.Event(), threading.Event()
+
+    def busy() -> None:
+        with database_engine.turn(tmp_path / "core.sqlite"):
+            begun.set()
+            assert over.wait(10)
+
+    def call() -> str:
+        with config.appending("part") as part:
+            part.write(b"piece")
+        try:
+            _save("mine")
+        except Exception:  # as the web, which answers any error itself
+            return "failed"
+        return "done"
+
+    other = _in_thread(busy)
+    assert begun.wait(10)
+    with pytest.raises(LostCommit):
+        run_once(key, call, SHAPE, development=True)
+    over.set()
+    other.join(10)
+    assert (tmp_path / "part").read_bytes() == b""
+    assert run_once(key, call, SHAPE, development=True) == "done"
+    assert (_count("mine"), (tmp_path / "part").read_bytes()) == (1, b"piece")
 
 
 def test_a_finished_upload_is_taken_whole_or_not_at_all(tmp_path: Path) -> None:

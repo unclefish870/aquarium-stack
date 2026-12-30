@@ -37,7 +37,9 @@ class DatabaseBusyError(DatabaseError):
 
 
 class LostTurn(BaseException):
-    """A call that read first may not write: someone else committed since (platform/once_run.py).
+    """A call that read first may not write; it comes again (platform/once_run.py).
+
+    Someone else committed since, or its turn did not come in time.
 
     No `Exception`, so that nothing between the statement and `run_once` answers or logs it.
     """

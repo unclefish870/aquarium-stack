@@ -1,9 +1,9 @@
 """What a call changes besides the databases, such as a file, when its try is lost (DAT-11).
 
 A call reads first and has its turn only from its first write on (platform/once_run.py). Had someone
-else committed meanwhile, the databases take everything back and the call comes again. A file or a
-document would stay: the next try would find its own change and answer that someone else made it.
-So whoever changes something there says so:
+else committed meanwhile, or does its turn not come in time, the databases take everything back and
+the call comes again. A file or a document would stay: the next try would find its own change and
+answer that someone else made it. So whoever changes something there says so:
 
 - `before_change`, for what takes a moment, such as a document: the call takes its turn now, so it
   is refused before the change or not at all.
@@ -63,8 +63,8 @@ def before_change() -> None:
     """Takes the turn of the call that runs now, before a change that is done in a moment.
 
     Raises:
-        LostTurn: Someone else committed since the call began; it comes again.
-        DatabaseBusyError: The turn did not come in time.
+        LostTurn: Someone else committed since the call began, or its turn did not come in time;
+            it comes again.
     """
     current = _TRY.get()
     if current is not None:

@@ -121,6 +121,7 @@ pre.command {
     overflow: hidden;
     font-family: var(--font-mono);
     line-height: 1.15;
+    text-rendering: geometricprecision; // letters rounded to whole pixels would cut off the widest line
     color: var(--color-accent);
     white-space: pre;
     background: none;

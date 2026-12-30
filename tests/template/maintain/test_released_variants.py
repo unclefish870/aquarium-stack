@@ -40,6 +40,23 @@ def test_a_change_of_a_released_variant_without_an_issue_is_a_problem(
     ]
 
 
+def test_the_version_of_a_release_is_no_change() -> None:
+    """A text may name the last release: it stays as it is when the version goes on."""
+
+    def files(version: str, code: str) -> dict[str, bytes]:
+        targets = f'[standards]\nversion = "{version}"\n'
+        return {
+            "config/build/targets.toml": targets.encode(),
+            "src/app/a.py": b"# measured for 1.5.0",
+            "src/app/b.py": code.encode(),
+        }
+
+    old = files("1.5.0", "old")
+    assert released_variants.differing(old, files("1.6.0", "old")) == []
+    new = {**files("1.6.0", "new"), "added.py": b""}
+    assert released_variants.differing(old, new) == ["added.py", "src/app/b.py"]
+
+
 def test_a_project_is_laid_out_without_what_only_the_template_has(tmp_path: Path) -> None:
     prune.copy_files(ROOT, tmp_path)
     files = released_variants._laid_out(tmp_path, "reef")

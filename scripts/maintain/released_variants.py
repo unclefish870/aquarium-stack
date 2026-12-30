@@ -65,17 +65,38 @@ def last_release(root: Path) -> str:
 
 
 def _laid_out(tree: Path, variant: str) -> dict[str, bytes]:
-    """The files of a project of the variant, without the version, which every release changes."""
+    """The files of a project of the variant."""
     subprocess.run(  # noqa: S603 - this Python with the text above
         [sys.executable, "-B", "-c", _LAY_OUT, variant], cwd=tree, check=True, capture_output=True
     )
-    targets = tomllib.loads((tree / prune.TARGETS_PATH).read_text("utf-8"))
-    version = str(targets["standards"]["version"]).encode()
     return {
-        name: (tree / name).read_bytes().replace(version, b"0.0.0")
+        name: (tree / name).read_bytes()
         for name in prune.repo_files(tree)
         if not prune.matches_any(name, WRITTEN)
     }
+
+
+def _version(files: dict[str, bytes]) -> bytes:
+    """The version of Aquarium the files are."""
+    targets = tomllib.loads(files[prune.TARGETS_PATH.as_posix()].decode())
+    return str(targets["standards"]["version"]).encode()
+
+
+def differing(old: dict[str, bytes], new: dict[str, bytes]) -> list[str]:
+    """The files that differ in more than the version, which every release changes.
+
+    Both versions are left out on both sides: a text may name the last release in either.
+    """
+    versions = (_version(old), _version(new))
+
+    def plain(content: bytes | None) -> bytes | None:
+        for version in versions:
+            content = content and content.replace(version, b"0.0.0")
+        return content
+
+    return sorted(
+        name for name in old.keys() | new.keys() if plain(old.get(name)) != plain(new.get(name))
+    )
 
 
 def changed_files(root: Path, tag: str, variant: str) -> list[str]:
@@ -85,8 +106,7 @@ def changed_files(root: Path, tag: str, variant: str) -> list[str]:
         with tarfile.open(fileobj=BytesIO(_git(root, "archive", tag))) as archive:
             archive.extractall(before, filter="data")
         prune.copy_files(root, now)
-        old, new = _laid_out(before, variant), _laid_out(now, variant)
-    return sorted(name for name in old.keys() | new.keys() if old.get(name) != new.get(name))
+        return differing(_laid_out(before, variant), _laid_out(now, variant))
 
 
 def released(root: Path, tag: str) -> list[str]:
@@ -105,13 +125,13 @@ def compare(root: Path) -> tuple[dict[int, list[str]], list[str]]:
     tag = last_release(root)
     variants = released(root, tag)
     with ThreadPoolExecutor() as pool:
-        differing = dict(
+        changed = dict(
             zip(
                 variants, pool.map(lambda one: changed_files(root, tag, one), variants), strict=True
             )
         )
     named: dict[int, list[str]] = {}
-    open_files = {variant: set(files) for variant, files in differing.items()}
+    open_files = {variant: set(files) for variant, files in changed.items()}
     problems = []
     named_there = [
         (int(entry["issue"]), variant, glob)
@@ -119,7 +139,7 @@ def compare(root: Path) -> tuple[dict[int, list[str]], list[str]]:
         for variant, glob in product(entry["variants"], entry["files"])
     ]
     for issue, variant, glob in named_there:
-        found = [file for file in differing.get(variant, []) if prune.matches_any(file, [glob])]
+        found = [file for file in changed.get(variant, []) if prune.matches_any(file, [glob])]
         if not found:
             problems.append(
                 f"{REGISTER}: {glob} of #{issue} did not change in {variant} since {tag}; "

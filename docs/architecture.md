@@ -228,7 +228,9 @@ caller gets 503 with `Retry-After`; a request that ended a worker twice is a poi
 In Reef, it adds a web worker when requests wait or the places fill, and removes one when the load fits into one fewer. <!-- aquarium:variant reef -->
 In Cove, it renews the one web worker in a quiet moment, while the Steward holds the requests. <!-- aquarium:variant cove -->
 The memory regulator (`src/app/platform/memory_regulator.py`) gives every cache its budget, so that the memory used
-stays between 75 and 80% of the limit. Only when every cache holds its least does the emergency mode follow, in three stages.
+stays between 75 and 80% of the limit. Only when every cache holds its least does the emergency mode follow,
+in three stages. <!-- aquarium:variant reef -->
+in two stages. <!-- aquarium:variant cove -->
 The optional cap `JOBS_MAX_PARALLEL` only lowers the most jobs at a time.
 A second one, `WEB_MAX_WORKERS`, does the same for the web workers. <!-- aquarium:part worker-limit -->
 

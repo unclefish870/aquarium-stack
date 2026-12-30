@@ -204,10 +204,10 @@ It gives the jobs the cores the web does not need, and gives every cache a budge
 and 80% of the limit (Cove, Reef). The web has one worker, which is renewed in a quiet moment when it has grown too
 large (Cove), or from two up to one per core, as the load asks for them (Reef).
 
-If memory still runs short, the program steps down in three stages instead of being killed by the kernel at some
-arbitrary moment. Without a memory limit, it yields to the other services on the host first. There is nothing to tune.
-Docker's own limits and the optional caps are all there is: one for the jobs (Cove, Reef) and one for the web workers
-(Reef).
+If memory still runs short, the program steps down in stages, two (Cove) or three (Reef), instead of being killed by
+the kernel at some arbitrary moment. Without a memory limit, it yields to the other services on the host first. There is
+nothing to tune. Docker's own limits and the optional caps are all there is: one for the jobs (Cove, Reef) and one for
+the web workers (Reef).
 
 ### Nothing grows unchecked
 

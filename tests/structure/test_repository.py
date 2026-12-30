@@ -125,8 +125,11 @@ def test_every_glob_matches_a_file() -> None:
     renamed = {place for each in renames for place in each.values()}
     # aquarium:end variant layout
     paths = [PurePosixPath(name) for name in files()]
+    claude = "claude" in BLOCKS.get("pointer", {})
     for one, globs in owners().items():
         for glob in globs:
+            if glob.startswith(".claude/") and not claude:
+                continue  # the pointer to a variant's skill, in a project without that tool
             if glob in renamed:  # aquarium:variant layout
                 continue  # aquarium:variant layout
             assert any(path.full_match(glob) for path in paths), f"{one}: {glob} matches nothing"
