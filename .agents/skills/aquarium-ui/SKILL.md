@@ -15,7 +15,7 @@ workbench (UI-06, UI-07, UI-11, UI-12). A view is put together from these parts;
 
 This skill belongs to the Aquarium skill pack. `aquarium-main` comes first: precedence, the binding rules summary and
 the map of all skills are there. The code of views, state and forms is in `aquarium-frontend`; the tools and their
-rules of use in `aquarium-stack` (STK-02, STK-04); the design phase as a step of planning in `aquarium-planning`
+rules of use in `aquarium-packages` (STK-02, STK-04); the design phase as a step of planning in `aquarium-planning`
 (PLN-16), how it is done here (§8).
 
 ## 1. Where the look comes from
@@ -200,7 +200,7 @@ when the interface changed (`aquarium-testing`).
 | UI-14 | Accessibility baseline always, WCAG 2.2 AA on request; contrast and focus measured, APCA advises |
 
 All in [rules-look.md](references/rules-look.md). Close by: PLN-16 (design phase, in `aquarium-planning`), STK-02,
-STK-04, STK-06 (in `aquarium-stack`), SEC-08 (the CSP, in `aquarium-security`), UI-15 (texts, in
+STK-04, STK-06 (in `aquarium-packages`), SEC-08 (the CSP, in `aquarium-security`), UI-15 (texts, in
 `aquarium-frontend`).
 
 ## 11. Traps

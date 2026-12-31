@@ -444,7 +444,7 @@ describe("the page About", () => {
     license: "MIT",
     aquarium: {
       version: "1.0.0",
-      repository: "https://github.com/unclefish870/aquarium-template-docker-python",
+      repository: "https://github.com/unclefish870/aquarium-stack",
       license: "MIT",
       copyright: "Copyright (c) 2026 Andreas Manz [unclefish870]",
       variant: "",
@@ -459,7 +459,7 @@ describe("the page About", () => {
         inclusion: "project template (LIC-01)",
         kind: "template",
         part_of: "",
-        source: "https://github.com/unclefish870/aquarium-template-docker-python",
+        source: "https://github.com/unclefish870/aquarium-stack",
         notice: "Copyright (c) 2026 Andreas Manz [unclefish870]",
         texts: [],
       },
@@ -598,7 +598,7 @@ describe("the page About", () => {
     const link = wrapper.find(".card-footer a");
     expect([link.text(), link.attributes("href")]).toEqual([
       "Aquarium",
-      "https://github.com/unclefish870/aquarium-template-docker-python",
+      "https://github.com/unclefish870/aquarium-stack",
     ]);
     expect(wrapper.find(".card-footer").text()).toContain("(MIT, Copyright (c) 2026 Andreas Manz");
   });

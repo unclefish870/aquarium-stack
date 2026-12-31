@@ -1,6 +1,6 @@
 # The web app (UI)
 
-The interfaces every program has, the one Vue app, its state, data and forms, how Vue is written, the frontend build and supply chain, and the texts in every UI language. The tools and their rules of use are in `aquarium-stack` (STK-02). Load this file whenever the web interface is planned, built or changed, and for the UI language question.
+The interfaces every program has, the one Vue app, its state, data and forms, how Vue is written, the frontend build and supply chain, and the texts in every UI language. The tools and their rules of use are in `aquarium-packages` (STK-02). Load this file whenever the web interface is planned, built or changed, and for the UI language question.
 
 Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies when**; a rule without **Applies when** always applies (PRI-10).
 

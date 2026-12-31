@@ -1,6 +1,6 @@
 ---
 name: aquarium-release
-description: "Versions, publishing and standards updates of an Aquarium program: a SemVer version at every milestone end, with changelog entry and tag; 0.0.0 through 0.x to the scope's version; breaking changes; CHANGELOG.md with git-cliff; publishing only if the project publishes; updating and rolling back a deployment; the toolchain in every release; open-source files; the update check, applying or declining a newer version, what is new. Use when: a milestone ends and gets its version; choosing or checking a version number; writing the changelog or a migration section; deciding whether a change is breaking; publishing a version or pre-release; the update check at session start or extension cycle; a newer Aquarium version is offered, applied or declined; a toolchain release was uploaded; a deployment is updated or rolled back. Not for: packages, Python, Node.js, toolchain (aquarium-stack); the image (aquarium-container); commits, branches, merges, permissions (aquarium-workflow); the closing checklist (aquarium-closing)."
+description: "Versions, publishing and standards updates of an Aquarium program: a SemVer version at every milestone end, with changelog and tag; 0.0.0 through 0.x to the scope's version; breaking changes; CHANGELOG.md with git-cliff; publishing only if the project publishes; updating and rolling back a deployment; the toolchain in every release; open-source files; the update check, applying or declining a newer version, what is new. Use when: a milestone ends and gets its version; choosing or checking a version number; writing the changelog or a migration section; deciding whether a change is breaking; publishing a version or pre-release; the update check at session start or extension cycle; a newer Aquarium version is offered, applied or declined; a toolchain release was uploaded; a deployment is updated or rolled back. Not for: packages, Python, Node.js, toolchain (aquarium-packages); the image (aquarium-container); commits, branches, merges, permissions (aquarium-workflow); the closing checklist (aquarium-closing)."
 license: MIT
 metadata:
   version: "1.6.0"
@@ -26,7 +26,7 @@ in newer Aquarium versions. Three things matter most:
    (REL-12, REL-13).
 
 This skill belongs to the Aquarium skill pack. `aquarium-main` comes first: precedence, the binding rules summary and
-the map of all skills are there. Updating packages, Python and the toolchain is in `aquarium-stack`; commits,
+the map of all skills are there. Updating packages, Python and the toolchain is in `aquarium-packages`; commits,
 branches and permissions are in `aquarium-workflow`.
 
 ## 1. When a task touches versions, publishing or updates
@@ -175,7 +175,7 @@ the build takes, the source packages, the SBOMs, the list of every file and `SHA
 `scripts/update_toolchain release vX.Y.Z` bundles them and, with `--confirm` and the user's yes, attaches them to the
 draft the release workflow made; a published release is never changed. A project on GitHub that does not publish
 keeps its files outside the small zone in a `toolchain-<date>` of its own (`upload`, SET-07). Updating Python, the
-tools, the browser or the Debian snapshot is in `aquarium-stack`; a file for the image in `aquarium-container`.
+tools, the browser or the Debian snapshot is in `aquarium-packages`; a file for the image in `aquarium-container`.
 
 Old releases stay. When a new `toolchain-<date>` was uploaded, or the user wants space back, the agent lists the
 releases with their attachments, size and the program versions that need them, and asks: keep all, or delete up to

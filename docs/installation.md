@@ -39,8 +39,8 @@ is slow and loses the rights of the files:
 
 ```bash
 cd ~
-git clone https://github.com/unclefish870/aquarium-template-docker-python.git
-cd aquarium-template-docker-python
+git clone https://github.com/unclefish870/aquarium-stack.git
+cd aquarium-stack
 ```
 <!-- aquarium:begin template -->
 
@@ -580,6 +580,8 @@ measures against what it uses and what the host has available, so it yields to t
 machine runs out, the system may end any of its processes, another container included. A limit that is too low keeps the
 program in its emergency mode or ends large jobs: if you set one, take the peak that `docker stats` shows under normal
 use and add half of it.
+Reef is recommended for a container with at least 1.5 GiB of memory; nothing in the program checks that. <!-- aquarium:variant reef -->
+Cove is recommended for a container with less than 1.5 GiB of memory, and runs with more as well. <!-- aquarium:variant cove -->
 
 ## Unraid
 
@@ -615,7 +617,8 @@ load balancer or a cache server on the host is not needed: the container brings 
 | `/config` | a disk of the server or a block volume of the provider attached to it as a local file system; never a network file system such as NFS, SMB or a provider's shared file storage, which the program refuses (`config_volume_network`) |
 | `/data` | a disk or a volume as well, best another one than `/config`, so that the backups survive it ([Volumes](#volumes)) |
 | Port | `8080` reachable only for the reverse proxy, as `compose.yaml` publishes it on `127.0.0.1`; never open to the internet |
-| Memory | at least 1 GiB for the Docker engine; with little memory the caches stay small, which is intended ([operations.md](operations.md#capacity-and-memory)) |
+| Memory | at least 1 GiB for the Docker engine, and at least 1.5 GiB recommended for the container of Reef; with little memory the caches stay small, which is intended ([operations.md](operations.md#capacity-and-memory)) | <!-- aquarium:variant reef -->
+| Memory | at least 1 GiB for the Docker engine; Cove is recommended for a container with less than 1.5 GiB and runs with more as well; with little memory the caches stay small, which is intended ([operations.md](operations.md#capacity-and-memory)) | <!-- aquarium:variant cove -->
 | More power | more cores and memory for the server: the program measures them every second and uses them, without a setting |
 
 **Only ever one container.** One container works with the data of one installation. `serve` holds a lock on

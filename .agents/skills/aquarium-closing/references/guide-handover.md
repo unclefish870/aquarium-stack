@@ -167,14 +167,14 @@ why the rule did not fit.
 **Sending.** One issue per item, the body from `standards-feedback-issue.md` of `aquarium-main`, written in English:
 
 ```bash
-gh issue create --repo unclefish870/aquarium-template-docker-python --title "<title>" --body-file <file>
+gh issue create --repo unclefish870/aquarium-stack --title "<title>" --body-file <file>
 ```
 
 Without `gh` or without a login, a link to the issue form "Rule feedback" with the fields filled in, for the user to
 open and send; each field is a URL-encoded parameter named after its ID:
 
 ```text
-https://github.com/unclefish870/aquarium-template-docker-python/issues/new?template=rule-feedback.yml&title=<title>&version=<x.y.z>&tool=<tool and model>&rules=<rule IDs>&happened=<…>&problem=<…>&suggestion=<…>&remarks=<…>
+https://github.com/unclefish870/aquarium-stack/issues/new?template=rule-feedback.yml&title=<title>&version=<x.y.z>&tool=<tool and model>&rules=<rule IDs>&happened=<…>&problem=<…>&suggestion=<…>&remarks=<…>
 ```
 
 After sending, each row of `records/standards-feedback.md` gets its status (`sent as issue #…`,

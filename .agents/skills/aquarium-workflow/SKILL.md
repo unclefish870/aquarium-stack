@@ -158,7 +158,7 @@ when the working agreement allows it. The flow in full: `aquarium-planning`, PLN
 
 - **The package first** (STK-01, STK-02): the tool for the purpose is already there; a pruned block comes back with
   `scripts/prune --restore` (BLK-05). Only what the package does not cover is added, by STK-06 and STK-08, with its
-  license checked (LIC-02) (`aquarium-stack`).
+  license checked (LIC-02) (`aquarium-packages`).
 - **Into the project** a tool goes pinned: a lock file or `config/build/targets.toml` with its checksums, or the
   image's `dev` stage (AUT-09, REL-02, REL-03).
 - **Into the running dev environment or the playground** only with consent, case by case or in advance for the
@@ -218,7 +218,7 @@ project (PRI-06).
 Close by: PRI-06, PRI-09, PRI-15 (in `aquarium-main`); PLN-05, PLN-10, PLN-13, PLN-20 (in `aquarium-planning`);
 QUA-10, QUA-11, QUA-14 (in `aquarium-testing`); QUA-15 (in `aquarium-code-quality`); DOC-09, DOC-11, DOC-14 (in
 `aquarium-documentation`); REV-01 to REV-05 (in `aquarium-review`); REL-08, REL-13 (in `aquarium-release`); STK-01,
-STK-02, STK-06, STK-08, LIC-02 (in `aquarium-stack`); BLK-05, ARC-08 (in `aquarium-architecture`); SET-12 (in
+STK-02, STK-06, STK-08, LIC-02 (in `aquarium-packages`); BLK-05, ARC-08 (in `aquarium-architecture`); SET-12 (in
 `aquarium-setup`); FIN-06, FIN-10 (in `aquarium-closing`).
 
 ## 13. Traps

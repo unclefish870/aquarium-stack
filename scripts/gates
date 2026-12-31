@@ -298,7 +298,7 @@ keeps() {  # $1 = part
     programs) echo "$texts docs/openapi.json" ;;
     browser) echo "$texts $helpers" ;;
     serial) echo "$texts $helpers scripts/load_test.py" ;;
-    vitest) echo "$texts .agents/skills/aquarium-stack/references/rules-stack.md" ;;
+    vitest) echo "$texts .agents/skills/aquarium-packages/references/rules-stack.md" ;;
     image-serve) echo "$texts tests/e2e/network tests/e2e/serve tests/support/https_proxy.py" ;;
     image-*) echo "$texts tests/e2e/network tests/e2e/${1#image-}" ;;
     *) echo "$texts" ;;

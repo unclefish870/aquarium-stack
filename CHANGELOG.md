@@ -636,7 +636,7 @@ changes of Aquarium 1.2.1`).
    - `frontend/.npmrc`: the comment on `min-release-age` now says that a security fix never waits;
    - with the block `external-db`: the new `config/database/mariadb_client.cnf` and its line under `volumes:` of the
      `mariadb` service in `compose.database.yaml`.
-4. **The packages, one package or group per step** as `aquarium-stack` guide-updates shows (waiting time, notes, license
+4. **The packages, one package or group per step** as `aquarium-packages` guide-updates shows (waiting time, notes, license
    check): bring each package that `pyproject.toml`, `frontend/package.json` and `config/build/targets.toml` of
    `v1.2.1` pin to the version named there, the project's own packages unchanged; `pyproject.toml` and
    `scripts/setup.py` name `platform_python_implementation == 'CPython'` in the environments of uv. htmx 4, Pinia
@@ -1065,7 +1065,7 @@ This is the first release of Aquarium. It is made for mid-sized programs that ar
 with a command line and an API, on your home server or NAS. Aquarium brings a tested core for the part underneath and
 a rule set that tells your AI agent how to build your program on it.
 
-![The parts of Aquarium drawn as an aquarium: the light, the pump, the filter, the glass wall, the hatch, the thermostat, the pipes and your program inside](https://github.com/unclefish870/aquarium-template-docker-python/raw/v1.0.0/.github/readme/aquarium-tank.png)
+![The parts of Aquarium drawn as an aquarium: the light, the pump, the filter, the glass wall, the hatch, the thermostat, the pipes and your program inside](https://github.com/unclefish870/aquarium-stack/raw/v1.0.0/.github/readme/aquarium-tank.png)
 
 **A core that keeps running.** Aquarium Core supervises every process, ends one that hangs and sends its request
 again. It fits web workers, jobs and caches to the cores and the memory of the machine, every internal store has a
@@ -1075,7 +1075,7 @@ bound and a clean-up, and a backup comes before every update.
 CLI and its shell, in an HTTP API with an OpenAPI document, and, with the block `external-access`, over MCP for AI
 agents.
 
-![The status page: cores, web workers, memory, the emergency mode, three running jobs with their progress and the volumes](https://github.com/unclefish870/aquarium-template-docker-python/raw/v1.0.0/.github/readme/aquarium-status-light.png)
+![The status page: cores, web workers, memory, the emergency mode, three running jobs with their progress and the volumes](https://github.com/unclefish870/aquarium-stack/raw/v1.0.0/.github/readme/aquarium-status-light.png)
 
 **Rules for your agent.** 23 Aquarium skills with 299 numbered rules tell your agent how to plan, build, test and ship
 your program, each rule with its reason and the alternatives that were rejected. Every tool that reads `AGENTS.md` and
@@ -1090,7 +1090,7 @@ removes a block your program does not use, with its code, tests, packages and te
 never downloads anything. This release carries the complete toolchain as attachments, with the source packages and SBOMs
 the licenses require.
 
-![The Aquarium CLI in a terminal: the banner with the version, a backup, the lists of jobs and schedules, and a mistyped command with its hints](https://github.com/unclefish870/aquarium-template-docker-python/raw/v1.0.0/.github/readme/aquarium-cli.png)
+![The Aquarium CLI in a terminal: the banner with the version, a backup, the lists of jobs and schedules, and a mistyped command with its hints](https://github.com/unclefish870/aquarium-stack/raw/v1.0.0/.github/readme/aquarium-cli.png)
 
 ### Added
 

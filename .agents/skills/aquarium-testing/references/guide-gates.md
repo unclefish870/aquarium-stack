@@ -77,7 +77,7 @@ that stage or the one test, then run `check` again. Never start the whole gate a
 | coverage below 90% (with every package but `light`) | the table of `coverage report`: file and missing lines | §3 |
 | the image build, ldd gate, `tests/e2e/*` | the log of the container the script prints | on the host; a missing library is a package of the stage `runtime` (`aquarium-container`) |
 | the load test | the kind of request, the status codes it got, its p95 against the limit | a 5xx or a job twice is a bug; a time over the limit is measured again once before it is called a regression |
-| pip-audit, npm audit, the license audit | the package and the finding | `aquarium-stack`, `aquarium-security`; never an exception without the user |
+| pip-audit, npm audit, the license audit | the package and the finding | `aquarium-packages`, `aquarium-security`; never an exception without the user |
 | mutation | the score and the surviving mutants | §4 |
 
 ## 3. Coverage

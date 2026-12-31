@@ -369,6 +369,8 @@ or a service of the system; a limit that is too low keeps the program in the eme
 on a yes does a limit go into the files (`mem_limit` in Compose, `--memory` in Unraid's `ExtraParams`), with the value
 the agent measured (the peak of `docker stats` in the start test below and in the load test, plus 50%) and the user
 confirmed. `docs/installation.md` explains the limit and where to set it in either case.
+For Reef, at least 1.5 GiB is recommended: the agent says so when the user wants a lower limit. <!-- aquarium:variant reef -->
+Cove is recommended for less than 1.5 GiB, so a limit below that fits it. <!-- aquarium:variant cove -->
 
 **Testing.** For every new or changed file the agent runs three steps and fixes the file until they pass:
 

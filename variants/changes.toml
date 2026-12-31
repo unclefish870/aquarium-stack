@@ -6,126 +6,40 @@
 #   variants  the variants it changes
 #   files     the files, by the path they have in a project; `**` stands for any folders
 
-[[change]]  # a program refuses the data another variant wrote
-issue = 152
-variants = ["reef"]
+[[change]]  # the names and addresses in the texts, and the skill about the package named aquarium-packages
+issue = 187
+variants = ["cove", "reef"]
 files = [
-    "config/build/facts_in_code.toml", "config/frontend/i18n/*.json", "src/app/bootstrap.py",
-    "src/app/modules/backup/adapters/local_data.py", "src/app/platform/volumes.py",
+    ".agents/skills/**", ".claude/**", ".cursor/rules/*.mdc", ".github/instructions/*.md", "AGENTS.md", "Dockerfile",
+    "THIRD_PARTY_NOTICES.md", "config/build/blocks.toml", "config/build/targets.toml", "docs/architecture.md",
+    "docs/installation.md", "frontend/tests/app/administration.test.ts", "frontend/tests/workbench/workbench.test.ts",
+    "pyproject.toml", "scripts/chat_package.py", "scripts/finish.py", "scripts/gates",
+    "tests/structure/test_blocked_tools.py", "tests/unit/scripts/test_finish.py", "tests/unit/scripts/test_setup.py",
 ]
 
-[[change]]  # a restore takes documents a backup holds as plain JSON
-issue = 153
+[[change]]  # the address of the template in the reference data
+issue = 187
+variants = ["cove"]
+files = ["reference/seed/reference.json"]
+
+[[change]]  # the address of the template in the reference data
+issue = 187
 variants = ["reef"]
+files = ["reference/seed/reference.tinydb"]
+
+[[change]]  # a variant recommended by the memory of the container
+issue = 182
+variants = ["cove", "reef"]
 files = [
-    "src/app/modules/backup/adapters/local_data.py", "src/app/platform/documents.py",
-    "tests/structure/test_writers.py",
+    ".agents/skills/aquarium-container/references/guide-deploy.md",
+    ".agents/skills/aquarium-container/references/rules-container.md",
+    ".agents/skills/aquarium-planning/references/guide-planning.md", "docs/installation.md", "docs/operations.md",
 ]
 
-[[change]]  # the command line says that a database is busy
-issue = 154
-variants = ["reef"]
-files = ["src/app/entrypoints/cli/run.py", "tests/unit/entrypoints/web/test_once.py"]
-
-[[change]]  # what the setup, the update and the checks need for several variants
-issue = 155
-variants = ["reef"]
+[[change]]  # tests spare the computer and its SSD
+issue = 184
+variants = ["cove", "reef"]
 files = [
-    ".github/workflows/ci.yml", "config/build/blocks.toml", "scripts/chat_package.py", "scripts/gates",
-    "scripts/prune.py", "scripts/update_standards", "scripts/update_standards.py", "scripts/workflow.py",
-    "tests/structure/test_ci_plan.py", "tests/structure/test_repository.py", "tests/unit/scripts/*.py",
-]
-
-[[change]]  # Cove beside Reef: the documentation and the skills name both
-issue = 156
-variants = ["reef"]
-files = [
-    ".agents/skills/**", ".claude/skills/aquarium-reef/SKILL.md", "docs/*.md", "scripts/vue.py",
-]
-
-[[change]]  # users' programs take only maintained packages from official sources
-issue = 157
-variants = ["reef"]
-files = [
-    ".agents/skills/**", "AGENTS.md", "docs/build.md",
-]
-
-[[change]]  # a restore leaves a connection open until what follows its commit ran
-issue = 158
-variants = ["reef"]
-files = ["src/app/platform/sqlite_backend/base.py", "tests/unit/platform/test_django_setup.py"]
-
-[[change]]  # the limits of the bundles fit a program without external access
-issue = 159
-variants = ["reef"]
-files = ["tests/integration/test_vue_bundles.py"]
-
-[[change]]  # an uploaded settings file stays until its import is stored
-issue = 160
-variants = ["reef"]
-files = [
-    "src/app/modules/transfer/adapters/config_exports.py", "tests/unit/modules/transfer/test_exports.py",
-]
-
-[[change]]  # the test of the locks really asks from a second process
-issue = 161
-variants = ["reef"]
-files = ["tests/support/asking_locks.py", "tests/unit/platform/test_locks.py"]
-
-[[change]]  # the tests copy the reference data without its temporary files
-issue = 166
-variants = ["reef"]
-files = [
-    "tests/conftest.py", "tests/integration/test_backup_program.py", "tests/integration/test_data_program.py",
-    "tests/integration/test_encrypted_backup_program.py", "tests/integration/test_external_db_program.py",
-]
-
-[[change]]  # Reef runs 2 to 16 jobs at a time
-issue = 168
-variants = ["reef"]
-files = [
-    ".agents/skills/**", ".env.example", "config/build/blocks.toml", "config/build/environment.toml",
-    "config/frontend/i18n/*.json", "config/settings/settings.xml", "docs/configuration.md", "docs/operations.md",
-    "src/app/bootstrap.py", "src/app/entrypoints/web/metrics.py", "src/app/kernel/settings.py",
-    "src/app/modules/jobs/application/executor.py", "src/app/modules/jobs/application/slots.py",
-    "src/app/modules/system/domain/status.py", "src/app/platform/regulator.py", "src/app/platform/serve_state.py",
-    "src/app/platform/watcher_state.py", "tests/fakes/jobs.py", "tests/unit/entrypoints/test_ceilings.py",
-    "tests/unit/entrypoints/web/test_steward.py", "tests/unit/modules/jobs/test_executor.py",
-    "tests/unit/modules/jobs/test_slots.py",
-]
-
-[[change]]  # a test ends the writer thread it started
-issue = 171
-variants = ["reef"]
-files = ["tests/unit/kernel/test_background.py"]
-
-[[change]]  # the package check before 1.6.0
-issue = 173
-variants = ["reef"]
-files = [
-    "THIRD_PARTY_NOTICES.md", "config/build/audit_exceptions.toml", "config/build/bundled_runtime.toml",
-    "config/build/targets.toml", "docs/reference/tabler/**", "docs/security.md", "frontend/package-lock.json",
-    "frontend/package.json", "pyproject.toml", "reference/seed/reference.tinydb",
-    "tests/unit/platform/test_outgoing.py", "uv.lock",
-]
-
-[[change]]  # every update refuses to skip a version
-issue = 176
-variants = ["reef"]
-files = [
-    ".agents/skills/**", "docs/build.md", "docs/faq.md", "scripts/update_standards",
-    "scripts/update_standards.py", "tests/unit/scripts/test_update_standards.py",
-]
-
-[[change]]  # a job that ends at the wrong moment leaves no process behind
-issue = 178
-variants = ["reef"]
-files = ["src/app/modules/jobs/adapters/child_processes.py", "tests/support/blocks.py"]
-
-[[change]]  # what the checks of the release 1.6.0 found: projects without Claude or with the package light
-issue = 175
-variants = ["reef"]
-files = [
-    "docs/architecture.md", "frontend/src/styles/_components.scss", "tests/integration/test_vue_script.py",
-    "tests/structure/test_repository.py", "tests/unit/scripts/test_gate_parts.py",
+    ".agents/skills/aquarium-main/SKILL.md", ".agents/skills/aquarium-testing/SKILL.md",
+    ".agents/skills/aquarium-testing/references/rules-testing.md", "AGENTS.md",
 ]

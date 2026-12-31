@@ -134,7 +134,7 @@ gh attestation verify <file>.tar --repo <owner>/<program>           # public rep
 | Something was published (an image, a release) and is wrong | the version is spent: never move the tag, never overwrite the image; fix and publish the next PATCH; the user decides whether the wrong release is marked or deleted |
 | The upload of assets broke off | continue it into the same release; do not delete and start over (REL-10) |
 | A deployment fails after the update | REL-09: put the previous image back; after a successful migration also `restore` the backup the update made (`docs/installation.md`) |
-| A security fix is urgent | a short milestone with only the fix, its gates and its version, then publish it; the waiting time of a package is skipped only by its one-time switch (`aquarium-stack`) |
+| A security fix is urgent | a short milestone with only the fix, its gates and its version, then publish it; the waiting time of a package is skipped only by its one-time switch (`aquarium-packages`) |
 
 ## 7. After publishing
 

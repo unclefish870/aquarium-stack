@@ -38,7 +38,7 @@ from finish_secrets import check_secrets
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = Path("records/plan.md")
 INBOX_INDEX = Path("records/inbox-index.md")
-STACK = Path(".agents/skills/aquarium-stack/references/rules-stack.md")
+STACK = Path(".agents/skills/aquarium-packages/references/rules-stack.md")
 BANNER = Path("src/app/banner.txt")
 STRUCTURE_TESTS = (
     "tests/structure/test_blocked_tools.py",

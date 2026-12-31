@@ -54,7 +54,7 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/unclefish870/aquarium-template-docker-python"
+Repository = "https://github.com/unclefish870/aquarium-stack"
 
 # What the dev stage needs on top: tests, linters, type checker, tools (never in the final image).
 [dependency-groups]

@@ -63,7 +63,7 @@ never the whole gate to see whether it was chance.
 | Tool | Finding | Answer |
 | --- | --- | --- |
 | vulture | an unused function, class, field or constant | delete it; a use only in a test is no use. A name a framework calls by itself goes into `ignore_names` in the group with its reason |
-| deptry | `DEP001` imported but not declared, `DEP002` declared but not imported, `DEP003` transitive, `DEP004` a development package in the program | declare it (`aquarium-stack`), remove it from the lock file, or import it where it belongs; an exception in `per_rule_ignores` names its reason |
+| deptry | `DEP001` imported but not declared, `DEP002` declared but not imported, `DEP003` transitive, `DEP004` a development package in the program | declare it (`aquarium-packages`), remove it from the lock file, or import it where it belongs; an exception in `per_rule_ignores` names its reason |
 | typos | a misspelling | correct it; a word that is right goes into `[tool.typos.default.extend-words]` |
 | import-linter | a forbidden import | the architecture decides (`aquarium-architecture` §4); a contract is never loosened |
 

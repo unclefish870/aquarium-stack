@@ -53,7 +53,7 @@ The program documentation (DOC-03), with who writes it:
 | `docs/cli.md`, `docs/openapi.json`, `frontend/src/api/generated.ts` | `README.md` (DOC-04), `docs/README.md` (the map) |
 | the settings table in `docs/configuration.md` (`<!-- generated: settings -->`) | `docs/functional-spec.md` (DOC-05), `docs/user-guide.md`, `docs/faq.md` |
 | the tables of `/config` and the volumes in `docs/data.md` (`<!-- generated: data … -->`) | `docs/installation.md`, `docs/development.md`, `docs/operations.md`, `docs/troubleshooting.md` |
-| `THIRD_PARTY_NOTICES.md` (`scripts/licenses generate`, `aquarium-stack`) | `docs/architecture.md`, `docs/data.md`, `docs/backup.md`, `docs/ui.md` |
+| `THIRD_PARTY_NOTICES.md` (`scripts/licenses generate`, `aquarium-packages`) | `docs/architecture.md`, `docs/data.md`, `docs/backup.md`, `docs/ui.md` |
 | `CHANGELOG.md`, English part (`aquarium-release`) | `docs/configuration.md` around its table, `docs/api.md`, `docs/security.md` |
 | | `docs/build.md`, `docs/licensing.md`, `docs/patterns.md` (once there is one) |
 | | `docs/glossary.md` (a documentation language besides English), `docs/adr/`, `SECURITY.md` (when the project publishes), `docs/mcp.md` (with `external-access`) |
@@ -223,7 +223,7 @@ PLN-10, PLN-15, PLN-16, PLN-20 (in `aquarium-planning`); GIT-04, GIT-12, AUT-03,
 QUA-04 docstrings (in `aquarium-code-quality`); DAT-11, DAT-12, DAT-17 (in `aquarium-data`); CNV-08 (in
 `aquarium-conversion`); REL-03, REL-08, REL-12 (in `aquarium-release`); REV-05 (in `aquarium-review`); FIN-04, FIN-09
 (in `aquarium-closing`); SET-03, SET-04, SET-11 (in `aquarium-setup`); SEC-07, SEC-13 (in `aquarium-security`);
-STK-06 (in `aquarium-stack`); CLI-11 (in `aquarium-backend`); MCP-06 (in `aquarium-external-access`).
+STK-06 (in `aquarium-packages`); CLI-11 (in `aquarium-backend`); MCP-06 (in `aquarium-external-access`).
 
 ## 11. Traps
 

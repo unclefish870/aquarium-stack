@@ -14,7 +14,7 @@ look:
 | What did the user decide? | `records/decisions.md`, `records/plan.md` (mandatory items table), `AGENTS.md` "Project decisions" |
 | What does the program already do? | `myprog --help --json`, `docs/cli.md`, `docs/functional-spec.md` |
 | How is this done here? | the template code of the same concept (ARC-08), its tests |
-| Which tool serves this purpose? | the purpose table in `aquarium-stack` (STK-02) |
+| Which tool serves this purpose? | the purpose table in `aquarium-packages` (STK-02) |
 | What does a rule say? | `references/index.md` → the rule file of its skill |
 
 Search before you read: the name of the concept, the catalog key, the setting, the error text. A question that the

@@ -10,7 +10,7 @@
 - `aquarium-security`: keeping the program, its data and its users safe (`SKILL.md`, `rules-security.md`, `guide-access.md`, `guide-review.md`, `guide-secrets.md`, `guide-threats.md`)
 - `aquarium-container`: how the program is built into one image and delivered (`SKILL.md`, `rules-container.md`, `guide-deploy.md`, `guide-dev.md`, `guide-image.md`, `guide-reference.md`, `guide-run.md`)
 - `aquarium-operations`: how the program runs, is watched and stays within the machine (`SKILL.md`, `rules-logging.md`, `rules-processes.md`, `guide-diagnosis.md`, `guide-logging.md`, `guide-performance.md`, `guide-runtime.md`)
-- `aquarium-stack`: which tool serves which purpose, and how anything new is added (`SKILL.md`, `rules-licensing.md`, `rules-stack.md`, `guide-choosing.md`, `guide-licenses.md`, `guide-packages.md`, `guide-updates.md`)
+- `aquarium-packages`: which tool serves which purpose, and how anything new is added (`SKILL.md`, `rules-licensing.md`, `rules-stack.md`, `guide-choosing.md`, `guide-licenses.md`, `guide-packages.md`, `guide-updates.md`)
 - `aquarium-documentation`: documentation as part of every step (`SKILL.md`, `rules-documentation.md`, `guide-decisions.md`, `guide-documents.md`, `guide-writing.md`)
 - `aquarium-release`: how versions are released and how newer Aquarium versions come in (`SKILL.md`, `rules-release.md`, `guide-changelog.md`, `guide-compatibility.md`, `guide-publishing.md`, `guide-standards.md`, `guide-versions.md`)
 - `aquarium-external-access`: letting other programs and AI agents reach the program from outside; only with the block `external-access`, gone with it (`SKILL.md`, `rules-mcp.md`, `guide-accesses.md`, `guide-commands.md`, `guide-mcp.md`) <!-- aquarium:block external-access -->
@@ -144,6 +144,7 @@ noticeably longer (QUA-14).
 - While working, only the tests of what changed: `scripts/dev pytest tests/unit/modules/invoices`, `scripts/dev
   scripts/vue.py related src/invoices/InvoicesView.vue`; never a whole level in between. They are for the loop; `check`,
   once at the end, decides whether the step is done. What was green on the same files is not run again (QUA-14).
+- Spare the computer and its SSD: no run to be sure, never two large ones at once, in memory what fits there (QUA-14).
 
 Reading a red gate, coverage and surviving mutants, a flaky test, a gate over its budget:
 [guide-gates.md](references/guide-gates.md).
@@ -475,6 +476,13 @@ never dropped from the gate. The CI runs the same script, when the user chose Gi
 does not wait for its mutation job (QUA-11). A gate is never weakened to turn it green (AUT-08). `playground/` is
 excluded from every gate except gitleaks (PLN-20).
 
+**Spare the computer and its SSD.** A run starts only when it answers a question that is still open, never to be sure.
+It is as short and as light as that question allows. What quality and security need is tested, no less and no more.
+What can lie in memory lies there: databases, volumes, copies, temporary files; when the memory does not suffice, the
+disk is used. Two large runs (a `check`, `verify`, `full` or `mutation`, an image build, an end-to-end script) never go
+on at the same time on one computer; the parts of one run may. An image is built only when what goes into it has
+changed. Beyond what the gates do themselves, the agent measures nothing unless the user asks for it.
+
 **Several agents at once** (sub-agents, parallel sessions, worktrees; when and how many: AUT-12) share one machine,
 and each heavy run takes all of it. A helper agent runs only `fast`, through the commit hook, and hands its branch
 over. The main agent merges the branches into the milestone and runs `verify` once at the milestone end, and
@@ -559,7 +567,8 @@ proves what is given away, without the hour mutation testing takes. Running the 
 "green here" equals "green there". The user carries the cost and the risk of the program and pays for every minute, many
 with free CI minutes only, so beyond the minimum how much testing is worth its time is the user's to weigh: one choice
 between four packages, which can be explained in a minute; the agent's part is honest numbers for each. A tested
-template release ran every test of Aquarium Core, so running them again on an unchanged Core finds nothing.
+template release ran every test of Aquarium Core, so running them again on an unchanged Core finds nothing. Files
+written for a test and deleted afterward wear the SSD, and long runs block the computer the user works on.
 
 **Rejected alternatives.** "All gates on every commit": too slow, so they get skipped. "Gates only in the CI": problems
 surface after pushing, or never, for local projects. "The agent picks the tests for a step": it forgets the browser test
@@ -654,7 +663,7 @@ that stage or the one test, then run `check` again. Never start the whole gate a
 | coverage below 90% (with every package but `light`) | the table of `coverage report`: file and missing lines | §3 |
 | the image build, ldd gate, `tests/e2e/*` | the log of the container the script prints | on the host; a missing library is a package of the stage `runtime` (`aquarium-container`) |
 | the load test | the kind of request, the status codes it got, its p95 against the limit | a 5xx or a job twice is a bug; a time over the limit is measured again once before it is called a regression |
-| pip-audit, npm audit, the license audit | the package and the finding | `aquarium-stack`, `aquarium-security`; never an exception without the user |
+| pip-audit, npm audit, the license audit | the package and the finding | `aquarium-packages`, `aquarium-security`; never an exception without the user |
 | mutation | the score and the surviving mutants | §4 |
 
 ## 3. Coverage
@@ -1208,7 +1217,7 @@ and `scripts/dev` called by a test passes the hook's folder on. A test that need
 ---
 
 # Skill: aquarium-code-quality
-> **When to use:** How every line of code is written and checked: keeping a change in scope, reusing what exists, names, functions, types with mypy strict, comments and docstrings, handling errors in code, constants and facts, the newest Python, measuring before optimizing, refactoring in small behavior-preserving steps, unused code and dependencies, the findings of ruff, mypy, vulture, deptry and typos and how to answer them, an exception with its reason, the self-check of one's own diff. Use when: writing, changing, fixing or refactoring code, a lint, type or unused-code check fails, choosing a name, adding a `noqa`, `type: ignore` or `cast`, optimizing, cleaning up, checking a diff before calling a step done. Not for: where code goes and how modules work together (aquarium-architecture), writing a command, use case or job (aquarium-backend), TypeScript and Vue (aquarium-frontend), tests and gates (aquarium-testing), a bug's cause (aquarium-debugging), reviewing a milestone (aquarium-review), packages (aquarium-stack).
+> **When to use:** How every line of code is written and checked: keeping a change in scope, reusing what exists, names, functions, types with mypy strict, comments and docstrings, handling errors in code, constants and facts, the newest Python, measuring before optimizing, refactoring in small behavior-preserving steps, unused code and dependencies, the findings of ruff, mypy, vulture, deptry and typos and how to answer them, an exception with its reason, the self-check of one's own diff. Use when: writing, changing, fixing or refactoring code, a lint, type or unused-code check fails, choosing a name, adding a `noqa`, `type: ignore` or `cast`, optimizing, cleaning up, checking a diff before calling a step done. Not for: where code goes and how modules work together (aquarium-architecture), writing a command, use case or job (aquarium-backend), TypeScript and Vue (aquarium-frontend), tests and gates (aquarium-testing), a bug's cause (aquarium-debugging), reviewing a milestone (aquarium-review), packages (aquarium-packages).
 > **Files:** `SKILL.md`, `references/rules-code.md`, `references/guide-checks.md`, `references/guide-python-code.md`, `references/guide-refactoring.md`
 
 > **File:** `.agents/skills/aquarium-code-quality/SKILL.md`
@@ -1788,7 +1797,7 @@ never the whole gate to see whether it was chance.
 | Tool | Finding | Answer |
 | --- | --- | --- |
 | vulture | an unused function, class, field or constant | delete it; a use only in a test is no use. A name a framework calls by itself goes into `ignore_names` in the group with its reason |
-| deptry | `DEP001` imported but not declared, `DEP002` declared but not imported, `DEP003` transitive, `DEP004` a development package in the program | declare it (`aquarium-stack`), remove it from the lock file, or import it where it belongs; an exception in `per_rule_ignores` names its reason |
+| deptry | `DEP001` imported but not declared, `DEP002` declared but not imported, `DEP003` transitive, `DEP004` a development package in the program | declare it (`aquarium-packages`), remove it from the lock file, or import it where it belongs; an exception in `per_rule_ignores` names its reason |
 | typos | a misspelling | correct it; a word that is right goes into `[tool.typos.default.extend-words]` |
 | import-linter | a forbidden import | the architecture decides (`aquarium-architecture` §4); a contract is never loosened |
 
@@ -2265,7 +2274,7 @@ the smell it answered, the test results before and after, and what was deliberat
 ---
 
 # Skill: aquarium-security
-> **When to use:** Keeping an Aquarium program and its data safe: the threat model (input to a sink), built-in protections and how modules use them (tool runner, file gateway, outgoing, transfer, secrets reader, Sealer, catalog rights), secrets of agent and program, rights checked on the server, web protections, reverse proxy, HTTPS, supply chain, audit advisories, security gate (docs/security.md), security review of a change, dangerous commands (delete, rewrite history, publish). Use when: a change touches input from outside, files, tools, the network, secrets, accounts, roles or rights, a page or API address, a dependency, a workflow or the container; a security check or audit fails; reviewing a change for security; about to delete, reset, force-push or publish. Not for: where data lives and backup encryption (aquarium-data), a command's use case (aquarium-backend), outside access and MCP (aquarium-external-access), the image (aquarium-container), packages and Dependabot (aquarium-stack), a milestone review (aquarium-review).
+> **When to use:** Keeping an Aquarium program and its data safe: the threat model (input to a sink), built-in protections and how modules use them (tool runner, file gateway, outgoing, transfer, secrets reader, Sealer, catalog rights), secrets of agent and program, rights checked on the server, web protections, reverse proxy, HTTPS, supply chain, audit advisories, security gate (docs/security.md), security review of a change, dangerous commands (delete, rewrite history, publish). Use when: a change touches input from outside, files, tools, the network, secrets, accounts, roles or rights, a page or API address, a dependency, a workflow or the container; a security check or audit fails; reviewing a change for security; about to delete, reset, force-push or publish. Not for: where data lives and backup encryption (aquarium-data), a command's use case (aquarium-backend), outside access and MCP (aquarium-external-access), the image (aquarium-container), packages, Dependabot (aquarium-packages), a milestone review (aquarium-review).
 > **Files:** `SKILL.md`, `references/rules-security.md`, `references/guide-access.md`, `references/guide-review.md`, `references/guide-secrets.md`, `references/guide-threats.md`
 
 > **File:** `.agents/skills/aquarium-security/SKILL.md`
@@ -2400,7 +2409,7 @@ Decision table and examples: [guide-access.md](references/guide-access.md).
 
 - **Every file the build installs is pinned with its checksum** (`uv.lock`, `package-lock.json`, `targets.toml`); new
   versions wait five days; npm runs no install scripts; only the stage `fetch` reaches the network. A package is added
-  as `aquarium-stack` describes, never with a loosened pin.
+  as `aquarium-packages` describes, never with a loosened pin.
 - **An advisory stops the verify and full gates.** It passes only as an exception in
   `config/build/audit_exceptions.toml` with every condition of SEC-13 met, its reason, a review date and a row in
   `docs/security.md`. Never `npm audit fix --force`, never a lower audit level, never an `overrides` entry that breaks
@@ -2492,7 +2501,7 @@ Passes, the finding form and severities: [guide-review.md](references/guide-revi
 All in [rules-security.md](references/rules-security.md). Close by: UI-02, UI-03, UI-04, UI-18, UI-19, UI-20, CLI-07
 (in `aquarium-backend`); MCP-02, MCP-05 (in `aquarium-external-access`); LOG-11, LOG-14 (in `aquarium-operations`);
 DAT-01, BAK-07 (in `aquarium-data`); AUT-02, AUT-08, GIT-10 (in `aquarium-workflow`); STK-04, STK-07 (in
-`aquarium-stack`).
+`aquarium-packages`).
 
 ## 13. Traps
 
@@ -3171,7 +3180,7 @@ else is a question naming `package@version`.
 
 **An advisory of a Python package:**
 
-1. A fixed version exists that the lock can take: update that one package at once, as `aquarium-stack` describes. A
+1. A fixed version exists that the lock can take: update that one package at once, as `aquarium-packages` describes. A
    security fix never waits the five days: it skips the wait for that package alone (CTR-05).
 2. No fixed version: find whether the program takes the affected path. If it never does, and a test of the
    repository proves it, add a `[[python_exception]]` to `config/build/audit_exceptions.toml` with the advisory's ID,
@@ -3491,7 +3500,7 @@ Example: a module `photos` reads pictures from an external folder, takes their d
    the tool's absolute path in the image, the arguments as a list, `-json` for a parseable answer, the output parsed into
    `PhotoFacts`; a key it does not know is ignored, a value of the wrong type is `tool_output_invalid`. It describes
    itself (`name`, `path`, `facts()`) for the tool directory; the tool is added to the image as `aquarium-container`
-   and `aquarium-stack` describe.
+   and `aquarium-packages` describe.
 
    ```python
    EXIFTOOL = Path("/usr/bin/exiftool")
@@ -3572,7 +3581,7 @@ Every section of `docs/security.md` is a kind of input with its dangers, and a t
 ---
 
 # Skill: aquarium-container
-> **When to use:** The image and environment of an Aquarium program: Docker on each host, the multi-stage Dockerfile (only fetch has network), adding a Debian package, tool or model file, the toolchain and mirrored base image, compose.yaml and its run settings (variables, secrets, volumes, user IDs, hardening), the dev container and scripts/dev, deployment files (Unraid, TrueNAS SCALE, Synology, Portainer, CasaOS, Docker Compose) and their start test, multi-arch images, delivery. Use when: changing the Dockerfile, .dockerignore, a Compose file, .devcontainer/ or config/build/targets.toml; adding anything the image must contain; adding a variable, a secret, a port or a mounted folder; writing or changing a file in deploy/; the build, dev container or container start fails; helping a user set up Docker on Windows, macOS or Linux. Not for: run time, logs, health, capacity, doctor (aquarium-operations), choosing a package or tool (aquarium-stack), where data lives in /config and /data (aquarium-data), publishing (aquarium-release).
+> **When to use:** The image and environment of an Aquarium program: Docker on each host, the multi-stage Dockerfile (only fetch has network), adding a Debian package, tool or model file, the toolchain and mirrored base image, compose.yaml and its run settings (variables, secrets, volumes, user IDs, hardening), the dev container and scripts/dev, deployment files (Unraid, TrueNAS SCALE, Synology, Portainer, CasaOS, Docker Compose) and their start test, multi-arch images, delivery. Use when: changing the Dockerfile, .dockerignore, a Compose file, .devcontainer/ or config/build/targets.toml; adding anything the image must contain; adding a variable, a secret, a port or a mounted folder; writing or changing a file in deploy/; the build, dev container or container start fails; helping a user set up Docker on Windows, macOS or Linux. Not for: run time, logs, health, capacity, doctor (aquarium-operations), choosing a tool (aquarium-packages), where data lives in /config and /data (aquarium-data), publishing (aquarium-release).
 > **Files:** `SKILL.md`, `references/rules-container.md`, `references/guide-deploy.md`, `references/guide-dev.md`, `references/guide-image.md`, `references/guide-reference.md`, `references/guide-run.md`
 
 > **File:** `.agents/skills/aquarium-container/SKILL.md`
@@ -3594,7 +3603,7 @@ How the program becomes one image, runs as one container and is developed in one
 
 This skill belongs to the Aquarium skill pack. `aquarium-main` comes first: precedence, the binding rules summary and
 the map of all skills are there. What the processes do once the container runs is in `aquarium-operations`; which
-package or tool to take, and its license, in `aquarium-stack`.
+package or tool to take, and its license, in `aquarium-packages`.
 
 ## 1. When a change touches the container
 
@@ -3665,8 +3674,9 @@ Reading, changing and checking the Dockerfile: [guide-image.md](references/guide
 
 Then: build (`scripts/dev true` builds the dev stage; the image through `docker compose build` or the image gates),
 check that the program finds it, write its wrapper and its row in `docs/security.md` (`aquarium-security`), and its
-license in the inventory (`aquarium-stack`; a copyleft program also needs its source, `add --kind source`, LIC-04). Prefer Debian's package when
-Debian has a version that fits: its license and source come with the Debian inventory and the sources attachment of the release.
+license in the inventory (`aquarium-packages`; a copyleft program also needs its source, `add --kind source`,
+LIC-04). Prefer Debian's package when Debian has a version that fits: its license and source come with the Debian
+inventory and the sources attachment of the release.
 Step by step, with an example: [guide-image.md](references/guide-image.md) §3–§4.
 
 ## 5. Run settings
@@ -3782,7 +3792,7 @@ on the system (CTR-14). Publishing needs the user's yes every time (GIT-10); the
 
 All in [rules-container.md](references/rules-container.md). Close by: SEC-05, SEC-06, SEC-10 (in `aquarium-security`);
 CTR-15, CTR-16, LOG (in `aquarium-operations`); DAT-05, DAT-11, DAT-18 (in `aquarium-data`); SET-06, SET-07, SET-08
-(in `aquarium-setup`); REL-01, REL-03, REL-04, REL-09 (in `aquarium-release`); STK, LIC (in `aquarium-stack`); UI-10
+(in `aquarium-setup`); REL-01, REL-03, REL-04, REL-09 (in `aquarium-release`); STK, LIC (in `aquarium-packages`); UI-10
 (in `aquarium-frontend`); QUA-14 (in `aquarium-testing`).
 
 ## 12. Traps
@@ -4206,6 +4216,8 @@ or a service of the system; a limit that is too low keeps the program in the eme
 on a yes does a limit go into the files (`mem_limit` in Compose, `--memory` in Unraid's `ExtraParams`), with the value
 the agent measured (the peak of `docker stats` in the start test below and in the load test, plus 50%) and the user
 confirmed. `docs/installation.md` explains the limit and where to set it in either case.
+For Reef, at least 1.5 GiB is recommended: the agent says so when the user wants a lower limit. <!-- aquarium:variant reef -->
+Cove is recommended for less than 1.5 GiB, so a limit below that fits it. <!-- aquarium:variant cove -->
 
 **Testing.** For every new or changed file the agent runs three steps and fixes the file until they pass:
 
@@ -4504,6 +4516,8 @@ Ask before writing, as a preference (PRI-09), with both sides:
 On a yes, measure: the peak of `docker stats --no-stream` during the start test (§7) and the load test, plus half of
 it; the user confirms the value. It goes in as `mem_limit` (Compose) or `--memory` (Unraid). `docs/installation.md`
 explains the limit and where to change it, with or without one.
+For Reef, at least 1.5 GiB is recommended: say so when the user wants a lower limit. <!-- aquarium:variant reef -->
+Cove is recommended for less than 1.5 GiB, so a limit below that fits it. <!-- aquarium:variant cove -->
 
 ## 7. The start test
 
@@ -4758,7 +4772,7 @@ then the image gates on the host (`scripts/gates check` picks them when `Dockerf
 
 ## 3. A package or a Debian package
 
-**Python package.** Choose it first by `aquarium-stack` (one tool per purpose, license). Then:
+**Python package.** Choose it first by `aquarium-packages` (one tool per purpose, license). Then:
 
 ```bash
 scripts/dev uv add <name>==<version>          # runtime; --dev for development only
@@ -4786,14 +4800,14 @@ list in `blocks.toml`. Install scripts never run (`npm ci` in `fetch`): a packag
    image belongs to `runtime` or its dependencies.
 
 The snapshot pins the versions. A newer snapshot (`[debian_packages] snapshot`) moves every package at once and is an
-update of its own (`aquarium-stack`, packages and tools).
+update of its own (`aquarium-packages`, packages and tools).
 
 ## 4. A program or model file from its vendor
 
 Example: the program needs a command-line tool `mytool`, published on GitHub with a `SHA256SUMS` file, one archive per
 architecture, not in Debian.
 
-1. **Check it first** (`aquarium-stack`): the purpose, the license (prefer one under a permissive license or
+1. **Check it first** (`aquarium-packages`): the purpose, the license (prefer one under a permissive license or
    Debian's package of it; a copyleft program from its vendor needs its complete source in the release, step 3,
    LIC-03, LIC-04), that it runs on glibc without further libraries.
 2. **Add it**, once per architecture, from its source when the vendor is dependable (REL-03):
@@ -4836,7 +4850,7 @@ architecture, not in Debian.
 5. **The wrapper** calls `Path("/opt/aquarium/bin/mytool")` through the tool runner (`aquarium-security` §2,
    `aquarium-backend`), and describes the tool for the tool directory.
 6. **The license** goes into the inventory and `THIRD_PARTY_NOTICES.md` from the entry's `license` and `version`
-   (`scripts/licenses generate`, `aquarium-stack`); the audit refuses one under a copyleft license without the source
+   (`scripts/licenses generate`, `aquarium-packages`); the audit refuses one under a copyleft license without the source
    archive of its version (LIC-04). The ldd gate checks that it finds its libraries.
 
 **Model files** follow the same way with `--kind model`; they arrive in `/fetch/models/` and go to
@@ -4870,7 +4884,7 @@ Never a download at the program's start, never a model hub's client in the progr
 | `native: <extension>.so needs <library>` | the extension links more than the C library | the source or the build flags changed; stop and report |
 | `native` stops at a warning in `src/native/scratchvfs.c` | a newer compiler or SQLite header finds something in Aquarium's own extension, which builds with `-Werror` | Aquarium Core: stop and report |
 | `ConfigError` `scratch_extension_missing` or `scratch_extension_not_loaded` in `build` | scratchvfs did not reach `/opt/aquarium/lib/`, or it does not load into the bundled SQLite | the stage `native` or the copy into the image changed; stop and report |
-| the multiwriter pair refused in `build` | `[sqlite_multiwriter]` and the bundled SQLite are not the tested pair | an update of Python or the extension without the other; see `aquarium-stack` | <!-- aquarium:variant reef -->
+| the multiwriter pair refused in `build` | `[sqlite_multiwriter]` and the bundled SQLite are not the tested pair | an update of Python or the extension without the other; see `aquarium-packages` | <!-- aquarium:variant reef -->
 | `COPY failed: … not found` | the path is missing from the allow list in `.dockerignore` | add it there; the structural test should have said so |
 | `dev: there is no dev image yet, and after a version change it cannot be built` | a version bump before `update` | as the message says: build once from the last commit, then `scripts/update_toolchain update` |
 | a `uv sync` error about a missing wheel | a package without a wheel for this architecture | §3, the ways out |
@@ -6613,13 +6627,13 @@ changed options (Granian has renamed some before: `--threads` became `--runtime-
 
 ---
 
-# Skill: aquarium-stack
+# Skill: aquarium-packages
 > **When to use:** The Aquarium package and what enters or leaves it: one tool per purpose (STK-02), building on what exists, no second tool even on request, packages before custom code (STK-08), going beyond with wrapper and ADR, blocked tools, adding, removing, updating Python and npm packages, the 5-day wait and its one-time switch, block lists in blocks.toml, the program's license, classes, audit, THIRD_PARTY_NOTICES.md, licenses.toml, updating Python, TypeScript, Node.js, toolchain. Use when: a library, package, framework or external program is needed, considered, added, removed or updated; a general task is about to be solved with custom code; the user asks for a specific tool; a Dependabot pull request, a pip-audit, npm audit, license audit or deptry finding; choosing or checking a license; the newest Python. Not for: how an area uses its tools (area skills), files or programs in the image (aquarium-container), releases and standards updates (aquarium-release), security findings in custom code (aquarium-security).
 > **Files:** `SKILL.md`, `references/rules-licensing.md`, `references/rules-stack.md`, `references/guide-choosing.md`, `references/guide-licenses.md`, `references/guide-packages.md`, `references/guide-updates.md`
 
-> **File:** `.agents/skills/aquarium-stack/SKILL.md`
+> **File:** `.agents/skills/aquarium-packages/SKILL.md`
 
-# aquarium-stack
+# aquarium-packages
 
 Which tool serves which purpose, and how anything enters, changes or leaves the program. Three things matter most:
 
@@ -6876,7 +6890,7 @@ QUA-01 (in `aquarium-code-quality`); SEC-02, SEC-13 (in `aquarium-security`); UI
 | [references/rules-stack.md](references/rules-stack.md) | the binding rules of the package, the full purpose table and the blocked tools (STK) |
 | [references/rules-licensing.md](references/rules-licensing.md) | the binding rules of licenses, the class matrix and the evidence (LIC) |
 
-> **File:** `.agents/skills/aquarium-stack/references/rules-licensing.md`
+> **File:** `.agents/skills/aquarium-packages/references/rules-licensing.md`
 
 # Licensing (LIC)
 
@@ -7029,7 +7043,7 @@ checker": a dependency for what a short script over existing metadata does.
 
 **Applies when.** Always; blocking at releases.
 
-> **File:** `.agents/skills/aquarium-stack/references/rules-stack.md`
+> **File:** `.agents/skills/aquarium-packages/references/rules-stack.md`
 
 # The package (STK)
 
@@ -7516,7 +7530,7 @@ evidence": "unsuitable" and "out of proportion" are then just preferences; the c
 **Applies when.** Planning and the build, before writing any code for a general task; when the user asks for a special
 package; when existing custom code is extended, causes problems or a major upgrade is planned.
 
-> **File:** `.agents/skills/aquarium-stack/references/guide-choosing.md`
+> **File:** `.agents/skills/aquarium-packages/references/guide-choosing.md`
 
 # Choosing and extending
 
@@ -7672,7 +7686,7 @@ against one or two other candidates and say why it was chosen or not.
 | a second toast for "important" messages | `notify()` with its levels; a toast library is blocked |
 | periodic sync with a cloud folder | a schedule of a job that uses the file gateway; never a timer thread or a cron of its own |
 
-> **File:** `.agents/skills/aquarium-stack/references/guide-licenses.md`
+> **File:** `.agents/skills/aquarium-packages/references/guide-licenses.md`
 
 # Licenses
 
@@ -7820,7 +7834,7 @@ plan follows the strictest component: for a component that forbids publication t
 local or private. Whether to publish anyway is the user's decision (PRI-08); a shipped component kept against its
 license is a `[[user_decision]]` and a warning of the audit.
 
-> **File:** `.agents/skills/aquarium-stack/references/guide-packages.md`
+> **File:** `.agents/skills/aquarium-packages/references/guide-packages.md`
 
 # Adding and removing packages
 
@@ -7954,7 +7968,7 @@ registry's wheel that links the library as a shared one.
 | the blocked-tools test names the package | it is on the list in `config/build/blocked.toml` | the package tool its row names |
 | the license audit fails | class not allowed, decision missing, metadata missing | [guide-licenses.md](guide-licenses.md) §5 |
 
-> **File:** `.agents/skills/aquarium-stack/references/guide-updates.md`
+> **File:** `.agents/skills/aquarium-packages/references/guide-updates.md`
 
 # Updating packages, Python and the toolchain
 
@@ -8205,7 +8219,7 @@ The program documentation (DOC-03), with who writes it:
 | `docs/cli.md`, `docs/openapi.json`, `frontend/src/api/generated.ts` | `README.md` (DOC-04), `docs/README.md` (the map) |
 | the settings table in `docs/configuration.md` (`<!-- generated: settings -->`) | `docs/functional-spec.md` (DOC-05), `docs/user-guide.md`, `docs/faq.md` |
 | the tables of `/config` and the volumes in `docs/data.md` (`<!-- generated: data … -->`) | `docs/installation.md`, `docs/development.md`, `docs/operations.md`, `docs/troubleshooting.md` |
-| `THIRD_PARTY_NOTICES.md` (`scripts/licenses generate`, `aquarium-stack`) | `docs/architecture.md`, `docs/data.md`, `docs/backup.md`, `docs/ui.md` |
+| `THIRD_PARTY_NOTICES.md` (`scripts/licenses generate`, `aquarium-packages`) | `docs/architecture.md`, `docs/data.md`, `docs/backup.md`, `docs/ui.md` |
 | `CHANGELOG.md`, English part (`aquarium-release`) | `docs/configuration.md` around its table, `docs/api.md`, `docs/security.md` |
 | | `docs/build.md`, `docs/licensing.md`, `docs/patterns.md` (once there is one) |
 | | `docs/glossary.md` (a documentation language besides English), `docs/adr/`, `SECURITY.md` (when the project publishes), `docs/mcp.md` (with `external-access`) |
@@ -8375,7 +8389,7 @@ PLN-10, PLN-15, PLN-16, PLN-20 (in `aquarium-planning`); GIT-04, GIT-12, AUT-03,
 QUA-04 docstrings (in `aquarium-code-quality`); DAT-11, DAT-12, DAT-17 (in `aquarium-data`); CNV-08 (in
 `aquarium-conversion`); REL-03, REL-08, REL-12 (in `aquarium-release`); REV-05 (in `aquarium-review`); FIN-04, FIN-09
 (in `aquarium-closing`); SET-03, SET-04, SET-11 (in `aquarium-setup`); SEC-07, SEC-13 (in `aquarium-security`);
-STK-06 (in `aquarium-stack`); CLI-11 (in `aquarium-backend`); MCP-06 (in `aquarium-external-access`).
+STK-06 (in `aquarium-packages`); CLI-11 (in `aquarium-backend`); MCP-06 (in `aquarium-external-access`).
 
 ## 11. Traps
 
@@ -9413,7 +9427,7 @@ checks; a further language adds its part the same way, under its name in itself 
 ---
 
 # Skill: aquarium-release
-> **When to use:** Versions, publishing and standards updates of an Aquarium program: a SemVer version at every milestone end, with changelog entry and tag; 0.0.0 through 0.x to the scope's version; breaking changes; CHANGELOG.md with git-cliff; publishing only if the project publishes; updating and rolling back a deployment; the toolchain in every release; open-source files; the update check, applying or declining a newer version, what is new. Use when: a milestone ends and gets its version; choosing or checking a version number; writing the changelog or a migration section; deciding whether a change is breaking; publishing a version or pre-release; the update check at session start or extension cycle; a newer Aquarium version is offered, applied or declined; a toolchain release was uploaded; a deployment is updated or rolled back. Not for: packages, Python, Node.js, toolchain (aquarium-stack); the image (aquarium-container); commits, branches, merges, permissions (aquarium-workflow); the closing checklist (aquarium-closing).
+> **When to use:** Versions, publishing and standards updates of an Aquarium program: a SemVer version at every milestone end, with changelog and tag; 0.0.0 through 0.x to the scope's version; breaking changes; CHANGELOG.md with git-cliff; publishing only if the project publishes; updating and rolling back a deployment; the toolchain in every release; open-source files; the update check, applying or declining a newer version, what is new. Use when: a milestone ends and gets its version; choosing or checking a version number; writing the changelog or a migration section; deciding whether a change is breaking; publishing a version or pre-release; the update check at session start or extension cycle; a newer Aquarium version is offered, applied or declined; a toolchain release was uploaded; a deployment is updated or rolled back. Not for: packages, Python, Node.js, toolchain (aquarium-packages); the image (aquarium-container); commits, branches, merges, permissions (aquarium-workflow); the closing checklist (aquarium-closing).
 > **Files:** `SKILL.md`, `references/rules-release.md`, `references/guide-changelog.md`, `references/guide-compatibility.md`, `references/guide-publishing.md`, `references/guide-standards.md`, `references/guide-versions.md`
 
 > **File:** `.agents/skills/aquarium-release/SKILL.md`
@@ -9437,7 +9451,7 @@ in newer Aquarium versions. Three things matter most:
    (REL-12, REL-13).
 
 This skill belongs to the Aquarium skill pack. `aquarium-main` comes first: precedence, the binding rules summary and
-the map of all skills are there. Updating packages, Python and the toolchain is in `aquarium-stack`; commits,
+the map of all skills are there. Updating packages, Python and the toolchain is in `aquarium-packages`; commits,
 branches and permissions are in `aquarium-workflow`.
 
 ## 1. When a task touches versions, publishing or updates
@@ -9586,7 +9600,7 @@ the build takes, the source packages, the SBOMs, the list of every file and `SHA
 `scripts/update_toolchain release vX.Y.Z` bundles them and, with `--confirm` and the user's yes, attaches them to the
 draft the release workflow made; a published release is never changed. A project on GitHub that does not publish
 keeps its files outside the small zone in a `toolchain-<date>` of its own (`upload`, SET-07). Updating Python, the
-tools, the browser or the Debian snapshot is in `aquarium-stack`; a file for the image in `aquarium-container`.
+tools, the browser or the Debian snapshot is in `aquarium-packages`; a file for the image in `aquarium-container`.
 
 Old releases stay. When a new `toolchain-<date>` was uploaded, or the user wants space back, the agent lists the
 releases with their attachments, size and the program versions that need them, and asks: keep all, or delete up to
@@ -10607,7 +10621,7 @@ gh attestation verify <file>.tar --repo <owner>/<program>           # public rep
 | Something was published (an image, a release) and is wrong | the version is spent: never move the tag, never overwrite the image; fix and publish the next PATCH; the user decides whether the wrong release is marked or deleted |
 | The upload of assets broke off | continue it into the same release; do not delete and start over (REL-10) |
 | A deployment fails after the update | REL-09: put the previous image back; after a successful migration also `restore` the backup the update made (`docs/installation.md`) |
-| A security fix is urgent | a short milestone with only the fix, its gates and its version, then publish it; the waiting time of a package is skipped only by its one-time switch (`aquarium-stack`) |
+| A security fix is urgent | a short milestone with only the fix, its gates and its version, then publish it; the waiting time of a package is skipped only by its one-time switch (`aquarium-packages`) |
 
 ## 7. After publishing
 
@@ -10816,7 +10830,7 @@ scripts/update_standards decline 1.3.0
 ## 7. What is not part of it
 
 - Packages, Python, Node.js and the toolchain entries of `targets.toml` are not changed by a standards update. Newer
-  Aquarium entries for them are offered at package updates (REL-02, `aquarium-stack`).
+  Aquarium entries for them are offered at package updates (REL-02, `aquarium-packages`).
 - The skills are never edited in the project: their `SHA256SUMS` would break and the next update would fail. A rule
   the user wants loosened goes the way of PRI-06; an improvement for everyone goes to the feedback channel (REV-05).
 
@@ -11932,7 +11946,7 @@ Three things matter most:
   it meanwhile; never through TinyDB itself (DAT-07).
 - **What must hold for every worker** is in the database or in Halo 2, which takes JSON and raw numbers only.
 - **The pair of extension and SQLite is fixed** in `config/build/targets.toml`; another SQLite stops the start. It
-  changes only with a standards update that tested it (`aquarium-stack`).
+  changes only with a standards update that tested it (`aquarium-packages`).
 
 ## 3. When it is not enough
 

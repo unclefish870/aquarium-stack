@@ -101,7 +101,7 @@ def _project(root: Path) -> Path:
     """A small project: manifest, plan, purpose table, the files that must stay and the records."""
     _write(root, "config/build/blocks.toml", BLOCKS)
     _write(root, "config/build/targets.toml", "[standards]\n")
-    _write(root, ".agents/skills/aquarium-stack/references/rules-stack.md", STACK)
+    _write(root, ".agents/skills/aquarium-packages/references/rules-stack.md", STACK)
     _write(root, ".agents/skills/aquarium-main/SKILL.md", "skill\n")
     _write(root, "records/plan.md", PLAN)
     _write(root, "records/inbox-index.md", INDEX)

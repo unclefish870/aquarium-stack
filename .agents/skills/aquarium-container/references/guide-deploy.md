@@ -172,6 +172,8 @@ Ask before writing, as a preference (PRI-09), with both sides:
 On a yes, measure: the peak of `docker stats --no-stream` during the start test (§7) and the load test, plus half of
 it; the user confirms the value. It goes in as `mem_limit` (Compose) or `--memory` (Unraid). `docs/installation.md`
 explains the limit and where to change it, with or without one.
+For Reef, at least 1.5 GiB is recommended: say so when the user wants a lower limit. <!-- aquarium:variant reef -->
+Cove is recommended for less than 1.5 GiB, so a limit below that fits it. <!-- aquarium:variant cove -->
 
 ## 7. The start test
 

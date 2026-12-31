@@ -1,6 +1,6 @@
 ---
 name: aquarium-security
-description: "Keeping an Aquarium program and its data safe: the threat model (input to a sink), built-in protections and how modules use them (tool runner, file gateway, outgoing, transfer, secrets reader, Sealer, catalog rights), secrets of agent and program, rights checked on the server, web protections, reverse proxy, HTTPS, supply chain, audit advisories, security gate (docs/security.md), security review of a change, dangerous commands (delete, rewrite history, publish). Use when: a change touches input from outside, files, tools, the network, secrets, accounts, roles or rights, a page or API address, a dependency, a workflow or the container; a security check or audit fails; reviewing a change for security; about to delete, reset, force-push or publish. Not for: where data lives and backup encryption (aquarium-data), a command's use case (aquarium-backend), outside access and MCP (aquarium-external-access), the image (aquarium-container), packages and Dependabot (aquarium-stack), a milestone review (aquarium-review)."
+description: "Keeping an Aquarium program and its data safe: the threat model (input to a sink), built-in protections and how modules use them (tool runner, file gateway, outgoing, transfer, secrets reader, Sealer, catalog rights), secrets of agent and program, rights checked on the server, web protections, reverse proxy, HTTPS, supply chain, audit advisories, security gate (docs/security.md), security review of a change, dangerous commands (delete, rewrite history, publish). Use when: a change touches input from outside, files, tools, the network, secrets, accounts, roles or rights, a page or API address, a dependency, a workflow or the container; a security check or audit fails; reviewing a change for security; about to delete, reset, force-push or publish. Not for: where data lives and backup encryption (aquarium-data), a command's use case (aquarium-backend), outside access and MCP (aquarium-external-access), the image (aquarium-container), packages, Dependabot (aquarium-packages), a milestone review (aquarium-review)."
 license: MIT
 metadata:
   version: "1.6.0"
@@ -137,7 +137,7 @@ Decision table and examples: [guide-access.md](references/guide-access.md).
 
 - **Every file the build installs is pinned with its checksum** (`uv.lock`, `package-lock.json`, `targets.toml`); new
   versions wait five days; npm runs no install scripts; only the stage `fetch` reaches the network. A package is added
-  as `aquarium-stack` describes, never with a loosened pin.
+  as `aquarium-packages` describes, never with a loosened pin.
 - **An advisory stops the verify and full gates.** It passes only as an exception in
   `config/build/audit_exceptions.toml` with every condition of SEC-13 met, its reason, a review date and a row in
   `docs/security.md`. Never `npm audit fix --force`, never a lower audit level, never an `overrides` entry that breaks
@@ -229,7 +229,7 @@ Passes, the finding form and severities: [guide-review.md](references/guide-revi
 All in [rules-security.md](references/rules-security.md). Close by: UI-02, UI-03, UI-04, UI-18, UI-19, UI-20, CLI-07
 (in `aquarium-backend`); MCP-02, MCP-05 (in `aquarium-external-access`); LOG-11, LOG-14 (in `aquarium-operations`);
 DAT-01, BAK-07 (in `aquarium-data`); AUT-02, AUT-08, GIT-10 (in `aquarium-workflow`); STK-04, STK-07 (in
-`aquarium-stack`).
+`aquarium-packages`).
 
 ## 13. Traps
 

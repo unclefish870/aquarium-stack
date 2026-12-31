@@ -129,7 +129,7 @@ loosen fixed rules, but only on their own explicit wish:
 - recorded as an ADR with the rule ID, the reason and the consequences,
 - listed in `AGENTS.md`, section "Deviations from the standard", with rule ID, ADR link and who decided.
 
-The rules of the package (`aquarium-stack`) cannot be loosened this way (STK-05). For the program's own information
+The rules of the package (`aquarium-packages`) cannot be loosened this way (STK-05). For the program's own information
 DAT-15 sets the limit: the user's instruction covers one named thing in a module of their own, never what always stays
 in the databases, and the agent never offers it. The rule files themselves stay unchanged
 (a checksum test enforces it), so that standards updates keep working. Rule

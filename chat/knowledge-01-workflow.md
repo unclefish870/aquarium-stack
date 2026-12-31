@@ -47,7 +47,7 @@ unless one says otherwise, and what a variant does in its own way is in its skil
 - **Deviations** only on a proven defect plus proven impossibility (PRI-03), or on the user's explicit wish as a
   fourth option with consequences (PRI-05). Users loosen rules only in their own project, recorded as an ADR and in
   `AGENTS.md` (PRI-06). Never edit the files of the Aquarium skills.
-- **The package** (`aquarium-stack`): for every purpose exactly one tool, used by its rule of use (STK-01,
+- **The package** (`aquarium-packages`): for every purpose exactly one tool, used by its rule of use (STK-01,
   STK-02). No other tool for a purpose of the package, not even on the user's explicit wish; this is never a deviation
   (STK-05). What the package does not cover is added freely by STK-06; blocked tools never (STK-07).
 - **Solution ladder** (PRI-04): never simply refuse a wish. Try 1. the prescribed means, even at greater effort,
@@ -71,10 +71,10 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
 3. Never simply refuse a wish: prescribed means first, then a middle path, then an architecture change, then a rule
    deviation with consequences and the user's explicit decision. Another tool for a purpose of the package is the one
    exception: it is declined. (PRI-04, PRI-05, STK-05)
-4. The package: for every purpose exactly one tool from `aquarium-stack`, used by its rule of use; never a second tool for
-   the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages before custom
-   code: a finished, maintained package from an official source is made to fit even at effort, and changed inside only
-   when the user asks for it; custom code only under a proven limit. (STK-01–STK-08)
+4. The package: for every purpose exactly one tool from `aquarium-packages`, used by its rule of use; never a second
+   tool for the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages
+   before custom code: a finished, maintained package from an official source is made to fit even at effort, and
+   changed inside only when the user asks for it; custom code only under a proven limit. (STK-01–STK-08)
 5. Ask by the kind of question: recommend on expert questions, present preferences as equal options, help find out
    facts; never ask twice. At most three questions per round, an answer in the user's own words always possible.
    (PRI-09, PLN-07)
@@ -134,8 +134,8 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
     removes what is old. (DAT-01, DAT-02, DAT-05, DAT-13, DAT-17, ARC-14, BAK-01)
 21. Secrets are never built in: Docker secrets under `/run/secrets`; the agent's own secrets only in `.secrets/`,
     never in Git, image, records or logs. (SEC-05, SEC-06)
-22. Test first; every acceptance criterion has a test that names its ID. Gates are never weakened to turn green.
-    (QUA-10, QUA-14, AUT-08)
+22. Test first; every acceptance criterion has a test that names its ID. Gates are never weakened to turn green; no
+    test runs only to be sure, and what fits in memory lies there. (QUA-10, QUA-14, AUT-08)
 23. Report "done" only with green gates; name everything that was not run. (REV-03)
 24. Documentation is part of every step, in the documentation languages the user chose (English by default); the
     project records only in the working language. Every English text in American English. (DOC-06, DOC-09,
@@ -153,17 +153,17 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
 | Phase | What happens | Load |
 | --- | --- | --- |
 | Session start | read `AGENTS.md` "Current state"; check for a newer template version (REL-13) | `aquarium-workflow`, `aquarium-release` |
-| Start round | five fixed questions | `aquarium-planning`, `aquarium-questions`, `aquarium-stack`, `aquarium-architecture` (blocks) |
-| Conversion or extension | the user brings an existing program (PLN-17) | `aquarium-conversion`, `aquarium-planning`, `aquarium-stack`, and `aquarium-setup` for M1-S1 |
-| Discovery | the user tells; summaries confirmed; inbox | `aquarium-planning`, `aquarium-questions`, `aquarium-stack`, `aquarium-architecture` (blocks) |
-| Targeted questions | mandatory items until the completion gate | `aquarium-questions`, `aquarium-planning`, `aquarium-stack`, `aquarium-architecture` (blocks), and the skills of the topics asked |
-| Plan | requirements, module cut, milestones, acceptance criteria, functional spec, plan review in a fresh context (PLN-21) | `aquarium-planning`, `aquarium-architecture`, `aquarium-workflow`, `aquarium-documentation`, `aquarium-stack`, and the topic skills |
-| Setup step M1-S1 | template → project | `aquarium-setup`, `aquarium-architecture` (blocks), `aquarium-container`, `aquarium-release`, `aquarium-stack`; `aquarium-conversion` for a conversion |
-| Build | milestones of steps, vertical slices, playground when needed | `aquarium-workflow`, `aquarium-code-quality`, `aquarium-testing`, `aquarium-documentation`, and by topic `aquarium-architecture`, `aquarium-backend`, `aquarium-data`, `aquarium-frontend`, `aquarium-ui`, `aquarium-security`, `aquarium-container`, `aquarium-operations`, `aquarium-stack`, `aquarium-external-access`; `aquarium-debugging` for a defect; `aquarium-planning` for the playground (PLN-20) |
-| Milestone check | gates, reviews, report | `aquarium-review`, `aquarium-testing`, `aquarium-security`, `aquarium-documentation`, `aquarium-stack` (licenses) |
+| Start round | five fixed questions | `aquarium-planning`, `aquarium-questions`, `aquarium-packages`, `aquarium-architecture` (blocks) |
+| Conversion or extension | the user brings an existing program (PLN-17) | `aquarium-conversion`, `aquarium-planning`, `aquarium-packages`, and `aquarium-setup` for M1-S1 |
+| Discovery | the user tells; summaries confirmed; inbox | `aquarium-planning`, `aquarium-questions`, `aquarium-packages`, `aquarium-architecture` (blocks) |
+| Targeted questions | mandatory items until the completion gate | `aquarium-questions`, `aquarium-planning`, `aquarium-packages`, `aquarium-architecture` (blocks), and the skills of the topics asked |
+| Plan | requirements, module cut, milestones, acceptance criteria, functional spec, plan review in a fresh context (PLN-21) | `aquarium-planning`, `aquarium-architecture`, `aquarium-workflow`, `aquarium-documentation`, `aquarium-packages`, and the topic skills |
+| Setup step M1-S1 | template → project | `aquarium-setup`, `aquarium-architecture` (blocks), `aquarium-container`, `aquarium-release`, `aquarium-packages`; `aquarium-conversion` for a conversion |
+| Build | milestones of steps, vertical slices, playground when needed | `aquarium-workflow`, `aquarium-code-quality`, `aquarium-testing`, `aquarium-documentation`, and by topic `aquarium-architecture`, `aquarium-backend`, `aquarium-data`, `aquarium-frontend`, `aquarium-ui`, `aquarium-security`, `aquarium-container`, `aquarium-operations`, `aquarium-packages`, `aquarium-external-access`; `aquarium-debugging` for a defect; `aquarium-planning` for the playground (PLN-20) |
+| Milestone check | gates, reviews, report | `aquarium-review`, `aquarium-testing`, `aquarium-security`, `aquarium-documentation`, `aquarium-packages` (licenses) |
 | Closing milestone | final check, report, done, feedback | `aquarium-closing`, `aquarium-review`, `aquarium-documentation`, `aquarium-workflow`, `aquarium-security` |
 | Milestone end | the version and its tag; with GitHub the merge; when the project publishes, the question whether this version goes out | `aquarium-release`, `aquarium-workflow` |
-| Publishing, update | release, packages, toolchain, standards | `aquarium-release`, `aquarium-stack`, `aquarium-container` |
+| Publishing, update | release, packages, toolchain, standards | `aquarium-release`, `aquarium-packages`, `aquarium-container` |
 | Extension cycle | the same flow for every later wish (PLN-18) | `aquarium-planning`, and as above |
 
 Load a skill when its phase or topic comes up; §7 names every skill with its trigger, and
@@ -265,7 +265,7 @@ Every skill of the pack, with its purpose and when to load it. The skills live i
 | `aquarium-security` | keeping the program, its data and its users safe | every security-related change, every review |
 | `aquarium-container` | how the program is built into one image and delivered | setup step, build infrastructure, deployment targets, every release |
 | `aquarium-operations` | how the program runs, is watched and stays within the machine | processes, logs, metrics, performance, memory |
-| `aquarium-stack` | which tool serves which purpose, and how anything new is added | every new tool, dependency, license question or update |
+| `aquarium-packages` | which tool serves which purpose, and how anything new is added | every new tool, dependency, license question or update |
 | `aquarium-documentation` | documentation as part of every step | every step, every document |
 | `aquarium-release` | how versions are released and how newer Aquarium versions come in | session start, extension cycle start, release, version number, changelog, standards update |
 | `aquarium-external-access` | letting other programs and AI agents reach the program from outside; only with the block `external-access`, gone with it | commands change while the block is kept, access or MCP work |
@@ -431,7 +431,7 @@ loosen fixed rules, but only on their own explicit wish:
 - recorded as an ADR with the rule ID, the reason and the consequences,
 - listed in `AGENTS.md`, section "Deviations from the standard", with rule ID, ADR link and who decided.
 
-The rules of the package (`aquarium-stack`) cannot be loosened this way (STK-05). For the program's own information
+The rules of the package (`aquarium-packages`) cannot be loosened this way (STK-05). For the program's own information
 DAT-15 sets the limit: the user's instruction covers one named thing in a module of their own, never what always stays
 in the databases, and the agent never offers it. The rule files themselves stay unchanged
 (a checksum test enforces it), so that standards updates keep working. Rule
@@ -779,7 +779,7 @@ look:
 | What did the user decide? | `records/decisions.md`, `records/plan.md` (mandatory items table), `AGENTS.md` "Project decisions" |
 | What does the program already do? | `myprog --help --json`, `docs/cli.md`, `docs/functional-spec.md` |
 | How is this done here? | the template code of the same concept (ARC-08), its tests |
-| Which tool serves this purpose? | the purpose table in `aquarium-stack` (STK-02) |
+| Which tool serves this purpose? | the purpose table in `aquarium-packages` (STK-02) |
 | What does a rule say? | `references/index.md` → the rule file of its skill |
 
 Search before you read: the name of the concept, the catalog key, the setting, the error text. A question that the
@@ -2305,8 +2305,12 @@ SQLite.
 | a team or more people at the same time; several modules; many or long jobs beside the web | Aquarium Reef |
 | other programs, scripts or AI agents are to reach the program from outside (`external_access`) | Aquarium Reef; Cove has no such door |
 | the working data lies in PostgreSQL, MariaDB or MySQL, or should | Aquarium Reef; Cove reads and writes a SQLite file only |
+| the machine can give the container less than 1.5 GiB of memory | Aquarium Cove |
 | a GPU or several containers of the program itself | none today; say so before anything is planned |
 
+- **Memory:** ask what the machine can give the container. Aquarium Reef is recommended from 1.5 GiB on, Aquarium Cove
+  below that. It is a recommendation, not a lock: when another row calls for Reef, say that its container should get
+  at least 1.5 GiB. More memory alone is no reason for Reef.
 - **In doubt between the two:** Cove when nothing in the lower rows applies, since it moves to Reef later with its data,
   its accounts and its modules. The other way there is none.
 - **Quality is no argument.** Both have the same interface, security, backup, rules and tests; they differ in how much
@@ -2521,8 +2525,8 @@ module-by-module case: [guide-data-migration.md](references/guide-data-migration
 | CNV-11 | Suitability first; then a complete conversion without shortcuts |
 
 All in [rules-conversion.md](references/rules-conversion.md). Close by: PLN-02, PLN-05, PLN-15, PLN-17, PLN-19,
-PLN-20 (in `aquarium-planning`); SET-01 to SET-12 (in `aquarium-setup`); STK-01, STK-05, STK-06 (in `aquarium-stack`);
-LIC-01 to LIC-03 (in `aquarium-stack`); GIT-02, AUT-08 (in `aquarium-workflow`); DAT-01, DAT-04, DAT-12 (in
+PLN-20 (in `aquarium-planning`); SET-01 to SET-12 (in `aquarium-setup`); STK-01, STK-05, STK-06, LIC-01
+to LIC-03 (in `aquarium-packages`); GIT-02, AUT-08 (in `aquarium-workflow`); DAT-01, DAT-04, DAT-12 (in
 `aquarium-data`); SEC-05, SEC-06 (in `aquarium-security`); FIN-10 (in `aquarium-closing`); REL-12 (in
 `aquarium-release`).
 
@@ -3420,7 +3424,7 @@ What the old program does stays; how it does it becomes Aquarium's way. The area
 | i18next, vue-i18n, texts in the code | i18n JSON and `t()` | `aquarium-frontend` |
 | Tailwind, MUI, Bootstrap's JavaScript, custom CSS, an icon font | Tabler's Sass with tokens from `ui.json`, BootstrapVueNext, the template's components, Lucide | `aquarium-ui` |
 | Chart.js, Recharts, D3 charts | Apache ECharts | `aquarium-ui` |
-| pip, Poetry, Pipenv, yarn, pnpm, bun | uv and npm with their lock files | `aquarium-stack` |
+| pip, Poetry, Pipenv, yarn, pnpm, bun | uv and npm with their lock files | `aquarium-packages` |
 
 Before a function is rebuilt, the agent checks whether Aquarium already does it: accounts, roles, settings, jobs,
 schedules, backup, `transfer`, `outgoing`, audit, logging, CLI, API, MCP and the interface frame are never written a
@@ -3759,7 +3763,7 @@ command: [guide-decoupling.md](references/guide-decoupling.md).
 
 All in [rules-setup-milestone.md](references/rules-setup-milestone.md). Close by: PLN-05, PLN-14, PLN-18, PLN-19 (in
 `aquarium-planning`); BLK-02 to BLK-05 (in `aquarium-architecture`); CTR-12 (in `aquarium-container`); REL-02, REL-03,
-REL-08 (in `aquarium-release`); LIC-01, LIC-05 (in `aquarium-stack`); DOC-03, DOC-04, DOC-06, DOC-08, DOC-11 (in
+REL-08 (in `aquarium-release`); LIC-01, LIC-05 (in `aquarium-packages`); DOC-03, DOC-04, DOC-06, DOC-08, DOC-11 (in
 `aquarium-documentation`); GIT-02, GIT-03, GIT-08, GIT-09, GIT-10, GIT-12 (in `aquarium-workflow`); QUA-14 (in
 `aquarium-testing`); CLI-05 (in `aquarium-backend`); BAK-08 (in `aquarium-data`); CNV-06 (in `aquarium-conversion`);
 FIN-10 (in `aquarium-closing`).
@@ -3868,7 +3872,7 @@ until then. "Set up before planning": what to remove depends on the answers to t
 The setup step checks that:
 
 - the history starts with the template commit and contains no foreign work,
-- no remote points to the template repository `unclefish870/aquarium-template-docker-python`,
+- no remote points to the template repository `unclefish870/aquarium-stack`,
 - `[standards]` in `config/build/targets.toml` names the template version the project started from.
 
 If a remote points to the template repository (for example, after a plain `git clone`), the agent explains the problem
@@ -4418,7 +4422,7 @@ fresh start of FIN-10 is then offered. This is `aquarium-closing`'s part; the se
 - **New Aquarium entries:** a standards update offers newer toolchain entries; taking them over is the user's decision
   (REL-02, `aquarium-release`).
 - **A new archived file** (a tool without a dependable source): `scripts/update_toolchain add`, then it goes the same
-  way as above (`aquarium-stack`).
+  way as above (`aquarium-packages`).
 - **No Git LFS:** GitHub templates do not carry it, and the size zones make it unnecessary.
 
 > **File:** `.agents/skills/aquarium-setup/references/guide-finishing.md`
@@ -4523,7 +4527,7 @@ scripts/setup apply --from-plan records/plan.md --license BSD-3-Clause --license
 `apply` writes `LICENSE` from the file: a copyright line with a placeholder (`Copyright (c) [year], [fullname]`) is
 replaced by the owner's line; a text without one gets the line above it. The agent reads the result once more: the
 placeholder gone, no second owner, the text complete. A license without an SPDX identifier is `LicenseRef-<name>`.
-Whether the license fits the package's tools is LIC-02 in `aquarium-stack`; every tool of the package is permissive,
+Whether the license fits the package's tools is LIC-02 in `aquarium-packages`; every tool of the package is permissive,
 so every license is possible.
 
 ## 5. The documents (SET-11, SET-12, DOC-03)
@@ -4796,7 +4800,7 @@ when the working agreement allows it. The flow in full: `aquarium-planning`, PLN
 
 - **The package first** (STK-01, STK-02): the tool for the purpose is already there; a pruned block comes back with
   `scripts/prune --restore` (BLK-05). Only what the package does not cover is added, by STK-06 and STK-08, with its
-  license checked (LIC-02) (`aquarium-stack`).
+  license checked (LIC-02) (`aquarium-packages`).
 - **Into the project** a tool goes pinned: a lock file or `config/build/targets.toml` with its checksums, or the
   image's `dev` stage (AUT-09, REL-02, REL-03).
 - **Into the running dev environment or the playground** only with consent, case by case or in advance for the
@@ -4856,7 +4860,7 @@ project (PRI-06).
 Close by: PRI-06, PRI-09, PRI-15 (in `aquarium-main`); PLN-05, PLN-10, PLN-13, PLN-20 (in `aquarium-planning`);
 QUA-10, QUA-11, QUA-14 (in `aquarium-testing`); QUA-15 (in `aquarium-code-quality`); DOC-09, DOC-11, DOC-14 (in
 `aquarium-documentation`); REV-01 to REV-05 (in `aquarium-review`); REL-08, REL-13 (in `aquarium-release`); STK-01,
-STK-02, STK-06, STK-08, LIC-02 (in `aquarium-stack`); BLK-05, ARC-08 (in `aquarium-architecture`); SET-12 (in
+STK-02, STK-06, STK-08, LIC-02 (in `aquarium-packages`); BLK-05, ARC-08 (in `aquarium-architecture`); SET-12 (in
 `aquarium-setup`); FIN-06, FIN-10 (in `aquarium-closing`).
 
 ## 13. Traps
@@ -6956,7 +6960,7 @@ add their own remarks. The text:
 
 - contains no project code, data, names or paths,
 - is shown to the user in full before sending,
-- is sent as an issue to the template repository `unclefish870/aquarium-template-docker-python`, matching the fields
+- is sent as an issue to the template repository `unclefish870/aquarium-stack`, matching the fields
   of its issue form, with `gh issue create` or a prefilled link to the form, only with the user's consent.
 
 A standing go of the user for such reports (GIT-10) replaces the question and the showing within its scope: the agent
@@ -7148,7 +7152,7 @@ tests of the range. The picture decides which passes apply and where each one st
 | a list, an import, a job over many items, a page users open often | 9, 10, 11 |
 | a cache, a collection kept between calls, a thread | 11, 7, 8 |
 | a screen or a component | 17, 13 |
-| a dependency of the shipped package or beyond it | 3 (pass 6 there), and the licenses in `aquarium-stack` |
+| a dependency of the shipped package or beyond it | 3 (pass 6 there), and the licenses in `aquarium-packages` |
 | the closing milestone, a release | all of them, over the whole program |
 
 A milestone review that is "per milestone" by the working agreement (AUT-04) runs the passes over the commits of the
@@ -7515,7 +7519,7 @@ commits and reports.
 Applied here as well: AUT-10, AUT-11, GIT-05, GIT-09 to GIT-11 (in `aquarium-workflow`); REV-01 to REV-05 (in
 `aquarium-review`); QUA-10, QUA-14 (in `aquarium-testing`); PLN-15, PLN-18, PLN-20 (in `aquarium-planning`); BLK-04
 (in `aquarium-architecture`); SET-03, SET-04, SET-08, SET-10 (in `aquarium-setup`); SEC-06, SEC-13 (in
-`aquarium-security`); REL-03, REL-07, REL-08 (in `aquarium-release`); LIC-05 (in `aquarium-stack`); DOC-06, DOC-10,
+`aquarium-security`); REL-03, REL-07, REL-08 (in `aquarium-release`); LIC-05 (in `aquarium-packages`); DOC-06, DOC-10,
 DOC-11, DOC-14 (in `aquarium-documentation`); PRI-06 (in `aquarium-main`).
 
 ## 9. Traps
@@ -7914,7 +7918,7 @@ looks.
 | `playground/` not empty | `finish check` (PLN-20) | each topic's result into the records or an ADR; the folder deleted in a commit of its own |
 | suggestions left in `records/plan.md` | `finish check` (FIN-06) | each decided by the user and moved to `records/decisions.md` |
 | the template's picture in the banner | `finish check` (SET-10) | the program's name in `src/app/banner.txt` |
-| an entry of `targets.toml` no stage uses | nobody: read | `grep` its name in `Dockerfile` and `scripts/`; remove it with the tool's own command (`aquarium-stack`) |
+| an entry of `targets.toml` no stage uses | nobody: read | `grep` its name in `Dockerfile` and `scripts/`; remove it with the tool's own command (`aquarium-packages`) |
 | a document about something that is gone | nobody: read | delete or rewrite it; fix the links |
 
 - **Blocks go through prune.** `scripts/finish blocks --remove` removes a block's files, its workbench section, its
@@ -8220,14 +8224,14 @@ why the rule did not fit.
 **Sending.** One issue per item, the body from `standards-feedback-issue.md` of `aquarium-main`, written in English:
 
 ```bash
-gh issue create --repo unclefish870/aquarium-template-docker-python --title "<title>" --body-file <file>
+gh issue create --repo unclefish870/aquarium-stack --title "<title>" --body-file <file>
 ```
 
 Without `gh` or without a login, a link to the issue form "Rule feedback" with the fields filled in, for the user to
 open and send; each field is a URL-encoded parameter named after its ID:
 
 ```text
-https://github.com/unclefish870/aquarium-template-docker-python/issues/new?template=rule-feedback.yml&title=<title>&version=<x.y.z>&tool=<tool and model>&rules=<rule IDs>&happened=<…>&problem=<…>&suggestion=<…>&remarks=<…>
+https://github.com/unclefish870/aquarium-stack/issues/new?template=rule-feedback.yml&title=<title>&version=<x.y.z>&tool=<tool and model>&rules=<rule IDs>&happened=<…>&problem=<…>&suggestion=<…>&remarks=<…>
 ```
 
 After sending, each row of `records/standards-feedback.md` gets its status (`sent as issue #…`,

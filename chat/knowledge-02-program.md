@@ -252,7 +252,7 @@ All in [rules-architecture.md](references/rules-architecture.md) and [rules-bloc
 Close by: CLI-01, CLI-02 (in `aquarium-backend`); DAT-01, DAT-03, DAT-13, DAT-14, DAT-17 (in `aquarium-data`); QUA-09,
 QUA-13 (in `aquarium-testing`); PLN-05, PLN-10 (in `aquarium-planning`); SET-03 (in `aquarium-setup`); FIN-06 (in
 `aquarium-closing`); DOC-03, DOC-14 (in `aquarium-documentation`); PRI-11, PRI-13 (in `aquarium-main`); STK-06 (in
-`aquarium-stack`).
+`aquarium-packages`).
 
 ## 12. Traps
 
@@ -967,7 +967,7 @@ run as the step's level asks (`aquarium-testing`).
 
 ```bash
 scripts/prune --restore dashboard              # from the template repository at the tag of the project's version
-scripts/prune --restore dashboard --from ../aquarium-template   # from a local copy of the same version
+scripts/prune --restore dashboard --from ../aquarium-stack   # from a local copy of the same version
 ```
 
 The source must be the template version in `[standards]` of `config/build/targets.toml`, with the same `SHA256SUMS` in
@@ -2672,7 +2672,7 @@ their own work.
 
 # Server side of the interfaces (UI)
 
-The web server and its processes, the Django pages outside the Vue app, notifications, `/llms.txt`, the HTTP API generated from the catalog, uploads and downloads, and calls to other services. The tools and their rules of use are in `aquarium-stack` (STK-02); the CLI has its own file (`rules-cli.md`). Load this file whenever the server side of the web interface or the API is planned, built or changed.
+The web server and its processes, the Django pages outside the Vue app, notifications, `/llms.txt`, the HTTP API generated from the catalog, uploads and downloads, and calls to other services. The tools and their rules of use are in `aquarium-packages` (STK-02); the CLI has its own file (`rules-cli.md`). Load this file whenever the server side of the web interface or the API is planned, built or changed.
 
 Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies when**; a rule without **Applies when** always applies (PRI-10).
 
@@ -6585,7 +6585,7 @@ goes back through a catalog command, and the server decides (UI-05, UI-18).
 This skill belongs to the Aquarium skill pack. `aquarium-main` comes first: precedence, the binding rules summary and
 the map of all skills are there. How a screen looks, the components' rules of use, the workbench and accessibility are
 in `aquarium-ui`; the commands, the API and the jobs in `aquarium-backend`; the tools and their purposes in
-`aquarium-stack` (STK-02, STK-04).
+`aquarium-packages` (STK-02, STK-04).
 
 ## 1. Where things are
 
@@ -6754,7 +6754,7 @@ All in the dev container through `scripts/dev`:
 
 Never Vitest by hand from the project root (it writes `node_modules/` there); never `npx` for a tool that is not in
 `frontend/node_modules`. A package is added only with `npm install --save-exact` in the dev container after
-`aquarium-stack` allowed it (STK-06).
+`aquarium-packages` allowed it (STK-06).
 
 ## 12. Rules of this area
 
@@ -6768,7 +6768,7 @@ Never Vitest by hand from the project root (it writes `node_modules/` there); ne
 | UI-15 | Every visible text from the i18n JSON files; UI languages are a mandatory item |
 
 All in [rules-web-app.md](references/rules-web-app.md). Close by: UI-02 polling, UI-03 islands, UI-18 API (in
-`aquarium-backend`); UI-06, UI-07, UI-11–UI-14 (in `aquarium-ui`); STK-02, STK-04 (in `aquarium-stack`); SEC-08 the
+`aquarium-backend`); UI-06, UI-07, UI-11–UI-14 (in `aquarium-ui`); STK-02, STK-04 (in `aquarium-packages`); SEC-08 the
 CSP (in `aquarium-security`).
 
 ## 13. Traps
@@ -6819,7 +6819,7 @@ CSP (in `aquarium-security`).
 
 # The web app (UI)
 
-The interfaces every program has, the one Vue app, its state, data and forms, how Vue is written, the frontend build and supply chain, and the texts in every UI language. The tools and their rules of use are in `aquarium-stack` (STK-02). Load this file whenever the web interface is planned, built or changed, and for the UI language question.
+The interfaces every program has, the one Vue app, its state, data and forms, how Vue is written, the frontend build and supply chain, and the texts in every UI language. The tools and their rules of use are in `aquarium-packages` (STK-02). Load this file whenever the web interface is planned, built or changed, and for the UI language question.
 
 Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies when**; a rule without **Applies when** always applies (PRI-10).
 
@@ -7677,7 +7677,7 @@ workbench (UI-06, UI-07, UI-11, UI-12). A view is put together from these parts;
 
 This skill belongs to the Aquarium skill pack. `aquarium-main` comes first: precedence, the binding rules summary and
 the map of all skills are there. The code of views, state and forms is in `aquarium-frontend`; the tools and their
-rules of use in `aquarium-stack` (STK-02, STK-04); the design phase as a step of planning in `aquarium-planning`
+rules of use in `aquarium-packages` (STK-02, STK-04); the design phase as a step of planning in `aquarium-planning`
 (PLN-16), how it is done here (§8).
 
 ## 1. Where the look comes from
@@ -7862,7 +7862,7 @@ when the interface changed (`aquarium-testing`).
 | UI-14 | Accessibility baseline always, WCAG 2.2 AA on request; contrast and focus measured, APCA advises |
 
 All in [rules-look.md](references/rules-look.md). Close by: PLN-16 (design phase, in `aquarium-planning`), STK-02,
-STK-04, STK-06 (in `aquarium-stack`), SEC-08 (the CSP, in `aquarium-security`), UI-15 (texts, in
+STK-04, STK-06 (in `aquarium-packages`), SEC-08 (the CSP, in `aquarium-security`), UI-15 (texts, in
 `aquarium-frontend`).
 
 ## 11. Traps

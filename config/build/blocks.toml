@@ -40,7 +40,7 @@ files = [
     ".agents/skills/aquarium-documentation/**", ".agents/skills/aquarium-frontend/**",
     ".agents/skills/aquarium-main/**", ".agents/skills/aquarium-operations/**", ".agents/skills/aquarium-planning/**",
     ".agents/skills/aquarium-questions/**", ".agents/skills/aquarium-release/**", ".agents/skills/aquarium-review/**",
-    ".agents/skills/aquarium-security/**", ".agents/skills/aquarium-setup/**", ".agents/skills/aquarium-stack/**",
+    ".agents/skills/aquarium-security/**", ".agents/skills/aquarium-setup/**", ".agents/skills/aquarium-packages/**",
     ".agents/skills/aquarium-testing/**", ".agents/skills/aquarium-ui/**", ".agents/skills/aquarium-workflow/**",
     ".agents/hooks.json",
     ".devcontainer/**", ".dockerignore", ".editorconfig", ".gitattributes", ".gitignore",

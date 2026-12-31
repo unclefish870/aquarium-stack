@@ -74,5 +74,5 @@ fresh start of FIN-10 is then offered. This is `aquarium-closing`'s part; the se
 - **New Aquarium entries:** a standards update offers newer toolchain entries; taking them over is the user's decision
   (REL-02, `aquarium-release`).
 - **A new archived file** (a tool without a dependable source): `scripts/update_toolchain add`, then it goes the same
-  way as above (`aquarium-stack`).
+  way as above (`aquarium-packages`).
 - **No Git LFS:** GitHub templates do not carry it, and the size zones make it unnecessary.

@@ -58,7 +58,7 @@ What the old program does stays; how it does it becomes Aquarium's way. The area
 | i18next, vue-i18n, texts in the code | i18n JSON and `t()` | `aquarium-frontend` |
 | Tailwind, MUI, Bootstrap's JavaScript, custom CSS, an icon font | Tabler's Sass with tokens from `ui.json`, BootstrapVueNext, the template's components, Lucide | `aquarium-ui` |
 | Chart.js, Recharts, D3 charts | Apache ECharts | `aquarium-ui` |
-| pip, Poetry, Pipenv, yarn, pnpm, bun | uv and npm with their lock files | `aquarium-stack` |
+| pip, Poetry, Pipenv, yarn, pnpm, bun | uv and npm with their lock files | `aquarium-packages` |
 
 Before a function is rebuilt, the agent checks whether Aquarium already does it: accounts, roles, settings, jobs,
 schedules, backup, `transfer`, `outgoing`, audit, logging, CLI, API, MCP and the interface frame are never written a

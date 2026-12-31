@@ -98,7 +98,7 @@ scripts/setup apply --from-plan records/plan.md --license BSD-3-Clause --license
 `apply` writes `LICENSE` from the file: a copyright line with a placeholder (`Copyright (c) [year], [fullname]`) is
 replaced by the owner's line; a text without one gets the line above it. The agent reads the result once more: the
 placeholder gone, no second owner, the text complete. A license without an SPDX identifier is `LicenseRef-<name>`.
-Whether the license fits the package's tools is LIC-02 in `aquarium-stack`; every tool of the package is permissive,
+Whether the license fits the package's tools is LIC-02 in `aquarium-packages`; every tool of the package is permissive,
 so every license is possible.
 
 ## 5. The documents (SET-11, SET-12, DOC-03)

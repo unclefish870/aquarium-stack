@@ -123,7 +123,7 @@ BUNDLES: tuple[KnowledgeBundle, ...] = (
             "aquarium-security",
             "aquarium-container",
             "aquarium-operations",
-            "aquarium-stack",
+            "aquarium-packages",
             "aquarium-documentation",
             "aquarium-release",
             "aquarium-external-access",

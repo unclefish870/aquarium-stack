@@ -463,6 +463,8 @@ A cap is empty by default; `compose.yaml` passes it from `.env`. A value above w
 nothing, and the regulator goes on up and down within the cap. For a smaller share of the host, Docker's own limits come
 first, `cpus:` and `mem_limit:` in Compose (`--cpus`, `--memory`): the program measures them and fits everything to
 them, the caches included, while a cap only limits the one number.
+Reef is recommended for a container with at least 1.5 GiB of memory; nothing in the program checks that. <!-- aquarium:variant reef -->
+Cove is recommended for a container with less than 1.5 GiB of memory, and runs with more as well. <!-- aquarium:variant cove -->
 
 **The sizes in memory.** Two folders lie in memory and count toward the container's memory; their sizes are only
 ceilings and reserve nothing:

@@ -215,6 +215,11 @@ rules; its first answer names the state and waits for the go. An agent that begi
 | Gemini CLI | `gemini` in the folder | the start hook in `.gemini/settings.json` |
 | Codex and every other tool | the tool in the folder | section 0 of `AGENTS.md`, which the tool reads by itself |
 
+**Room on the disk.** On every computer that builds Aquarium, run `scripts/doctor` once and set the limit of Docker's
+build cache it asks for ([docs/installation.md](docs/installation.md#disk-space-and-dockers-build-cache)). Later,
+`scripts/doctor --space` shows from time to time whether the disk has room and what of the project in Docker has
+expired (CTR-17). The agent shows the maintainer every warning.
+
 Claude Code also lists the skills of the repository to the agent. A maintainer turns them off on their own machine in
 `.claude/settings.local.json`, which Git ignores, so it never reaches a user:
 
@@ -337,6 +342,12 @@ Decided by the maintainer:
    its merge reverted before the next merge.
 9. **The time is named before the work starts,** together with the scope, and again before a long run. When it does not
    hold, the agent says so at once, with the reason and a way to shorten it.
+10. **Spare the computer and its SSD.** A run starts only when it answers a question that is still open, never to be
+    sure. What the commit hook checks anyway does not run before it. What can lie in memory lies there: databases,
+    volumes, copies of the template, temporary files. Never two large runs at the same time on one computer:
+    end-to-end scripts, image builds, whole test runs. Nothing is measured without the maintainer's yes. What quality
+    and security need is tested. An instruction of an AI tool to run slow commands at the same time does not override
+    this.
 
 ### The three stages of the CI
 

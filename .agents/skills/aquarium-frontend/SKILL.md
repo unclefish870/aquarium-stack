@@ -16,7 +16,7 @@ goes back through a catalog command, and the server decides (UI-05, UI-18).
 This skill belongs to the Aquarium skill pack. `aquarium-main` comes first: precedence, the binding rules summary and
 the map of all skills are there. How a screen looks, the components' rules of use, the workbench and accessibility are
 in `aquarium-ui`; the commands, the API and the jobs in `aquarium-backend`; the tools and their purposes in
-`aquarium-stack` (STK-02, STK-04).
+`aquarium-packages` (STK-02, STK-04).
 
 ## 1. Where things are
 
@@ -185,7 +185,7 @@ All in the dev container through `scripts/dev`:
 
 Never Vitest by hand from the project root (it writes `node_modules/` there); never `npx` for a tool that is not in
 `frontend/node_modules`. A package is added only with `npm install --save-exact` in the dev container after
-`aquarium-stack` allowed it (STK-06).
+`aquarium-packages` allowed it (STK-06).
 
 ## 12. Rules of this area
 
@@ -199,7 +199,7 @@ Never Vitest by hand from the project root (it writes `node_modules/` there); ne
 | UI-15 | Every visible text from the i18n JSON files; UI languages are a mandatory item |
 
 All in [rules-web-app.md](references/rules-web-app.md). Close by: UI-02 polling, UI-03 islands, UI-18 API (in
-`aquarium-backend`); UI-06, UI-07, UI-11–UI-14 (in `aquarium-ui`); STK-02, STK-04 (in `aquarium-stack`); SEC-08 the
+`aquarium-backend`); UI-06, UI-07, UI-11–UI-14 (in `aquarium-ui`); STK-02, STK-04 (in `aquarium-packages`); SEC-08 the
 CSP (in `aquarium-security`).
 
 ## 13. Traps

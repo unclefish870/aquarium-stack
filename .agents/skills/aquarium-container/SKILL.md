@@ -1,6 +1,6 @@
 ---
 name: aquarium-container
-description: "The image and environment of an Aquarium program: Docker on each host, the multi-stage Dockerfile (only fetch has network), adding a Debian package, tool or model file, the toolchain and mirrored base image, compose.yaml and its run settings (variables, secrets, volumes, user IDs, hardening), the dev container and scripts/dev, deployment files (Unraid, TrueNAS SCALE, Synology, Portainer, CasaOS, Docker Compose) and their start test, multi-arch images, delivery. Use when: changing the Dockerfile, .dockerignore, a Compose file, .devcontainer/ or config/build/targets.toml; adding anything the image must contain; adding a variable, a secret, a port or a mounted folder; writing or changing a file in deploy/; the build, dev container or container start fails; helping a user set up Docker on Windows, macOS or Linux. Not for: run time, logs, health, capacity, doctor (aquarium-operations), choosing a package or tool (aquarium-stack), where data lives in /config and /data (aquarium-data), publishing (aquarium-release)."
+description: "The image and environment of an Aquarium program: Docker on each host, the multi-stage Dockerfile (only fetch has network), adding a Debian package, tool or model file, the toolchain and mirrored base image, compose.yaml and its run settings (variables, secrets, volumes, user IDs, hardening), the dev container and scripts/dev, deployment files (Unraid, TrueNAS SCALE, Synology, Portainer, CasaOS, Docker Compose) and their start test, multi-arch images, delivery. Use when: changing the Dockerfile, .dockerignore, a Compose file, .devcontainer/ or config/build/targets.toml; adding anything the image must contain; adding a variable, a secret, a port or a mounted folder; writing or changing a file in deploy/; the build, dev container or container start fails; helping a user set up Docker on Windows, macOS or Linux. Not for: run time, logs, health, capacity, doctor (aquarium-operations), choosing a tool (aquarium-packages), where data lives in /config and /data (aquarium-data), publishing (aquarium-release)."
 license: MIT
 metadata:
   version: "1.6.0"
@@ -24,7 +24,7 @@ How the program becomes one image, runs as one container and is developed in one
 
 This skill belongs to the Aquarium skill pack. `aquarium-main` comes first: precedence, the binding rules summary and
 the map of all skills are there. What the processes do once the container runs is in `aquarium-operations`; which
-package or tool to take, and its license, in `aquarium-stack`.
+package or tool to take, and its license, in `aquarium-packages`.
 
 ## 1. When a change touches the container
 
@@ -95,8 +95,9 @@ Reading, changing and checking the Dockerfile: [guide-image.md](references/guide
 
 Then: build (`scripts/dev true` builds the dev stage; the image through `docker compose build` or the image gates),
 check that the program finds it, write its wrapper and its row in `docs/security.md` (`aquarium-security`), and its
-license in the inventory (`aquarium-stack`; a copyleft program also needs its source, `add --kind source`, LIC-04). Prefer Debian's package when
-Debian has a version that fits: its license and source come with the Debian inventory and the sources attachment of the release.
+license in the inventory (`aquarium-packages`; a copyleft program also needs its source, `add --kind source`,
+LIC-04). Prefer Debian's package when Debian has a version that fits: its license and source come with the Debian
+inventory and the sources attachment of the release.
 Step by step, with an example: [guide-image.md](references/guide-image.md) §3–§4.
 
 ## 5. Run settings
@@ -212,7 +213,7 @@ on the system (CTR-14). Publishing needs the user's yes every time (GIT-10); the
 
 All in [rules-container.md](references/rules-container.md). Close by: SEC-05, SEC-06, SEC-10 (in `aquarium-security`);
 CTR-15, CTR-16, LOG (in `aquarium-operations`); DAT-05, DAT-11, DAT-18 (in `aquarium-data`); SET-06, SET-07, SET-08
-(in `aquarium-setup`); REL-01, REL-03, REL-04, REL-09 (in `aquarium-release`); STK, LIC (in `aquarium-stack`); UI-10
+(in `aquarium-setup`); REL-01, REL-03, REL-04, REL-09 (in `aquarium-release`); STK, LIC (in `aquarium-packages`); UI-10
 (in `aquarium-frontend`); QUA-14 (in `aquarium-testing`).
 
 ## 12. Traps

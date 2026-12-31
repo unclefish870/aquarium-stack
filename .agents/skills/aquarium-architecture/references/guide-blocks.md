@@ -54,7 +54,7 @@ run as the step's level asks (`aquarium-testing`).
 
 ```bash
 scripts/prune --restore dashboard              # from the template repository at the tag of the project's version
-scripts/prune --restore dashboard --from ../aquarium-template   # from a local copy of the same version
+scripts/prune --restore dashboard --from ../aquarium-stack   # from a local copy of the same version
 ```
 
 The source must be the template version in `[standards]` of `config/build/targets.toml`, with the same `SHA256SUMS` in

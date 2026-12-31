@@ -59,7 +59,7 @@ then the image gates on the host (`scripts/gates check` picks them when `Dockerf
 
 ## 3. A package or a Debian package
 
-**Python package.** Choose it first by `aquarium-stack` (one tool per purpose, license). Then:
+**Python package.** Choose it first by `aquarium-packages` (one tool per purpose, license). Then:
 
 ```bash
 scripts/dev uv add <name>==<version>          # runtime; --dev for development only
@@ -87,14 +87,14 @@ list in `blocks.toml`. Install scripts never run (`npm ci` in `fetch`): a packag
    image belongs to `runtime` or its dependencies.
 
 The snapshot pins the versions. A newer snapshot (`[debian_packages] snapshot`) moves every package at once and is an
-update of its own (`aquarium-stack`, packages and tools).
+update of its own (`aquarium-packages`, packages and tools).
 
 ## 4. A program or model file from its vendor
 
 Example: the program needs a command-line tool `mytool`, published on GitHub with a `SHA256SUMS` file, one archive per
 architecture, not in Debian.
 
-1. **Check it first** (`aquarium-stack`): the purpose, the license (prefer one under a permissive license or
+1. **Check it first** (`aquarium-packages`): the purpose, the license (prefer one under a permissive license or
    Debian's package of it; a copyleft program from its vendor needs its complete source in the release, step 3,
    LIC-03, LIC-04), that it runs on glibc without further libraries.
 2. **Add it**, once per architecture, from its source when the vendor is dependable (REL-03):
@@ -137,7 +137,7 @@ architecture, not in Debian.
 5. **The wrapper** calls `Path("/opt/aquarium/bin/mytool")` through the tool runner (`aquarium-security` §2,
    `aquarium-backend`), and describes the tool for the tool directory.
 6. **The license** goes into the inventory and `THIRD_PARTY_NOTICES.md` from the entry's `license` and `version`
-   (`scripts/licenses generate`, `aquarium-stack`); the audit refuses one under a copyleft license without the source
+   (`scripts/licenses generate`, `aquarium-packages`); the audit refuses one under a copyleft license without the source
    archive of its version (LIC-04). The ldd gate checks that it finds its libraries.
 
 **Model files** follow the same way with `--kind model`; they arrive in `/fetch/models/` and go to
@@ -171,7 +171,7 @@ Never a download at the program's start, never a model hub's client in the progr
 | `native: <extension>.so needs <library>` | the extension links more than the C library | the source or the build flags changed; stop and report |
 | `native` stops at a warning in `src/native/scratchvfs.c` | a newer compiler or SQLite header finds something in Aquarium's own extension, which builds with `-Werror` | Aquarium Core: stop and report |
 | `ConfigError` `scratch_extension_missing` or `scratch_extension_not_loaded` in `build` | scratchvfs did not reach `/opt/aquarium/lib/`, or it does not load into the bundled SQLite | the stage `native` or the copy into the image changed; stop and report |
-| the multiwriter pair refused in `build` | `[sqlite_multiwriter]` and the bundled SQLite are not the tested pair | an update of Python or the extension without the other; see `aquarium-stack` | <!-- aquarium:variant reef -->
+| the multiwriter pair refused in `build` | `[sqlite_multiwriter]` and the bundled SQLite are not the tested pair | an update of Python or the extension without the other; see `aquarium-packages` | <!-- aquarium:variant reef -->
 | `COPY failed: … not found` | the path is missing from the allow list in `.dockerignore` | add it there; the structural test should have said so |
 | `dev: there is no dev image yet, and after a version change it cannot be built` | a version bump before `update` | as the message says: build once from the last commit, then `scripts/update_toolchain update` |
 | a `uv sync` error about a missing wheel | a package without a wheel for this architecture | §3, the ways out |
