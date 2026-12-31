@@ -27,7 +27,7 @@ tests of the range. The picture decides which passes apply and where each one st
 | a list, an import, a job over many items, a page users open often | 9, 10, 11 |
 | a cache, a collection kept between calls, a thread | 11, 7, 8 |
 | a screen or a component | 17, 13 |
-| a dependency of the shipped package or beyond it | 3 (pass 6 there), and the licenses in `aquarium-stack` |
+| a dependency of the shipped package or beyond it | 3 (pass 6 there), and the licenses in `aquarium-packages` |
 | the closing milestone, a release | all of them, over the whole program |
 
 A milestone review that is "per milestone" by the working agreement (AUT-04) runs the passes over the commits of the

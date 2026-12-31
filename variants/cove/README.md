@@ -17,7 +17,7 @@ What every variant of Aquarium brings, from Aquarium Core to the rules for your 
 | **One writer at a time** | every write to the internal databases, which are plain SQLite, joins one queue and runs in order; reads never wait | [docs/data.md](../../docs/data.md) |
 | **Documents in SQLite** | information without a fixed structure lies in `dbm.sqlite3`, the key-value store on SQLite that Python brings along; a backup holds it as readable JSON | [docs/data.md](../../docs/data.md#documents) |
 | **One level of cache** | Aquarium Halo has one level here: Halo 1 keeps what is read often in the memory of the process; with a single web worker there is nobody to share a Halo 2 with | [docs/architecture.md](../../docs/architecture.md#caches-aquarium-halo) |
-| **A small footprint** | about 450 MB of memory at rest without optional building blocks; it can rise a little with them, and it rises with the load | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
+| **A small footprint** | about 450 MB of memory at rest without optional building blocks; it can rise a little with them, and it rises with the load; recommended for a container with less than 1.5 GiB of memory | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
 | **An external database in a file** | a SQLite file on a local disk for the working data, if you want one | [docs/installation.md](../../docs/installation.md#external-database) |
 | **Access on the spot** | people use the web interface, scripts and AI agents the command line on the machine; access tokens, OAuth clients and MCP from outside are part of Reef | [docs/cli.md](../../docs/cli.md) |
 | **An upper limit of your own** | `JOBS_MAX_PARALLEL` in `.env`, which every variant has, caps the jobs that run at a time, down to one; the web worker needs no cap, since there is only one | [docs/configuration.md](../../docs/configuration.md) |
@@ -29,7 +29,8 @@ every variant.
 ## When another one will suit you better
 
 - **[Aquarium Reef](../reef/README.md)**, when many people use the program at once, when scripts or AI agents are to
-  reach it from outside, or when the working data lies in PostgreSQL, MariaDB or MySQL.
+  reach it from outside, or when the working data lies in PostgreSQL, MariaDB or MySQL. It is recommended for a
+  container with at least 1.5 GiB of memory.
 - **Aquarium Atoll**, when the work needs a GPU or several containers of your own. It is planned.
 
 If you are not sure, start with Cove: it can move to Reef later, but not the other way around.

@@ -24,7 +24,7 @@ pytestmark = pytest.mark.texts
 BLOCKED: list[dict[str, Any]] = tomllib.loads(
     (ROOT / "config" / "build" / "blocked.toml").read_text(encoding="utf-8")
 )["blocked"]
-STACK = ROOT / ".agents" / "skills" / "aquarium-stack" / "references" / "rules-stack.md"
+STACK = ROOT / ".agents" / "skills" / "aquarium-packages" / "references" / "rules-stack.md"
 KINDS = ("python", "npm", "imports", "text")
 _SOURCES = (".ts", ".vue", ".scss")
 # An import path in TypeScript, Vue and Sass, after `from`, `import`, `import(`, `@use`, `@forward`.

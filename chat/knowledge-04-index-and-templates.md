@@ -62,8 +62,8 @@ commits, reviews and deviation records. This file is generated from the rule fil
 | `aquarium-container` | [rules-container.md](../../aquarium-container/references/rules-container.md) | CTR | CTR-01–CTR-14, CTR-17 | for the setup step, the build infrastructure and every release |
 | `aquarium-operations` | [rules-logging.md](../../aquarium-operations/references/rules-logging.md) | LOG | LOG-01–LOG-14 | throughout the build |
 | `aquarium-operations` | [rules-processes.md](../../aquarium-operations/references/rules-processes.md) | CTR | CTR-15, CTR-16 | whenever the processes, their limits or their supervision are planned or changed, and when the program runs slowly or out of memory |
-| `aquarium-stack` | [rules-licensing.md](../../aquarium-stack/references/rules-licensing.md) | LIC | LIC-01–LIC-05 | whenever a dependency or tool is added, and for every release |
-| `aquarium-stack` | [rules-stack.md](../../aquarium-stack/references/rules-stack.md) | STK | STK-01–STK-08 | in every phase, and always before choosing, adding or replacing a tool, library, framework or package |
+| `aquarium-packages` | [rules-licensing.md](../../aquarium-packages/references/rules-licensing.md) | LIC | LIC-01–LIC-05 | whenever a dependency or tool is added, and for every release |
+| `aquarium-packages` | [rules-stack.md](../../aquarium-packages/references/rules-stack.md) | STK | STK-01–STK-08 | in every phase, and always before choosing, adding or replacing a tool, library, framework or package |
 | `aquarium-documentation` | [rules-documentation.md](../../aquarium-documentation/references/rules-documentation.md) | DOC | DOC-01–DOC-15 | in every phase; documentation is part of every step |
 | `aquarium-release` | [rules-release.md](../../aquarium-release/references/rules-release.md) | REL | REL-01–REL-13 | for the setup step, package and toolchain updates, the end of every milestone, publishing and standards updates |
 | `aquarium-external-access` | [rules-mcp.md](../../aquarium-external-access/references/rules-mcp.md) | MCP | MCP-01–MCP-06 | whenever commands change and the block is kept |
@@ -450,7 +450,7 @@ Total: 302 rules in 30 files of 25 skills.
 | CTR-15 | `serve` supervises the processes; the Steward and the Watcher |
 | CTR-16 | The Regulator: web workers, jobs and memory fitted to the machine |
 
-## Licensing (LIC) – `aquarium-stack`, [rules-licensing.md](../../aquarium-stack/references/rules-licensing.md)
+## Licensing (LIC) – `aquarium-packages`, [rules-licensing.md](../../aquarium-packages/references/rules-licensing.md)
 
 | ID | Rule |
 | --- | --- |
@@ -460,7 +460,7 @@ Total: 302 rules in 30 files of 25 skills.
 | LIC-04 | Obligations when shipping a GPL binary |
 | LIC-05 | Evidence: notices, SBOM, base image sources |
 
-## The package (STK) – `aquarium-stack`, [rules-stack.md](../../aquarium-stack/references/rules-stack.md)
+## The package (STK) – `aquarium-packages`, [rules-stack.md](../../aquarium-packages/references/rules-stack.md)
 
 | ID | Rule |
 | --- | --- |
@@ -1115,7 +1115,7 @@ Third-party components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Credits
 
-Built with [Aquarium](https://github.com/unclefish870/aquarium-template-docker-python) (MIT, Copyright (c) 2026 Andreas
+Built with [Aquarium](https://github.com/unclefish870/aquarium-stack) (MIT, Copyright (c) 2026 Andreas
 Manz [unclefish870]).
 
 ---
@@ -1375,9 +1375,9 @@ project here: Docker, Git and `scripts/` work only in its Linux file system.
 
 > **Template:** `standards-feedback-issue.md` (`.agents/skills/aquarium-main/assets/templates/standards-feedback-issue.md`)
 
-<!-- Body for an issue in the template repository unclefish870/aquarium-template-docker-python (REV-05), with the
+<!-- Body for an issue in the template repository unclefish870/aquarium-stack (REV-05), with the
 headings of its issue form "Rule feedback". Show the complete text to the user before sending. Send only with consent,
-with `gh issue create --repo unclefish870/aquarium-template-docker-python --title "<title>" --body-file <file>` or as
+with `gh issue create --repo unclefish870/aquarium-stack --title "<title>" --body-file <file>` or as
 a prefilled link to the form (guide-handover.md of aquarium-closing). No project code, data, names or paths. Written
 in English. -->
 ### Aquarium version

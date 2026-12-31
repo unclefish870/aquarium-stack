@@ -5,7 +5,7 @@
 For developers and agents who change the program: how it is built, with its layers and modules, the ports and
 their adapters, the wall between its own data and the user's, the processes of the container, how a call travels
 through them, and which tool serves which purpose. The rules behind it are in the Aquarium skills
-`aquarium-architecture` (ARC), `aquarium-container` and `aquarium-operations` (CTR) and `aquarium-stack` (STK) in
+`aquarium-architecture` (ARC), `aquarium-container` and `aquarium-operations` (CTR) and `aquarium-packages` (STK) in
 `.agents/skills/`; this document describes what this program does with them. How the program is installed is in
 [installation.md](installation.md), how it is run in [operations.md](operations.md), where its data lives in
 [data.md](data.md).
@@ -460,7 +460,7 @@ and the connection's time limit may go up to 600 seconds.
 ## Purpose table
 
 The package gives one tool per purpose, each with its rule of use (STK-01). The full table, with the tool, the rule of
-use, what it is not for and its kind, is STK-02 in `.agents/skills/aquarium-stack/references/rules-stack.md`; this
+use, what it is not for and its kind, is STK-02 in `.agents/skills/aquarium-packages/references/rules-stack.md`; this
 program uses it as it is.
 
 A tool this program adds for a purpose the package does not cover (STK-06) gets an ADR (DOC-03) and a row here,

@@ -206,8 +206,8 @@ module-by-module case: [guide-data-migration.md](references/guide-data-migration
 | CNV-11 | Suitability first; then a complete conversion without shortcuts |
 
 All in [rules-conversion.md](references/rules-conversion.md). Close by: PLN-02, PLN-05, PLN-15, PLN-17, PLN-19,
-PLN-20 (in `aquarium-planning`); SET-01 to SET-12 (in `aquarium-setup`); STK-01, STK-05, STK-06 (in `aquarium-stack`);
-LIC-01 to LIC-03 (in `aquarium-stack`); GIT-02, AUT-08 (in `aquarium-workflow`); DAT-01, DAT-04, DAT-12 (in
+PLN-20 (in `aquarium-planning`); SET-01 to SET-12 (in `aquarium-setup`); STK-01, STK-05, STK-06, LIC-01
+to LIC-03 (in `aquarium-packages`); GIT-02, AUT-08 (in `aquarium-workflow`); DAT-01, DAT-04, DAT-12 (in
 `aquarium-data`); SEC-05, SEC-06 (in `aquarium-security`); FIN-10 (in `aquarium-closing`); REL-12 (in
 `aquarium-release`).
 

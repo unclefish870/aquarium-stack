@@ -5,13 +5,13 @@
 <p align="center"><a href="README.md">English</a> · <b>Deutsch</b></p>
 
 <p align="center">
-  Ein Full-Stack-GitHub-Template für selbst gehostete Python-Apps, die rund um die Uhr in Docker laufen.<br>
-  Dein KI-Agent baut das Programm. Aquarium bringt einen getesteten Kern und die Regeln, um darauf zu bauen.
+  Du hast eine Idee, aber keine fertige App passt? Dann bist du hier richtig: Baue deine eigenen Docker-Apps genau so,
+  wie du sie brauchst, für deinen Homeserver oder die Cloud, egal ob Self-Hosted oder professionell.
 </p>
 
 <p align="center">
-  <a href="https://github.com/unclefish870/aquarium-template-docker-python/actions/workflows/ci.yml?query=event%3Apull_request"><img src="https://github.com/unclefish870/aquarium-template-docker-python/actions/workflows/ci.yml/badge.svg?event=pull_request" alt="CI"></a>
-  <a href="https://github.com/unclefish870/aquarium-template-docker-python/releases/latest"><img src="https://img.shields.io/github/v/release/unclefish870/aquarium-template-docker-python?label=release&amp;color=8957e5" alt="Release"></a>
+  <a href="https://github.com/unclefish870/aquarium-stack/actions/workflows/ci.yml?query=event%3Apull_request"><img src="https://github.com/unclefish870/aquarium-stack/actions/workflows/ci.yml/badge.svg?event=pull_request" alt="CI"></a>
+  <a href="https://github.com/unclefish870/aquarium-stack/releases/latest"><img src="https://img.shields.io/github/v/release/unclefish870/aquarium-stack?label=release&amp;color=8957e5" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-bf3989" alt="License: MIT"></a>
   <img src="https://img.shields.io/static/v1?label=docker&amp;message=linux/amd64%20%C2%B7%20linux/arm64&amp;color=2496ed" alt="Docker (linux/amd64, linux/arm64)">
   <br>
@@ -20,6 +20,18 @@
   <img src="https://img.shields.io/badge/granian-2.8-ce422b" alt="Granian 2.8">
   <img src="https://img.shields.io/badge/vue-3.5-42b883" alt="Vue 3.5">
   <img src="https://img.shields.io/badge/tabler-1.8-066fd1" alt="Tabler 1.8">
+</p>
+
+<p align="center">
+  Vibe Coding mit Leitplanken. Aquarium ist ein Full-Stack-GitHub-Template und Python-Docker-Boilerplate für
+  KI-Coding-Agenten, um schnell moderne, ausgereifte, selbst gehostete Apps zu bauen, die rund um die Uhr laufen.
+</p>
+
+<p align="center">
+  Dein KI-Agent baut das Programm. Aquarium bringt den getesteten 24/7-Kern und die Regeln, um darauf zu bauen: strenge
+  Regeln, erst planen, dann programmieren, und echte Qualitätsprüfungen. Mit Django, Granian, Vue und Tabler bringt
+  es CLI, HTTP-API, MCP (Reef, Atoll), Hintergrundjobs und Backups mit und lässt dir volle Freiheit für deine eigene
+  Logik.
 </p>
 
 <p align="center">
@@ -67,8 +79,11 @@ Klammern dahinter: (Cove), (Reef) oder (Cove, Reef).
 | Externe Datenbank, auf Wunsch | eine SQLite-Datei | PostgreSQL, MariaDB, MySQL oder eine SQLite-Datei |
 | Zugriff für Skripte und KI-Agenten | über die Kommandozeile auf dem Rechner | über die Kommandozeile und, auf Wunsch, von außen mit Zugriffstoken, OAuth und MCP |
 | Speicher in Ruhe, ohne optionale Bausteine | rund 450 MB; mit optionalen kann es etwas mehr werden, und mit der Last steigt er | rund 600 MB; mit optionalen kann es etwas mehr werden, und mit der Last steigt er |
+| Empfohlener Speicher für den Container | unter 1,5 GiB, und mit mehr läuft es ebenso | ab 1,5 GiB |
 | Obergrenzen in `.env` | `JOBS_MAX_PARALLEL`, bis hinunter auf einen Job zugleich | `WEB_MAX_WORKERS` und `JOBS_MAX_PARALLEL`; das Minimum ist bei beiden immer 2, auch wenn du 1 einstellst |
 | Umzug | später nach Reef, mit Code und Daten | nicht zurück nach Cove |
+
+Der empfohlene Speicher ist ein Rat für die Wahl zwischen beiden, keine Sperre: Nichts im Programm prüft ihn.
 
 Weboberfläche, Kommandozeile, Module, Anmeldung, Sicherung, Regeln und Tests sind in beiden dieselben.
 
@@ -295,7 +310,7 @@ dazu: Dein Projekt bekommt seine eigene Geschichte und kein Remote, das hierher 
 
   ```bash
   gh repo create my-program --private --clone \
-    --template unclefish870/aquarium-template-docker-python
+    --template unclefish870/aquarium-stack
   ```
 
 - Ohne GitHub lädst du den Quelltext eines Releases herunter, entpackst ihn und beginnst ein eigenes Repository:
@@ -334,8 +349,8 @@ deiner Wahl auf Windows oder macOS, damit jedes KI-Werkzeug, das du dort startes
 Das Template ist selbst ein vollständiges Programm. Zum Ansehen genügt ein einfacher Klon:
 
 ```bash
-git clone https://github.com/unclefish870/aquarium-template-docker-python.git
-cd aquarium-template-docker-python
+git clone https://github.com/unclefish870/aquarium-stack.git
+cd aquarium-stack
 scripts/update_toolchain fetch
 docker compose up --build
 ```
@@ -356,10 +371,11 @@ Einrichtungsschritt dein Projekt auf Cove festgelegt hat.
 | Windows | WSL2 mit einer Linux-Distribution, Docker darin oder Docker Desktop, dazu Git in WSL | halte das Projekt im Linux-Dateisystem von WSL, nicht auf einem Windows-Laufwerk; WSL1 funktioniert nicht |
 | macOS | eine Linux-VM, in der Docker läuft, zum Beispiel Colima, Docker Desktop, OrbStack oder Rancher Desktop | prüfe die Lizenz des Produkts, das du wählst; Apple Silicon ist ARM64 |
 
-Die Docker-Engine braucht mindestens 1 GiB Speicher. Darunter läuft das Programm nicht stabil. `scripts/doctor` warnt
-auch, wenn der freie Platz knapp ist: Es erwartet etwa 10 GiB für das Projekt und 30 GiB für Docker. Das sind
-Sicherheitspuffer und Arbeitsraum für das Bauen, für die zwischengespeicherten Build-Dateien, das Entwicklungs-Image
-und Dockers Build-Cache. Sie bedeuten nicht, dass dein fertiges Programm so groß wird.
+Die Docker-Engine braucht mindestens 1 GiB Speicher. Darunter läuft das Programm nicht stabil. Das gilt für die Engine;
+wie viel Speicher für den Container empfohlen ist, steht im [Vergleich der Varianten](#welche-passt-zu-dir).
+`scripts/doctor` warnt auch, wenn der freie Platz knapp ist: Es erwartet etwa 10 GiB für das Projekt und 30 GiB für
+Docker. Das sind Sicherheitspuffer und Arbeitsraum für das Bauen, für die zwischengespeicherten Build-Dateien, das
+Entwicklungs-Image und Dockers Build-Cache. Sie bedeuten nicht, dass dein fertiges Programm so groß wird.
 
 Der Weg Schritt für Schritt, von einem Rechner ohne Docker bis zum laufenden Programm, mit den Möglichkeiten für macOS
 und ihren Lizenzen, steht in [docs/installation.md](docs/installation.md).
@@ -667,7 +683,7 @@ teilen sich beide; Cove braucht weniger Pakete, und keines, das Reef nicht auch 
 | Änderungsliste | [git-cliff](https://github.com/orhun/git-cliff) (Cove, Reef) | der Entwurf für das Changelog deines Programms, aus den Commits |
 
 Die vollständige Liste mit der Einsatzregel für jedes Werkzeug ist die Zweck-Tabelle in
-[`rules-stack.md`](.agents/skills/aquarium-stack/references/rules-stack.md). Jede Komponente, die ausgeliefert wird,
+[`rules-stack.md`](.agents/skills/aquarium-packages/references/rules-stack.md). Jede Komponente, die ausgeliefert wird,
 steht mit ihrer Lizenz in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Alles im Image
@@ -739,7 +755,7 @@ verworfenen Alternativen:
 | ein eigener Supervisor statt eines Prozessverwalters | CTR-15 in [`rules-processes.md`](.agents/skills/aquarium-operations/references/rules-processes.md) |
 | Caches ohne Cache-Server | DAT-18 in [`rules-persistence.md`](.agents/skills/aquarium-data/references/rules-persistence.md) |
 | Polling statt stehender Verbindungen | UI-02 in [`rules-server.md`](.agents/skills/aquarium-backend/references/rules-server.md) |
-| ein Werkzeug je Zweck, ohne Ausnahme auf Wunsch | STK-01 und STK-05 in [`rules-stack.md`](.agents/skills/aquarium-stack/references/rules-stack.md) |
+| ein Werkzeug je Zweck, ohne Ausnahme auf Wunsch | STK-01 und STK-05 in [`rules-stack.md`](.agents/skills/aquarium-packages/references/rules-stack.md) |
 
 Bekannte Grenzen stehen unter [Berechtigte Zweifel, ehrliche Antworten](#berechtigte-zweifel-ehrliche-antworten), in
 [docs/security.md](docs/security.md#known-limits) und in [docs/build.md](docs/build.md#what-it-costs).
@@ -773,7 +789,7 @@ Dein Agent liest all das aus dem laufenden Programm, über die Kommandozeile (Co
 Grenzen des Programms stehen in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 **Bitte sag mir Bescheid.** Wenn du einen Fehler findest oder dir einfach etwas auffällt, das falsch aussieht,
-[eröffne bitte ein Issue](https://github.com/unclefish870/aquarium-template-docker-python/issues/new/choose). Auch
+[eröffne bitte ein Issue](https://github.com/unclefish870/aquarium-stack/issues/new/choose). Auch
 eine Beobachtung ist willkommen, es muss kein fertiger Fehlerbericht sein. Das Formular fragt nach dem, was am meisten
 hilft:
 

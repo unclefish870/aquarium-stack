@@ -218,6 +218,13 @@ never dropped from the gate. The CI runs the same script, when the user chose Gi
 does not wait for its mutation job (QUA-11). A gate is never weakened to turn it green (AUT-08). `playground/` is
 excluded from every gate except gitleaks (PLN-20).
 
+**Spare the computer and its SSD.** A run starts only when it answers a question that is still open, never to be sure.
+It is as short and as light as that question allows. What quality and security need is tested, no less and no more.
+What can lie in memory lies there: databases, volumes, copies, temporary files; when the memory does not suffice, the
+disk is used. Two large runs (a `check`, `verify`, `full` or `mutation`, an image build, an end-to-end script) never go
+on at the same time on one computer; the parts of one run may. An image is built only when what goes into it has
+changed. Beyond what the gates do themselves, the agent measures nothing unless the user asks for it.
+
 **Several agents at once** (sub-agents, parallel sessions, worktrees; when and how many: AUT-12) share one machine,
 and each heavy run takes all of it. A helper agent runs only `fast`, through the commit hook, and hands its branch
 over. The main agent merges the branches into the milestone and runs `verify` once at the milestone end, and
@@ -302,7 +309,8 @@ proves what is given away, without the hour mutation testing takes. Running the 
 "green here" equals "green there". The user carries the cost and the risk of the program and pays for every minute, many
 with free CI minutes only, so beyond the minimum how much testing is worth its time is the user's to weigh: one choice
 between four packages, which can be explained in a minute; the agent's part is honest numbers for each. A tested
-template release ran every test of Aquarium Core, so running them again on an unchanged Core finds nothing.
+template release ran every test of Aquarium Core, so running them again on an unchanged Core finds nothing. Files
+written for a test and deleted afterward wear the SSD, and long runs block the computer the user works on.
 
 **Rejected alternatives.** "All gates on every commit": too slow, so they get skipped. "Gates only in the CI": problems
 surface after pushing, or never, for local projects. "The agent picks the tests for a step": it forgets the browser test

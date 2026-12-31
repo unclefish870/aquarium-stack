@@ -11,7 +11,7 @@ setup and gate runs belong in an AI coding agent tool.
 | `core.md` | Core instruction (<= 8,000 characters): role, authority, question technique, start round, mandatory items, condensed binding rules and phase map | Paste into the chatbot's **Instructions** field |
 | `knowledge-01-workflow.md` | Skills 1–9: `aquarium-main`, `aquarium-questions`, `aquarium-planning`, `aquarium-conversion`, `aquarium-setup`, `aquarium-workflow`, `aquarium-debugging`, `aquarium-review`, `aquarium-closing` | Upload as a **Knowledge** file |
 | `knowledge-02-program.md` | Skills 10–14: `aquarium-architecture`, `aquarium-backend`, `aquarium-data`, `aquarium-frontend`, `aquarium-ui` | Upload as a **Knowledge** file |
-| `knowledge-03-quality-and-delivery.md` | Skills 15–23: `aquarium-testing`, `aquarium-code-quality`, `aquarium-security`, `aquarium-container`, `aquarium-operations`, `aquarium-stack`, `aquarium-documentation`, `aquarium-release`, `aquarium-external-access` (removed when block `external-access` is pruned) | Upload as a **Knowledge** file |
+| `knowledge-03-quality-and-delivery.md` | Skills 15–23: `aquarium-testing`, `aquarium-code-quality`, `aquarium-security`, `aquarium-container`, `aquarium-operations`, `aquarium-packages`, `aquarium-documentation`, `aquarium-release`, `aquarium-external-access` (removed when block `external-access` is pruned) | Upload as a **Knowledge** file |
 | `knowledge-04-index-and-templates.md` | Complete rule index for every rule ID across all skills, plus all Markdown templates for records, reports, reviews, ADRs and project README | Upload as a **Knowledge** file |
 
 ## Platform setup and limits (as of December 2026)

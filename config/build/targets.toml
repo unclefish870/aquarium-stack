@@ -8,7 +8,7 @@
 # Aquarium version this project is built with (REL-12, REL-13), and the template itself, which the page "About" and
 # the third-party notices name (LIC-01).
 version = "1.6.0"
-repository = "https://github.com/unclefish870/aquarium-template-docker-python"
+repository = "https://github.com/unclefish870/aquarium-stack"
 license = "MIT"
 copyright = "Copyright (c) 2026 Andreas Manz [unclefish870]"
 update_check = true
@@ -46,7 +46,7 @@ name = "debian"
 release = "13-slim"
 codename = "trixie"
 # The Aquarium copy, kept with the same digest by scripts/mirror_images (SET-08).
-mirror = "ghcr.io/unclefish870/aquarium-template-docker-python/debian"
+mirror = "ghcr.io/unclefish870/aquarium-stack/debian"
 glibc = "2.41"  # the newest manylinux tag its wheels may have; scripts/toolchain.py checks it against the image
 index_digest = "sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979"
 digest.x86_64 = "sha256:110eb7328fd5fe79e6ffe98b9049db1d444f645f6978f5b3575aefdf998d4dea"
@@ -59,7 +59,7 @@ digest.aarch64 = "sha256:ce37a7687975666b0c8a9df65d81d466f03c8bc7296f4e1d36ecc5e
 image = "ghcr.io/astral-sh/uv"
 version = "0.14.0"
 # The Aquarium copy, kept with the same digest by scripts/mirror_images (SET-08).
-mirror = "ghcr.io/unclefish870/aquarium-template-docker-python/uv"
+mirror = "ghcr.io/unclefish870/aquarium-stack/uv"
 index_digest = "sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f"
 # aquarium:begin block external-db
 
@@ -70,7 +70,7 @@ index_digest = "sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad23
 image = "postgres"
 version = "19.0-trixie"
 # The Aquarium copy, kept with the same digest by scripts/mirror_images (SET-08).
-mirror = "ghcr.io/unclefish870/aquarium-template-docker-python/postgres"
+mirror = "ghcr.io/unclefish870/aquarium-stack/postgres"
 index_digest = "sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8"
 
 [mariadb]
@@ -106,7 +106,7 @@ index_digest = "sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f2576
 # as the browser. Every release vX.Y.Z and every pre-release holds the complete toolchain.
 # `architectures`: the ones the project builds (PLN-02, CTR-06); the build, uv.lock and scripts/update_toolchain cover
 # only these.
-repository = "unclefish870/aquarium-template-docker-python"
+repository = "unclefish870/aquarium-stack"
 architectures = ["x86_64", "aarch64"]
 # Where the images of the build live (SET-08): "registry" for the mirrors below, "local" for one .tar per image and
 # architecture in toolchain/images/ (local only and local first until the upload; scripts/mirror_images).

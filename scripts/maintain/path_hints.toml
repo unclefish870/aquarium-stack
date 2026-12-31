@@ -69,7 +69,7 @@ paths = [
 skills = ["aquarium-container"]
 
 [[area]]
-name = "aquarium-stack"
+name = "aquarium-packages"
 description = "Dependencies, lock files, licenses, and blocked tools"
 paths = [
     "pyproject.toml",
@@ -79,7 +79,7 @@ paths = [
     "config/build/licenses.toml",
     "config/build/blocked.toml",
 ]
-skills = ["aquarium-stack"]
+skills = ["aquarium-packages"]
 
 [[area]]
 name = "aquarium-documentation"

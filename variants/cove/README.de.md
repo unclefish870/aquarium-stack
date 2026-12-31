@@ -17,7 +17,7 @@ Was jede Variante von Aquarium mitbringt, von Aquarium Core bis zu den Regeln f�
 | **Ein Schreiber zur selben Zeit** | wer in die internen Datenbanken schreibt, die reines SQLite sind, steht in einer Warteschlange und kommt der Reihe nach dran; wer liest, wartet nie | [docs/data.md](../../docs/data.md) |
 | **Dokumente in SQLite** | Informationen ohne feste Struktur liegen in `dbm.sqlite3`, dem Schlüssel-Wert-Speicher auf SQLite, den Python mitbringt; eine Sicherung enthält sie als lesbares JSON | [docs/data.md](../../docs/data.md#documents) |
 | **Eine Cache-Stufe** | Aquarium Halo hat hier eine Stufe: Halo 1 hält im Speicher des Prozesses, was oft gelesen wird; bei einem einzigen Web-Worker gibt es niemanden, mit dem er ein Halo 2 teilen müsste | [docs/architecture.md](../../docs/architecture.md#caches-aquarium-halo) |
-| **Wenig Speicher** | rund 450 MB in Ruhe, ohne optionale Bausteine; mit ihnen kann es etwas mehr werden, und mit der Last steigt er | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
+| **Wenig Speicher** | rund 450 MB in Ruhe, ohne optionale Bausteine; mit ihnen kann es etwas mehr werden, und mit der Last steigt er; empfohlen für einen Container mit weniger als 1,5 GiB Speicher | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
 | **Eine externe Datenbank in einer Datei** | auf Wunsch eine SQLite-Datei auf einer lokalen Platte für die Arbeitsdaten | [docs/installation.md](../../docs/installation.md#external-database) |
 | **Zugriff vor Ort** | Menschen benutzen die Weboberfläche, Skripte und KI-Agenten die Kommandozeile auf dem Rechner; Zugriffstoken, OAuth-Clients und MCP von außen gehören zu Reef | [docs/cli.md](../../docs/cli.md) |
 | **Eine eigene Obergrenze** | `JOBS_MAX_PARALLEL` in `.env`, das jede Variante hat, begrenzt die Jobs, die zugleich laufen, bis hinunter auf einen; der Web-Worker braucht keine Grenze, denn es gibt nur einen | [docs/configuration.md](../../docs/configuration.md) |
@@ -29,6 +29,7 @@ Oberfläche, Jobs und Zeitpläne, Module, Anmeldung, Sicherung, Regeln und Tests
 
 - **[Aquarium Reef](../reef/README.de.md)**, wenn viele Leute das Programm zugleich benutzen, wenn Skripte oder
   KI-Agenten es von außen erreichen sollen oder wenn die Arbeitsdaten in PostgreSQL, MariaDB oder MySQL liegen.
+  Empfohlen ist es für einen Container mit mindestens 1,5 GiB Speicher.
 - **Aquarium Atoll**, wenn die Arbeit eine GPU oder mehrere eigene Container braucht. Es ist geplant.
 
 Wenn du unsicher bist, fang mit Cove an: Es kann später nach Reef umziehen, umgekehrt geht es nicht.

@@ -37,7 +37,7 @@ receives its own labeled issue at once.
 - `npm update <name>` takes the newest version, not the one that was released: check the version afterward.
 - After an update of `@tabler/core`: `python3 scripts/maintain/tabler_reference.py`. After every package update, the
   traps and guides of the skills that name the package follow, with a note "earlier so, now so" in the skill of its
-  area (`aquarium-frontend`, `aquarium-ui`, `aquarium-backend`, `aquarium-stack`).
+  area (`aquarium-frontend`, `aquarium-ui`, `aquarium-backend`, `aquarium-packages`).
 - The toolchain follows with `scripts/update_toolchain update`, followed immediately by
   `scripts/update_toolchain check-released`. If `check-released` exits 1 (a `from = "release"` file changed or was
   added, such as a new Playwright browser, a new `sqlite-multiwriter`, or a self-provided wheel), never fall back to

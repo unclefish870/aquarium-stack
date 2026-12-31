@@ -174,8 +174,12 @@ SQLite.
 | a team or more people at the same time; several modules; many or long jobs beside the web | Aquarium Reef |
 | other programs, scripts or AI agents are to reach the program from outside (`external_access`) | Aquarium Reef; Cove has no such door |
 | the working data lies in PostgreSQL, MariaDB or MySQL, or should | Aquarium Reef; Cove reads and writes a SQLite file only |
+| the machine can give the container less than 1.5 GiB of memory | Aquarium Cove |
 | a GPU or several containers of the program itself | none today; say so before anything is planned |
 
+- **Memory:** ask what the machine can give the container. Aquarium Reef is recommended from 1.5 GiB on, Aquarium Cove
+  below that. It is a recommendation, not a lock: when another row calls for Reef, say that its container should get
+  at least 1.5 GiB. More memory alone is no reason for Reef.
 - **In doubt between the two:** Cove when nothing in the lower rows applies, since it moves to Reef later with its data,
   its accounts and its modules. The other way there is none.
 - **Quality is no argument.** Both have the same interface, security, backup, rules and tests; they differ in how much

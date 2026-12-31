@@ -60,7 +60,7 @@ looks.
 | `playground/` not empty | `finish check` (PLN-20) | each topic's result into the records or an ADR; the folder deleted in a commit of its own |
 | suggestions left in `records/plan.md` | `finish check` (FIN-06) | each decided by the user and moved to `records/decisions.md` |
 | the template's picture in the banner | `finish check` (SET-10) | the program's name in `src/app/banner.txt` |
-| an entry of `targets.toml` no stage uses | nobody: read | `grep` its name in `Dockerfile` and `scripts/`; remove it with the tool's own command (`aquarium-stack`) |
+| an entry of `targets.toml` no stage uses | nobody: read | `grep` its name in `Dockerfile` and `scripts/`; remove it with the tool's own command (`aquarium-packages`) |
 | a document about something that is gone | nobody: read | delete or rewrite it; fix the links |
 
 - **Blocks go through prune.** `scripts/finish blocks --remove` removes a block's files, its workbench section, its

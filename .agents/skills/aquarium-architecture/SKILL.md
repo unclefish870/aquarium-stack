@@ -240,7 +240,7 @@ All in [rules-architecture.md](references/rules-architecture.md) and [rules-bloc
 Close by: CLI-01, CLI-02 (in `aquarium-backend`); DAT-01, DAT-03, DAT-13, DAT-14, DAT-17 (in `aquarium-data`); QUA-09,
 QUA-13 (in `aquarium-testing`); PLN-05, PLN-10 (in `aquarium-planning`); SET-03 (in `aquarium-setup`); FIN-06 (in
 `aquarium-closing`); DOC-03, DOC-14 (in `aquarium-documentation`); PRI-11, PRI-13 (in `aquarium-main`); STK-06 (in
-`aquarium-stack`).
+`aquarium-packages`).
 
 ## 12. Traps
 

@@ -1,6 +1,6 @@
-<!-- Body for an issue in the template repository unclefish870/aquarium-template-docker-python (REV-05), with the
+<!-- Body for an issue in the template repository unclefish870/aquarium-stack (REV-05), with the
 headings of its issue form "Rule feedback". Show the complete text to the user before sending. Send only with consent,
-with `gh issue create --repo unclefish870/aquarium-template-docker-python --title "<title>" --body-file <file>` or as
+with `gh issue create --repo unclefish870/aquarium-stack --title "<title>" --body-file <file>` or as
 a prefilled link to the form (guide-handover.md of aquarium-closing). No project code, data, names or paths. Written
 in English. -->
 ### Aquarium version

@@ -9,10 +9,20 @@
     "reef": "0c535e17e7e4c1d68560a98ca46e6cbdd2855ec24f3c58ab7228cd928ec1253c",
     "why": "changed in reef, and no twin came apart"
   },
+  ".agents/skills/aquarium-container/references/guide-deploy.md": {
+    "cove": "870c8332ee560bf97ed47e9ad2308c5403982111563a9e76c16bcc360a7e663c",
+    "reef": "f87dc10489e9925cba2282bc7f5641405726a6f641de07856152a0de0756420a",
+    "why": "changed in reef, and no twin came apart"
+  },
   ".agents/skills/aquarium-container/references/guide-image.md": {
     "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
-    "reef": "d2c6e70d76891641e94126b17fbb1c7b45cc3800cee9d9cc79d02e35fed5c49f",
-    "why": "Cove beside Reef: the state before its first release"
+    "reef": "568633bc804cf5ceca13c629b3706e7d412472663e7032dc200cecc9df3fa716",
+    "why": "changed in reef, and no twin came apart"
+  },
+  ".agents/skills/aquarium-container/references/rules-container.md": {
+    "cove": "870c8332ee560bf97ed47e9ad2308c5403982111563a9e76c16bcc360a7e663c",
+    "reef": "10ed6a6ec33392bff8f9510e00da7359835021879aaf1e5c6e06ddec28dc7a21",
+    "why": "changed in every variant"
   },
   ".agents/skills/aquarium-data/references/rules-data-formats.md": {
     "reef": "37599bb16192f66b1a08608fb6bad945e7bcc9227dc1b54e8da096a887b5b505",
@@ -44,12 +54,12 @@
     "reef": "9105216bc65bc6982dc18932dd79fa3aea84a3bc25ba3257954d530924f81556",
     "why": "changed in reef, and no twin came apart"
   },
-  ".agents/skills/aquarium-stack/references/guide-updates.md": {
+  ".agents/skills/aquarium-packages/references/guide-updates.md": {
     "reef": "e8e5f8f7c574169e810cb8f58f05704c995f1bc1947e71e796310853513a6342",
     "cove": "d07c08e94a5f958cc3360fd3692ef6e4bf5938e0d260ae764b42e2c213247a96",
     "why": "changed in every variant"
   },
-  ".agents/skills/aquarium-stack/references/rules-stack.md": {
+  ".agents/skills/aquarium-packages/references/rules-stack.md": {
     "reef": "54d40676e747be778dd9a6c82eb38609b174c6d803887bbabd1efd5535ddf0f8",
     "cove": "c9cb2c65dab6dee394656acfe7b89082af9b5ec43dd7191d81b2c748ff715a16",
     "why": "changed in every variant"
@@ -106,8 +116,8 @@
   },
   "config/build/targets.toml": {
     "cove": "7b67ab370b81acbf1c50b841ed1a81769b1e7a523f27c10661a2109c3e194c76",
-    "reef": "a9de7dff654471647c66b4e1f7292c7c43c6a0ddf842734348c3bbe31057c0e7",
-    "why": "Cove beside Reef: the state before its first release"
+    "reef": "20118ea73123374b09b1ce25ab11c042448cef7d34351a60678163c0d7e721ef",
+    "why": "changed in reef, and no twin came apart"
   },
   "config/settings/settings.xml": {
     "cove": "cc181291ee58fb0d78ef519c6bc5858e2cf915a27f90d0a3fcca94656ce14bd0",
@@ -216,13 +226,13 @@
     "why": "Cove beside Reef: the state before its first release"
   },
   "docs/installation.md": {
-    "cove": "abd3fa6a164f4cde2fb0e0decd13fa21382745ffb6ee99411bbb82d09f9477e1",
-    "reef": "31a5b1b1881f2ce1a65cd54d60a1ac9630e9e98f0e9bbc4a053a091cb1b79349",
-    "why": "changed in cove, and no twin came apart"
+    "cove": "77482a4662599691c8804eeea42d3d4f87a5bf12463bb250c8e328242b00d5c0",
+    "reef": "6a9226b48b61b1d0d1e50c1702fb7fbc3e62d2c3e70d7807eecbc5d381c4db86",
+    "why": "changed in every variant"
   },
   "docs/operations.md": {
-    "cove": "6533a2e3a7b4ab89d8c63faf99819137f819dd6006ed027a71c2ba14c68fbdde",
-    "reef": "1c726cfab9ddd3ad473bcaed6a39fd5f960577f38734a68cdd3034ac6d0a193b",
+    "cove": "f00c19b36921ff7dad2ca4f4feadd6cd0747d42a47dfc2d383b69673a2cd049f",
+    "reef": "7e212e7a45dc66ff5e713979cbc594ec6d835aa2fefaf6287425b0e0c1c8aba4",
     "why": "changed in every variant"
   },
   "docs/security.md": {
@@ -881,7 +891,7 @@
   },
   "the variant's skill": {
     "cove": "d789a7c9572e3b588f0277135e1b17693ef10f019eeb37fb89f63f694b9816f0",
-    "reef": "c3bbcc2d85fc2b5d93a014ea05ec879dd61741edea028159392d1ced01886f73",
-    "why": "changed in every variant"
+    "reef": "8da79ec6cbb5c986c15ea80bee058cfdb4158c0375c0e8da3589b2a2548deaaa",
+    "why": "changed in reef, and no twin came apart"
   }
 }

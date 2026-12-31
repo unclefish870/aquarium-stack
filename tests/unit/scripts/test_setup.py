@@ -458,7 +458,7 @@ def test_check_start_flags_template_git_remote(tmp_path: Path) -> None:
         "remote",
         "add",
         "origin",
-        "https://github.com/unclefish870/aquarium-template-docker-python.git",
+        "https://github.com/unclefish870/aquarium-stack.git",
     ]
     subprocess.run(cmd, cwd=repo, check=True)  # noqa: S603 - a fixed command line of the test
     problems = setup_tool.check_start(repo)
@@ -550,7 +550,7 @@ def _assert_the_documents_speak_about_the_project(repo: Path) -> None:
         assert not (repo / gone).exists(), gone
     installation = (repo / "docs" / "installation.md").read_text(encoding="utf-8")
     assert "git clone https://github.com/janedoe/ledger-box.git\ncd ledger-box\n" in installation
-    assert "aquarium-template-docker-python" not in installation
+    assert "aquarium-stack" not in installation
     assert "For a project of your own" not in installation
     faq = (repo / "docs" / "faq.md").read_text(encoding="utf-8")
     assert "Atoll" not in faq
@@ -592,7 +592,7 @@ def test_the_installation_names_the_project_s_source(
     text = (tmp_path / "docs/installation.md").read_text(encoding="utf-8")
     if TEMPLATE:
         assert expected in text
-        assert "aquarium-template-docker-python" not in text
+        assert "aquarium-stack" not in text
 
 
 def _assert_project_owner_and_core_green(repo: Path, report: setup_tool.SetupReport) -> None:
@@ -626,7 +626,7 @@ def _assert_project_owner_and_core_green(repo: Path, report: setup_tool.SetupRep
     # REL-11, SET-04: the template's own policy is gone, the project's skeleton takes its place.
     security = (repo / "SECURITY.md").read_text(encoding="utf-8")
     assert "ledger-box" in security
-    assert "aquarium-template-docker-python" not in security
+    assert "aquarium-stack" not in security
 
 
 @pytest.mark.texts
@@ -1215,7 +1215,7 @@ def test_local_only_keeps_every_archived_file_in_git_and_names_no_repository(
         not in tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     )
     dockerfile = (repo / "Dockerfile").read_text(encoding="utf-8")
-    assert "aquarium-template-docker-python" not in dockerfile
+    assert "aquarium-stack" not in dockerfile
     assert 'org.opencontainers.image.source=""' in dockerfile
     # A second run writes the same block once.
     setup_tool._track_in_git(repo, archived)

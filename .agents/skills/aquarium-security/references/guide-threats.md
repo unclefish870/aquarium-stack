@@ -50,7 +50,7 @@ Example: a module `photos` reads pictures from an external folder, takes their d
    the tool's absolute path in the image, the arguments as a list, `-json` for a parseable answer, the output parsed into
    `PhotoFacts`; a key it does not know is ignored, a value of the wrong type is `tool_output_invalid`. It describes
    itself (`name`, `path`, `facts()`) for the tool directory; the tool is added to the image as `aquarium-container`
-   and `aquarium-stack` describe.
+   and `aquarium-packages` describe.
 
    ```python
    EXIFTOOL = Path("/usr/bin/exiftool")

@@ -100,7 +100,7 @@ add their own remarks. The text:
 
 - contains no project code, data, names or paths,
 - is shown to the user in full before sending,
-- is sent as an issue to the template repository `unclefish870/aquarium-template-docker-python`, matching the fields
+- is sent as an issue to the template repository `unclefish870/aquarium-stack`, matching the fields
   of its issue form, with `gh issue create` or a prefilled link to the form, only with the user's consent.
 
 A standing go of the user for such reports (GIT-10) replaces the question and the showing within its scope: the agent

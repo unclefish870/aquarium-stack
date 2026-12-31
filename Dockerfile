@@ -498,11 +498,11 @@ LABEL org.opencontainers.image.title="aquarium" \
       org.opencontainers.image.description="Aquarium: rule set and template for building larger Python programs as Docker containers with any AI tool." \
       org.opencontainers.image.version="1.6.0" \
       org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.source="https://github.com/unclefish870/aquarium-template-docker-python" \
-      org.opencontainers.image.url="https://github.com/unclefish870/aquarium-template-docker-python" \
-      org.opencontainers.image.documentation="https://github.com/unclefish870/aquarium-template-docker-python#for-ai-agents-and-scripts" \
+      org.opencontainers.image.source="https://github.com/unclefish870/aquarium-stack" \
+      org.opencontainers.image.url="https://github.com/unclefish870/aquarium-stack" \
+      org.opencontainers.image.documentation="https://github.com/unclefish870/aquarium-stack#for-ai-agents-and-scripts" \
       aquarium.commands="aquarium --help --json" \
-      aquarium.cli-reference="https://github.com/unclefish870/aquarium-template-docker-python/blob/main/docs/cli.md" \
+      aquarium.cli-reference="https://github.com/unclefish870/aquarium-stack/blob/main/docs/cli.md" \
       aquarium.llms="/llms.txt"
 # aquarium:begin block external-access
 LABEL aquarium.api="/api/openapi.json" \

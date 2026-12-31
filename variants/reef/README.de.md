@@ -17,15 +17,15 @@ Was jede Variante von Aquarium mitbringt, von Aquarium Core bis zu den Regeln f�
 | **Viele Schreiber zugleich** | jeder Prozess schreibt zur selben Zeit in die internen Datenbanken, über sqlite-multiwriter; ein Datenbankserver ist dafür nicht nötig | [docs/data.md](../../docs/data.md) |
 | **Dokumente mit einem Schreiber** | Informationen ohne feste Struktur liegen in TinyDB, jeder Prozess liest sie aus seinem eigenen Speicher, und ein Schreiber von Aquarium Core, der Scribe, schreibt sie für alle | [docs/architecture.md](../../docs/architecture.md#processes) |
 | **Ein Cache, den die Prozesse teilen** | Aquarium Halo hat hier zwei Stufen: Halo 1 in jedem Prozess, Halo 2 für den ganzen Container auf einem tmpfs | [AQUARIUM_CORE.md](../../AQUARIUM_CORE.md#the-tank-and-its-parts) |
-| **Speicher, der der Last folgt** | rund 600 MB in Ruhe, ohne optionale Bausteine; mit ihnen kann es etwas mehr werden, und mit der Last und der Zahl der Web-Worker steigt er | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
+| **Speicher, der der Last folgt** | rund 600 MB in Ruhe, ohne optionale Bausteine; mit ihnen kann es etwas mehr werden, und mit der Last und der Zahl der Web-Worker steigt er; empfohlen sind mindestens 1,5 GiB Speicher für den Container | [docs/operations.md](../../docs/operations.md#capacity-and-memory) |
 | **Externe Datenbanken** | PostgreSQL, MariaDB, MySQL oder eine SQLite-Datei für die Arbeitsdaten, und eine Sicherung bringt die Daten von jeder in jede andere | [Datenbank wechseln, Daten behalten](../../README.de.md#datenbank-wechseln-daten-behalten) |
 | **Zugriff von außen** | Zugriffstoken, OAuth-Clients, MCP für KI-Agenten und eine API-Referenz, als Baustein | [docs/api.md](../../docs/api.md) |
 | **Eine eigene Obergrenze** | `WEB_MAX_WORKERS` in `.env` begrenzt die Web-Worker, wenn Reef weniger vom Rechner nehmen soll; `JOBS_MAX_PARALLEL`, das jede Variante hat, begrenzt ebenso die Jobs; das Minimum ist bei beiden immer 2, auch wenn du 1 einstellst | [docs/configuration.md](../../docs/configuration.md) |
 
 ## Wann eine andere Variante besser passt
 
-- **[Aquarium Cove](../cove/README.de.md)**, wenn dein Programm klein ist und wenige Benutzer hat. Es kann später nach
-  Reef umziehen, mit deinem Code und deinen Daten.
+- **[Aquarium Cove](../cove/README.de.md)**, wenn dein Programm klein ist und wenige Benutzer hat oder der Container
+  weniger als 1,5 GiB Speicher bekommt. Es kann später nach Reef umziehen, mit deinem Code und deinen Daten.
 - **Aquarium Atoll**, wenn die Arbeit eine GPU oder mehrere eigene Container braucht. Es ist geplant.
 
 ## Damit anfangen

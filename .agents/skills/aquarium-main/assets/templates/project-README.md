@@ -92,5 +92,5 @@ Third-party components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Credits
 
-Built with [Aquarium](https://github.com/unclefish870/aquarium-template-docker-python) (MIT, Copyright (c) 2026 Andreas
+Built with [Aquarium](https://github.com/unclefish870/aquarium-stack) (MIT, Copyright (c) 2026 Andreas
 Manz [unclefish870]).

@@ -159,7 +159,7 @@ command: [guide-decoupling.md](references/guide-decoupling.md).
 
 All in [rules-setup-milestone.md](references/rules-setup-milestone.md). Close by: PLN-05, PLN-14, PLN-18, PLN-19 (in
 `aquarium-planning`); BLK-02 to BLK-05 (in `aquarium-architecture`); CTR-12 (in `aquarium-container`); REL-02, REL-03,
-REL-08 (in `aquarium-release`); LIC-01, LIC-05 (in `aquarium-stack`); DOC-03, DOC-04, DOC-06, DOC-08, DOC-11 (in
+REL-08 (in `aquarium-release`); LIC-01, LIC-05 (in `aquarium-packages`); DOC-03, DOC-04, DOC-06, DOC-08, DOC-11 (in
 `aquarium-documentation`); GIT-02, GIT-03, GIT-08, GIT-09, GIT-10, GIT-12 (in `aquarium-workflow`); QUA-14 (in
 `aquarium-testing`); CLI-05 (in `aquarium-backend`); BAK-08 (in `aquarium-data`); CNV-06 (in `aquarium-conversion`);
 FIN-10 (in `aquarium-closing`).

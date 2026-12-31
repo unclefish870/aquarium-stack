@@ -1,6 +1,6 @@
 # Server side of the interfaces (UI)
 
-The web server and its processes, the Django pages outside the Vue app, notifications, `/llms.txt`, the HTTP API generated from the catalog, uploads and downloads, and calls to other services. The tools and their rules of use are in `aquarium-stack` (STK-02); the CLI has its own file (`rules-cli.md`). Load this file whenever the server side of the web interface or the API is planned, built or changed.
+The web server and its processes, the Django pages outside the Vue app, notifications, `/llms.txt`, the HTTP API generated from the catalog, uploads and downloads, and calls to other services. The tools and their rules of use are in `aquarium-packages` (STK-02); the CLI has its own file (`rules-cli.md`). Load this file whenever the server side of the web interface or the API is planned, built or changed.
 
 Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies when**; a rule without **Applies when** always applies (PRI-10).
 

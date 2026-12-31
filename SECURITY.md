@@ -7,7 +7,7 @@ setup step writes; this file applies only to the template.
 
 Please report a vulnerability privately, never in a public issue, discussion or pull request: on GitHub, open this
 repository's **Security** tab and choose **Report a vulnerability**, or go straight to the
-[form for a new advisory](https://github.com/unclefish870/aquarium-template-docker-python/security/advisories/new).
+[form for a new advisory](https://github.com/unclefish870/aquarium-stack/security/advisories/new).
 Only you and the maintainers see the report and everything said about it until a fix is out.
 
 Please include what you can:
