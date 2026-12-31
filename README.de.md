@@ -29,9 +29,9 @@
 
 <p align="center">
   Dein KI-Agent baut das Programm. Aquarium bringt den getesteten 24/7-Kern und die Regeln, um darauf zu bauen: strenge
-  Regeln, erst planen, dann programmieren, und echte Qualitätsprüfungen. Mit Django, Granian, Vue und Tabler bringt
-  es CLI, HTTP-API, MCP (Reef, Atoll), Hintergrundjobs und Backups mit und lässt dir volle Freiheit für deine eigene
-  Logik.
+  Regeln, erst planen, dann programmieren, und echte Qualitätsprüfungen. Mit Django, Granian, Vue, Tabler und vielem
+  mehr bringt es CLI, HTTP-API, MCP (Reef, Atoll), Hintergrundjobs und Backups mit und lässt dir volle Freiheit für
+  deine eigene Logik.
 </p>
 
 <p align="center">

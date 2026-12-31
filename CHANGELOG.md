@@ -43,6 +43,7 @@ after the other and skip none.
 
 ### Fixed
 
+- **An update of the code** brings `toolchain/README.md` too, from the next version on (#195).
 - **A command that only reads** may have every reading verb and still answer `GET`; a project no longer has to change a
   test of Aquarium Core for it (#197).
 - **Documents and skills** say again what the program does, among them the recommendation of a variant and the
@@ -56,25 +57,29 @@ version directly before is tried. The files come from the tag `v1.6.1` of the te
 steps 1 to 7 are one commit, `fix(core): update to Aquarium 1.6.1`: the older code does not know the new name of the
 skill `aquarium-stack`, so the rules alone never turn green. **The update is done only when step 8 is.**
 
-1. [all] **The project's own files first,** while their old places exist: `scripts/update_toolchain fetch --arch all`
-   with the script the project still has. In `config/build/targets.toml` note every `from = "release"` entry that
-   Aquarium does not have: only these are the project's own.
+1. [all] **The project's own files first,** while their old places exist. In `config/build/targets.toml` note every
+   `from = "release"` entry that Aquarium does not have: only these are the project's own. Only when there are some, run
+   `scripts/update_toolchain fetch --arch all` with the script the project still has, and look that each of them lies in
+   `toolchain/`. A file of Aquarium that fails to load there does not matter: step 6 takes it from Aquarium.
 2. [all] **Everything else, in one merge.** Lay out the code of both versions as the project has it, with an empty
    folder beside the project: `scripts/update_standards code --old 1.6.0 --target ../aquarium-code`. Stage what the
    update of the rules changed, `git add --all`, and let Git merge the difference: `git fetch ../aquarium-code`, then
    `git cherry-pick --no-commit FETCH_HEAD`. Where both sides changed a file, show the user both and keep the project's
-   change. In `config/build/targets.toml` take Aquarium's side and keep of the project only `[toolchain] repository` and
-   `architectures`, and the entries of its own files. The lock files are taken from Aquarium and fitted to the project,
-   as section 5 of `.agents/skills/aquarium-release/references/guide-standards.md` says.
+   change, above all its own name and address. In the conflicts of `config/build/targets.toml` take Aquarium's side, and
+   keep of the project only `[toolchain] repository` and `architectures`, and the entries of its own files. The lock
+   files are taken from Aquarium and fitted to the project, as section 5 of
+   `.agents/skills/aquarium-release/references/guide-standards.md` says.
 3. [all] **The new names:** search the project's own files for `aquarium-stack/` and `aquarium-stack` as the name of the
    skill, which is `aquarium-packages` now. Images of Aquarium that its own files, scripts or deployment name are now
    `ghcr.io/unclefish870/aquarium-stack/debian`, `…/uv` and `…/postgres`, with the same digests.
 4. [all] **Nothing of Aquarium's toolchain stays in the project.** In `config/build/targets.toml` no line `release =
    "toolchain-…"` and no `images = …` in `[toolchain]` is left. Aquarium's files leave Git (`git rm --cached
    toolchain/<folder>/<file>`), and so do their lines in `.gitignore` and in `config/build/blocks.toml`. Delete the
-   folder `toolchain/images/`. Search the project's documents, `AGENTS.md` and `records/plan.md` for `mirror_images`,
-   `upload`, `decoupl` and `toolchain-`, and bring them to the new way; decisions in `records/decisions.md` and ADRs
-   stay and get a new entry that replaces them.
+   folder `toolchain/images/`. Two files the merge does not bring: take `toolchain/README.md` from the tag, and with
+   GitHub write `.github/dependabot.yml` anew from `.agents/skills/aquarium-main/assets/templates/dependabot.yml`,
+   keeping what the project added to it. Search the project's documents, `AGENTS.md` and `records/plan.md` for
+   `mirror_images`, `update_toolchain upload`, `--decouple-repo` and `toolchain-<date>`, and bring them to the new way;
+   decisions in `records/decisions.md` and ADRs stay and get a new entry that replaces them.
 5. [all] **Only with own files from step 1:** ask the user whether there is one release that is always current
    (`own_files = "one"`) or one per version (`"versions"`); a project that publishes is asked nothing. Then
    `scripts/update_toolchain stage`, and with the user's yes `stage --confirm`. Without GitHub they stay in Git.

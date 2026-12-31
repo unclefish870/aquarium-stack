@@ -2060,6 +2060,8 @@ def test_a_project_takes_the_files_of_aquarium_from_its_release(tmp_path: Path) 
     )
     checked = _run_ut(project, tools, "check-released")
     assert checked.returncode == 0, checked.stderr
+    # Its own repository is not asked: it may not be on GitHub yet.
+    assert "owner/repo" not in (state_file.parent / "calls.log").read_text(encoding="utf-8")
     assert "nothing to stage" in _run_ut(project, tools, "stage").stderr
     (state_file.parent / "calls.log").unlink()
     done = _run_ut(project, tools, "fetch", "--arch", "x86_64")

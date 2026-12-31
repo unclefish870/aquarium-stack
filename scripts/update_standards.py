@@ -80,6 +80,7 @@ STEP_FOR = re.compile(r"\d+\. \[([A-Za-z]+(?:, [A-Za-z]+)*)\] ")
 # What the project's own commands write after an update; two versions of it only make conflicts.
 _WRITTEN_ANEW = (*prune.GENERATED_LATER, "THIRD_PARTY_NOTICES.md", "reference/seed/reference.*")
 _SUMMARY_LINES = 12
+_TOOLCHAIN_TEXTS = ("toolchain/README.md", "toolchain/.dockerignore")
 _ISSUES_FIXED = "**Issues fixed:** "
 # Tool settings go and come with their tool in setup/prune, yet stay project-editable afterward so
 # standards updates never overwrite a project's own permissions or hooks (SET-05).
@@ -854,6 +855,11 @@ def _as_the_project(root: Path, template: Path, target: Path, variant: str, *, r
             leaves them out, since `apply` brings them.
     """
     prune.copy_files(template, target)
+    # The files in toolchain/ are loaded, never copied; only its texts belong to the code.
+    for name in _TOOLCHAIN_TEXTS:
+        if (template / name).is_file():
+            (target / name).parent.mkdir(exist_ok=True)
+            shutil.copy2(template / name, target / name)
     prune.choose_variant(target, variant)
     mine, theirs = prune.load_manifest(root), prune.load_manifest(target)
     blocks, languages, pointers = (
