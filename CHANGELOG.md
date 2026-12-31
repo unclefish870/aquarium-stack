@@ -6,9 +6,9 @@ All notable changes to Aquarium are documented in this file.
 
 ### Highlights
 
-Aquarium is now the one safe source of what comes with it: a project loads the toolchain and the images from Aquarium's
-releases and copies nothing any more. This update moves existing projects over completely, so take every version one
-after the other and skip none.
+Aquarium is now the one safe source of what comes with it: a project loads the toolchain from Aquarium's releases and
+keeps no copies any more, neither of it nor of the images. This update moves existing projects over completely, so take
+every version one after the other and skip none.
 
 ### Added
 
@@ -20,8 +20,10 @@ after the other and skip none.
 
 ### Changed
 
-- **The toolchain and the images come from Aquarium** (REL-01, SET-07, SET-08): `scripts/setup` copies nothing any more,
-  and `scripts/mirror_images`, `scripts/update_toolchain upload` and `--decouple-repo` are gone (#195).
+- **A project copies nothing of Aquarium any more** (REL-01, SET-07, SET-08): the toolchain comes from Aquarium's
+  releases, the images from their official registries, with Aquarium's copies as the safe source behind them.
+  `scripts/setup` copies nothing, and `scripts/mirror_images`, `scripts/update_toolchain upload` and `--decouple-repo`
+  are gone (#195).
 - **The container images of Aquarium have new names:** `ghcr.io/unclefish870/aquarium-stack/debian`, `…/uv` and
   `…/postgres`. Their digests are the same.
 - **Whose update a package is** (REL-02): the border is Aquarium's template. An update that needs no adapting there the
@@ -43,7 +45,8 @@ after the other and skip none.
 
 ### Fixed
 
-- **An update of the code** brings `toolchain/README.md` too, from the next version on (#195).
+- **An update of the code** brings `toolchain/README.md` and `toolchain/.dockerignore` too, from the next version on
+  (#195).
 - **A command that only reads** may have every reading verb and still answer `GET`; a project no longer has to change a
   test of Aquarium Core for it (#197).
 - **Documents and skills** say again what the program does, among them the recommendation of a variant and the
@@ -74,16 +77,17 @@ skill `aquarium-stack`, so the rules alone never turn green. **The update is don
    `ghcr.io/unclefish870/aquarium-stack/debian`, `…/uv` and `…/postgres`, with the same digests.
 4. [all] **Nothing of Aquarium's toolchain stays in the project.** In `config/build/targets.toml` no line `release =
    "toolchain-…"` and no `images = …` in `[toolchain]` is left. Aquarium's files leave Git (`git rm --cached
-   toolchain/<folder>/<file>`), and so do their lines in `.gitignore` and in `config/build/blocks.toml`. Delete the
-   folder `toolchain/images/`. Two files the merge does not bring: take `toolchain/README.md` from the tag, and with
+   toolchain/<folder>/<file>`), and so do their lines in `.gitignore` and in `config/build/blocks.toml`; with GitHub the
+   same goes for the project's own files, which step 5 puts into their release. Delete the folder `toolchain/images/`.
+   Three files the merge does not bring: take `toolchain/README.md` and `toolchain/.dockerignore` from the tag, and with
    GitHub write `.github/dependabot.yml` anew from `.agents/skills/aquarium-main/assets/templates/dependabot.yml`,
    keeping what the project added to it. Search the project's documents, `AGENTS.md` and `records/plan.md` for
    `mirror_images`, `update_toolchain upload`, `--decouple-repo` and `toolchain-<date>`, and bring them to the new way;
    decisions in `records/decisions.md` and ADRs stay and get a new entry that replaces them.
-5. [all] **Only with own files from step 1:** ask the user whether there is one release that is always current
-   (`own_files = "one"`) or one per version (`"versions"`); a project that publishes is asked nothing. Then
-   `scripts/update_toolchain stage`, and with the user's yes `stage --confirm`. Without GitHub they stay in Git.
-   Everything is in: `.agents/skills/aquarium-setup/references/guide-own-files.md`.
+5. [all] **Only with own files from step 1.** Without GitHub they stay in Git, and nothing else is to do. With GitHub
+   ask the user whether there is one release that is always current (`own_files = "one"`) or one per version
+   (`"versions"`); a project that publishes is asked nothing. Then `scripts/update_toolchain stage`, and with the user's
+   yes `stage --confirm`. Everything is in: `.agents/skills/aquarium-setup/references/guide-own-files.md`.
 6. [all] **What is written from them:** `scripts/update_toolchain fetch --arch all`, `scripts/licenses generate`,
    `scripts/dev python scripts/generate_docs.py`, and `scripts/dev bash -c 'ruff check --fix-only --select I src tests
    scripts && ruff format src tests scripts'`. Then `scripts/update_toolchain check-released` is green.
