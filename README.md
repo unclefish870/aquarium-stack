@@ -493,6 +493,8 @@ So a command, its endpoint (Cove, Reef) and its MCP tool (Reef) can never drift 
 The steps for a new function are in [docs/architecture.md](docs/architecture.md#a-new-function), every command is in
 [docs/cli.md](docs/cli.md).
 
+<a id="for-ai-agents-and-scripts"></a>
+
 ## Built for AI agents
 
 The whole template is written so that an agent knows how to work here from its first message.

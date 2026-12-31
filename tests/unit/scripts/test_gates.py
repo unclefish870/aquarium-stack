@@ -528,6 +528,47 @@ def test_the_tests_use_the_threads_the_memory_has_room_for(
     assert ran.split() == [tests, heavy]
 
 
+@pytest.mark.parametrize(
+    ("meminfo", "place"),
+    [
+        ("MemAvailable:        0 kB\n", "disk"),
+        ("MemAvailable:  8999999 kB\n", "disk"),
+        ("MemAvailable:  9000000 kB\n", "memory"),
+        ("MemTotal: 64000000 kB\nMemAvailable: 60000000 kB\n", "memory"),
+        ("MemTotal: 64000000 kB\n", "disk"),  # a system that does not tell it
+        (None, "disk"),
+    ],
+)
+def test_the_files_of_the_tests_lie_on_the_disk_when_memory_is_short(
+    tmp_path: Path, meminfo: str | None, place: str
+) -> None:
+    """QUA-14: in memory with more than 8 GB free, else on the disk: no run stops for lack of it."""
+    if meminfo is not None:
+        (tmp_path / "meminfo").write_text(meminfo, encoding="utf-8")
+    function = _function("test_files").replace("echo /tmp", "echo memory")
+    script = f'set -euo pipefail\nON_DISK=disk\n{function}\ntest_files "$1"'
+    assert _bash(script, "meminfo", cwd=tmp_path, env=GIT_ENV).strip() == place
+
+
+@pytest.mark.parametrize(
+    ("env", "place"),
+    [
+        ({"AQUARIUM_DEV_CONTAINER": "1"}, "chosen"),
+        ({"AQUARIUM_DEV_CONTAINER": "1", "TMPDIR": "given"}, "given"),
+        ({}, "unset"),
+    ],
+)
+def test_a_given_place_for_the_files_of_the_tests_stays(
+    tmp_path: Path, env: dict[str, str], place: str
+) -> None:
+    """QUA-14: `scripts/gates` chooses it in the dev container only, and never over `TMPDIR`."""
+    lines = GATES.read_text(encoding="utf-8").splitlines()
+    chosen = [line for line in lines if line.startswith("inside()") or "export TMPDIR" in line]
+    script = "test_files() { echo chosen; }\n" + "\n".join(chosen) + "\necho ${TMPDIR:-unset}"
+    outside = {k: v for k, v in GIT_ENV.items() if k not in {"AQUARIUM_DEV_CONTAINER", "TMPDIR"}}
+    assert _bash(script, cwd=tmp_path, env=outside | env).strip() == place
+
+
 @pytest.mark.parametrize("cpus", [1, 2, 4, 8, 12, 16, 64])
 def test_a_copy_gets_the_threads_of_its_heavy_test(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cpus: int

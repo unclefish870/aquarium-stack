@@ -346,8 +346,9 @@ tests run for every command anyway). `type job` shows each step: `ShowJob` in
 
 The web interface is one Vue app, `/app/`, built by Vite into hashed files that the image serves (UI-05, UI-10). It
 reads and changes everything through the HTTP API with the generated client (`frontend/src/api/generated.ts`, UI-18).
-Three small Vue islands of their own bundle serve the setup, the sign-in and the signed-out page; Django renders only
-these frames and the error and maintenance pages (UI-03).
+Small Vue islands of their own bundle serve the setup, the sign-in and the signed-out page; Django renders only the
+frames of the islands and the error and maintenance pages (UI-03).
+One more island is the page on which a user gives a client access from outside. <!-- aquarium:block external-access -->
 
 | Folder of `frontend/src/` | Holds |
 | --- | --- |
@@ -358,6 +359,7 @@ these frames and the error and maintenance pages (UI-03).
 | `pages/` | the script of the Django error and maintenance pages |
 | `charts/`, `logview/`, `transfer/` | charts, the log view, uploads and downloads |
 | `islands/` | the setup, sign-in and signed-out pages |
+| `outside/` | the page of the consent and the views of the access from outside | <!-- aquarium:block external-access -->
 | `styles/` | Tabler's Sass, the tokens of `ui.json` and the modern layer |
 | `workbench/` | the style guide, only in a development build (UI-12) |
 | one folder per building block | the block's part of the interface, removed with it |

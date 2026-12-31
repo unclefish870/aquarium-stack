@@ -31,7 +31,7 @@ own.
    with a CVE where it applies. You are credited as the reporter, if you wish.
 
 A project built from the template takes fixes to the skills and rules with `scripts/update_standards`; a fix to the code
-of the foundation comes as migration notes in the release, and the project's agent carries it out as a step of its own
+of the foundation comes as steps under "Code changes" in the release, and the project's agent carries them out
 ([docs/build.md](docs/build.md#standards-updates)).
 
 ## Supported versions

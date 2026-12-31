@@ -126,7 +126,8 @@ noticeably longer (QUA-14).
 - While working, only the tests of what changed: `scripts/dev pytest tests/unit/modules/invoices`, `scripts/dev
   scripts/vue.py related src/invoices/InvoicesView.vue`; never a whole level in between. They are for the loop; `check`,
   once at the end, decides whether the step is done. What was green on the same files is not run again (QUA-14).
-- Spare the computer and its SSD: no run to be sure, never two large ones at once, in memory what fits there (QUA-14).
+- Spare the computer and its SSD: no run to be sure, never two large ones at once, as much as possible in memory. Where
+  memory is short, the disk is used; nothing stops because of it (QUA-14).
 
 Reading a red gate, coverage and surviving mutants, a flaky test, a gate over its budget:
 [guide-gates.md](references/guide-gates.md).

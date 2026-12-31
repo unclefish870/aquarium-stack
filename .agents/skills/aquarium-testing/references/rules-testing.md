@@ -220,10 +220,12 @@ excluded from every gate except gitleaks (PLN-20).
 
 **Spare the computer and its SSD.** A run starts only when it answers a question that is still open, never to be sure.
 It is as short and as light as that question allows. What quality and security need is tested, no less and no more.
-What can lie in memory lies there: databases, volumes, copies, temporary files; when the memory does not suffice, the
-disk is used. Two large runs (a `check`, `verify`, `full` or `mutation`, an image build, an end-to-end script) never go
-on at the same time on one computer; the parts of one run may. An image is built only when what goes into it has
-changed. Beyond what the gates do themselves, the agent measures nothing unless the user asks for it.
+As much as possible lies in memory: databases, volumes, copies, temporary files. When the computer has too little memory
+for that, the disk is used instead: no run and no project ever stops only because memory is short. `scripts/gates` does
+so by itself when 8 GB or less are free, a single test with `scripts/dev env TMPDIR=/var/tmp pytest <file>`. Two large
+runs (a `check`, `verify`, `full` or `mutation`, an image build, an end-to-end script) never go on at the same time on
+one computer; the parts of one run may. An image is built only when what goes into it has changed. Beyond what the gates
+do themselves, the agent measures nothing unless the user asks for it.
 
 **Several agents at once** (sub-agents, parallel sessions, worktrees; when and how many: AUT-12) share one machine,
 and each heavy run takes all of it. A helper agent runs only `fast`, through the commit hook, and hands its branch
