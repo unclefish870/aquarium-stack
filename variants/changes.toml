@@ -56,3 +56,14 @@ files = [
 issue = 188
 variants = ["reef"]
 files = ["reference/seed/reference.tinydb"]
+
+[[change]]  # older mistakes in the documents and skills, and the disk when the memory is too small for the tests
+issue = 193
+variants = ["cove", "reef"]
+files = [
+    ".agents/skills/aquarium-container/references/guide-deploy.md", ".agents/skills/aquarium-frontend/SKILL.md",
+    ".agents/skills/aquarium-packages/references/rules-stack.md", ".agents/skills/aquarium-testing/SKILL.md",
+    ".agents/skills/aquarium-testing/references/rules-testing.md", "docs/architecture.md",
+    "docs/build.md", "docs/development.md", "docs/installation.md", "docs/operations.md", "scripts/gates",
+    "tests/unit/scripts/test_gates.py",
+]

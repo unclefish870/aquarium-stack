@@ -144,7 +144,8 @@ noticeably longer (QUA-14).
 - While working, only the tests of what changed: `scripts/dev pytest tests/unit/modules/invoices`, `scripts/dev
   scripts/vue.py related src/invoices/InvoicesView.vue`; never a whole level in between. They are for the loop; `check`,
   once at the end, decides whether the step is done. What was green on the same files is not run again (QUA-14).
-- Spare the computer and its SSD: no run to be sure, never two large ones at once, in memory what fits there (QUA-14).
+- Spare the computer and its SSD: no run to be sure, never two large ones at once, as much as possible in memory. Where
+  memory is short, the disk is used; nothing stops because of it (QUA-14).
 
 Reading a red gate, coverage and surviving mutants, a flaky test, a gate over its budget:
 [guide-gates.md](references/guide-gates.md).
@@ -478,10 +479,12 @@ excluded from every gate except gitleaks (PLN-20).
 
 **Spare the computer and its SSD.** A run starts only when it answers a question that is still open, never to be sure.
 It is as short and as light as that question allows. What quality and security need is tested, no less and no more.
-What can lie in memory lies there: databases, volumes, copies, temporary files; when the memory does not suffice, the
-disk is used. Two large runs (a `check`, `verify`, `full` or `mutation`, an image build, an end-to-end script) never go
-on at the same time on one computer; the parts of one run may. An image is built only when what goes into it has
-changed. Beyond what the gates do themselves, the agent measures nothing unless the user asks for it.
+As much as possible lies in memory: databases, volumes, copies, temporary files. When the computer has too little memory
+for that, the disk is used instead: no run and no project ever stops only because memory is short. `scripts/gates` does
+so by itself when 8 GB or less are free, a single test with `scripts/dev env TMPDIR=/var/tmp pytest <file>`. Two large
+runs (a `check`, `verify`, `full` or `mutation`, an image build, an end-to-end script) never go on at the same time on
+one computer; the parts of one run may. An image is built only when what goes into it has changed. Beyond what the gates
+do themselves, the agent measures nothing unless the user asks for it.
 
 **Several agents at once** (sub-agents, parallel sessions, worktrees; when and how many: AUT-12) share one machine,
 and each heavy run takes all of it. A helper agent runs only `fast`, through the commit hook, and hands its branch
@@ -4371,11 +4374,11 @@ start test (§7) and notes the difference in `docs/installation.md`.
 
 Image with a fixed tag · no command · port `8080` (and `8081`) · `/config` local · `/data` required ·
 every external folder (`:ro` when read-only) · secrets as read-only files at `/run/secrets/<name>` · the user ID that
-owns the folders · `TZ`, the two caps, only names of `environment.toml` · read-only root, `tmpfs` `/tmp` 128 MiB and
-`/run/aquarium` `size=33%,mode=1777`, `shm_size` 1 GiB, all capabilities dropped, `no-new-privileges`, 60 seconds to
-stop · the image's health check · the web interface's link · restart `unless-stopped` or the system's equivalent ·
+owns the folders · `TZ`, the caps, only names of `environment.toml` · read-only root, `tmpfs` `/tmp` 128 MiB and
+`/run/aquarium` `size=33%,mode=1777`, all capabilities dropped, `no-new-privileges`, 60 seconds to stop · the image's health check · the web interface's link · restart `unless-stopped` or the system's equivalent ·
 Docker's log file at most three files of 10 MB (`json-file`), unless the system limits it itself (Unraid does) ·
 a memory limit only on a yes · the caps among the advanced settings, empty, each with one line on what it does.
+And `shm_size` 1 GiB, the shared memory of the database engine. <!-- aquarium:variant reef -->
 
 ## 3. Files in Compose form
 
@@ -4394,15 +4397,15 @@ services:
     tmpfs:
       - /tmp:size=128m
       - /run/aquarium:size=33%,mode=1777
-    shm_size: 1g
+    shm_size: 1g  # aquarium:variant reef
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
     environment:
       TZ: ${TZ:-Etc/UTC}
-      # Optional caps, empty: the program fits web workers and jobs to the machine alone.
-      WEB_MAX_WORKERS: ${WEB_MAX_WORKERS:-}
+      # Optional caps, empty: the program fits itself to the machine alone.
+      WEB_MAX_WORKERS: ${WEB_MAX_WORKERS:-}  # aquarium:part worker-limit
       JOBS_MAX_PARALLEL: ${JOBS_MAX_PARALLEL:-}
     volumes:
       - ${CONFIG_PATH:-config}:/config        # a local disk, never a share
@@ -4477,13 +4480,15 @@ which is expected:
   <Support>https://github.com/<owner>/<program>/issues</Support>
   <Project>https://github.com/<owner>/<program></Project>
   <TemplateURL>https://raw.githubusercontent.com/<owner>/<program>/main/deploy/unraid/<program>.xml</TemplateURL>
-  <ExtraParams>--user 99:100 --read-only --tmpfs /tmp:size=128m --tmpfs /run/aquarium:size=33%,mode=1777 --shm-size 1g --cap-drop ALL --security-opt no-new-privileges:true --stop-timeout 60</ExtraParams>
+  <ExtraParams>--user 99:100 --read-only --tmpfs /tmp:size=128m --tmpfs /run/aquarium:size=33%,mode=1777 --shm-size 1g --cap-drop ALL --security-opt no-new-privileges:true --stop-timeout 60</ExtraParams> <!-- aquarium:variant reef -->
+  <ExtraParams>--user 99:100 --read-only --tmpfs /tmp:size=128m --tmpfs /run/aquarium:size=33%,mode=1777 --cap-drop ALL --security-opt no-new-privileges:true --stop-timeout 60</ExtraParams> <!-- aquarium:variant cove -->
   <Config Name="Web interface" Target="8080" Default="8080" Mode="tcp" Type="Port" Display="always" Required="true" Mask="false" Description="Port of the web interface">8080</Config>
   <Config Name="Program data" Target="/config" Default="/mnt/cache/appdata/<program>" Mode="rw" Type="Path" Display="always" Required="true" Mask="false" Description="On the pool by its own path, never /mnt/user">/mnt/cache/appdata/<program></Config>
   <Config Name="Data and backups" Target="/data" Default="/mnt/user/<program>" Mode="rw" Type="Path" Display="always" Required="true" Mask="false" Description="A share, best on another disk than the program data">/mnt/user/<program></Config>
   <Config Name="Time zone" Target="TZ" Default="Etc/UTC" Mode="" Type="Variable" Display="always" Required="false" Mask="false" Description="For example Europe/Berlin">Etc/UTC</Config>
-  <Config Name="Web workers (cap)" Target="WEB_MAX_WORKERS" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the web workers; always at least 2, also with 1"></Config>
-  <Config Name="Jobs at a time (cap)" Target="JOBS_MAX_PARALLEL" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the jobs; in Reef always at least 2, also with 1"></Config>
+  <Config Name="Web workers (cap)" Target="WEB_MAX_WORKERS" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the web workers; always at least 2, also with 1"></Config> <!-- aquarium:part worker-limit -->
+  <Config Name="Jobs at a time (cap)" Target="JOBS_MAX_PARALLEL" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the jobs; always at least 2, also with 1"></Config> <!-- aquarium:variant reef -->
+  <Config Name="Jobs at a time (cap)" Target="JOBS_MAX_PARALLEL" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="false" Description="Empty: the program decides; a number caps the jobs"></Config> <!-- aquarium:variant cove -->
 </Container>
 ```
 
@@ -7145,7 +7150,7 @@ of the interface with a visible part a section in the workbench (UI-12).
 
 | Purpose | Tool | Rule of use / not for | Kind |
 | --- | --- | --- | --- |
-| Islands | Vue islands of their own bundle on Tabler's centered page, framed by Django (UI-03) | only setup, sign-in (with the two-factor step) and signed out; the app's components, no other code of the app, never htmx | base |
+| Islands | Vue islands of their own bundle on Tabler's centered page, framed by Django (UI-03) | only setup, sign-in (with the two-factor step), signed out and, with `external-access`, consent; the app's components, no other code of the app, never htmx | base |
 | Server pages | Django templates on Tabler's centered page and **htmx, always** (UI-03) | only the error pages 400, 403, 404, 405, 500 and the maintenance page 503, from memory without database or session | base |
 | Program interface | Vue 3, TypeScript, Vue Router with typed routes, Pinia (UI-05) | Pinia only for interface state | base |
 | Build | Vite (UI-10) | hashed names and manifest; `dev` with hot reload in development | base |

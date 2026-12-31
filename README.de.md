@@ -503,6 +503,8 @@ Ein Befehl, sein Endpunkt (Cove, Reef) und sein MCP-Werkzeug (Reef) können also
 sind. Die Schritte für eine neue Funktion stehen in [docs/architecture.md](docs/architecture.md#a-new-function), jeder
 Befehl steht in [docs/cli.md](docs/cli.md).
 
+<a id="for-ai-agents-and-scripts"></a>
+
 ## Gebaut für KI-Agenten
 
 Das ganze Template ist so geschrieben, dass ein Agent von seiner ersten Nachricht an weiß, wie hier gearbeitet wird.

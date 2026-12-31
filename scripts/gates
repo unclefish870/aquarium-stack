@@ -582,8 +582,14 @@ heavy_workers() {
 }
 HEAVY_WORKERS=$(heavy_workers)
 # Where the tests under load and the mutation suite keep their files: on the disk, as the program does. The files of
-# the others lie in the memory of the dev container (compose.dev.yaml).
+# the others lie in the memory of the dev container (compose.dev.yaml), as long as more than 8 GB are free when a run
+# starts; otherwise they lie on the disk too, since a full memory would fail them (QUA-14).
 ON_DISK=/var/tmp
+test_files() {  # $1 = where the system tells its memory
+  local free
+  free=$(awk '/^MemAvailable:/ { print int($2 / 1000000) }' "${1:-/proc/meminfo}" 2>/dev/null || true)
+  if ((${free:-0} > 8)); then echo /tmp; else echo "$ON_DISK"; fi
+}
 
 # Coverage and mutation thresholds (QUA-10, QUA-11) for the kernel and the domain and application layers.
 CORE='src/app/kernel/*,src/app/modules/*/domain/*,src/app/modules/*/application/*'
@@ -1425,6 +1431,7 @@ full_part_inside() {  # $1 = part
 }
 
 inside() { [[ ${AQUARIUM_DEV_CONTAINER:-} == 1 ]]; }
+if inside; then export TMPDIR=${TMPDIR:-$(test_files)}; fi
 
 case ${1:-} in
   fast)

@@ -306,7 +306,8 @@ tests that failed on their last run; it records no green state.
 same time: the tests; Vitest with the audits; the image with its tests. On a smaller computer they run one after the
 other. The tests that need the machine for themselves and the load test come last, alone. How many tests run at a time
 follows the threads and the memory: one per thread with 1.5 GB each, those with a browser one per two threads with 3 GB
-each, at most 8.
+each, at most 8. The files of the tests lie in memory while more than 8 GB of it are free; otherwise
+`scripts/gates` puts them on the disk, so that no run stops because memory is short.
 
 One `check`, `verify`, `full` or `mutation` runs on a machine at a time: a second one, from another agent, worktree or
 project, waits until the first has ended (with `flock`, which Linux and WSL have); a `check` or `verify` with nothing

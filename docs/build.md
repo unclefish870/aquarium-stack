@@ -207,9 +207,9 @@ as every other Debian package; the header goes no further than this stage. The S
 inside the bundled Python, and every start checks its version.
 <!-- aquarium:end variant cove -->
 
-The Dockerfile reads `toolchain/` as the named build context `toolchain`; only the dev stage takes something from it
-(the browser), and its `.dockerignore` keeps the source packages out. A missing or damaged file stops the build,
-naming every such file.
+The Dockerfile reads `toolchain/` as the named build context `toolchain`: the fetch stage takes the files from it that
+come from a release, and the dev stage the browser. Its `.dockerignore` keeps the source packages out. A missing or
+damaged file stops the build, naming every such file.
 
 ```bash
 docker buildx build --build-context toolchain=toolchain --target runtime .

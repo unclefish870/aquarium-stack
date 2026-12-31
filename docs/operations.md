@@ -306,9 +306,11 @@ still due (`cleanups_due` in `status --json`): `del user` names the cleanups tha
 fails stays due until the worker's upkeep ran it. Who is no administrator sees the cleanups without the user name. Then
 the web server and the Regulator (Capacity and memory, below):
 
-- the usable cores and the CPU quota; the web workers now and their range (in Reef 2 to one per core, or fewer with a
-  cap; in Cove always one), the threads per worker at most and of all workers now; the jobs at most at a time (the
-  program's limit, or `JOBS_MAX_PARALLEL`),
+- the usable cores and the CPU quota,
+- the web workers now and their range, 2 to one per core, or fewer with a cap, <!-- aquarium:variant reef -->
+- the one web worker, <!-- aquarium:variant cove -->
+- the threads per worker at most and of all workers now; the jobs at most at a time (the program's limit, or
+  `JOBS_MAX_PARALLEL`),
 - the state of the capacity regulator (steady, waits for a new web worker, drains or renews one, CPU full …) and its
   last step with the reason,
 - the memory in use against the limit with its pressure, what the caches hold against the budget the memory regulator
@@ -466,7 +468,7 @@ them, the caches included, while a cap only limits the one number.
 Reef is recommended for a container with at least 1.5 GiB of memory; nothing in the program checks that. <!-- aquarium:variant reef -->
 Cove is recommended for a container with less than 1.5 GiB of memory, and runs with more as well. <!-- aquarium:variant cove -->
 
-**The sizes in memory.** Two folders lie in memory and count toward the container's memory; their sizes are only
+**The sizes in memory.** Three folders lie in memory and count toward the container's memory; their sizes are only
 ceilings and reserve nothing:
 
 | Folder | Size | Holds |
@@ -490,7 +492,7 @@ at most every ten minutes; after ten minutes below 70% without that pressure it 
 | `0` | normal |
 | `1` | new jobs start one at a time |
 | `2` | in Reef, one web worker less than run now, and one less at each further step, never below 2; the capacity regulator drains it | <!-- aquarium:variant reef -->
-| `2` | in Cove, nothing: there is only one web worker | <!-- aquarium:variant cove -->
+| `2` | not used in Cove, which has only one web worker: after `1` comes `3`, and the other way round | <!-- aquarium:variant cove -->
 | `3` | no new job starts; running ones go on |
 
 It never stops a running job itself. If the memory still runs out, the kernel ends a process of the container, `serve`

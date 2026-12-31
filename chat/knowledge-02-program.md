@@ -6596,7 +6596,7 @@ in `aquarium-ui`; the commands, the API and the jobs in `aquarium-backend`; the 
 | `src/project/routes.ts` | the project's views: `PROJECT_ROUTES`, their typed names `ProjectRouteMap`, the sidebar's `PROJECT_NAV` (a file of the project, QUA-14) | **every route of a business module** (§2) |
 | `src/<module>/` | the part of a module of the program: its views, components and one composable file, like `src/connections/` | **every view of a business module** (§2) |
 | `src/components/` | the template's own components on Tabler's parts (STK-02) | a component two modules need |
-| `src/islands/`, `src/pages/` | the islands' own bundle (sign-in, setup, signed out); the script of the Django error and maintenance pages | rarely; never code of the app (dependency-cruiser) |
+| `src/islands/`, `src/pages/` | the islands' own bundle (sign-in, setup, signed out, and with `external-access` the consent page); the script of the Django error and maintenance pages | rarely; never code of the app (dependency-cruiser) |
 | one folder per building block | `two-factor/`, `dashboard/`, `panes/` … with a `Workbench*.vue` each | only inside the block, between its markers (BLK) |
 | `src/styles/`, `src/workbench/` | Sass partials; the style guide | `aquarium-ui` |
 | `tests/` | Vitest, mirroring `src/`; `server.ts` (MSW), `app/mount.ts` | a test file per view and composable |

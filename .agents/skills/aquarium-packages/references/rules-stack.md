@@ -98,7 +98,7 @@ of the interface with a visible part a section in the workbench (UI-12).
 
 | Purpose | Tool | Rule of use / not for | Kind |
 | --- | --- | --- | --- |
-| Islands | Vue islands of their own bundle on Tabler's centered page, framed by Django (UI-03) | only setup, sign-in (with the two-factor step) and signed out; the app's components, no other code of the app, never htmx | base |
+| Islands | Vue islands of their own bundle on Tabler's centered page, framed by Django (UI-03) | only setup, sign-in (with the two-factor step), signed out and, with `external-access`, consent; the app's components, no other code of the app, never htmx | base |
 | Server pages | Django templates on Tabler's centered page and **htmx, always** (UI-03) | only the error pages 400, 403, 404, 405, 500 and the maintenance page 503, from memory without database or session | base |
 | Program interface | Vue 3, TypeScript, Vue Router with typed routes, Pinia (UI-05) | Pinia only for interface state | base |
 | Build | Vite (UI-10) | hashed names and manifest; `dev` with hot reload in development | base |
