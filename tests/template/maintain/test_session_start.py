@@ -114,6 +114,19 @@ def test_a_clone_marked_once_develops_aquarium_from_then_on(
     assert "builds a program" in _told(capsys)
 
 
+def test_only_the_settings_of_the_clone_itself_mark_it(
+    clone: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A marker for the whole computer would turn every program into Aquarium."""
+    settings = tmp_path / "global"
+    settings.write_text("[aquarium]\n\tdevelopment = true\n", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(settings))
+    asked = ["git", "config", "--get", session_start.MARKER]
+    done = subprocess.run(asked, cwd=clone, check=True, capture_output=True)  # noqa: S603
+    assert done.stdout == b"true\n"
+    assert "builds a program" in _told(capsys)
+
+
 def test_a_folder_without_git_cannot_be_marked(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

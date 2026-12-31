@@ -74,9 +74,9 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
 4. The package: for every purpose exactly one tool from `aquarium-packages`, used by its rule of use; never a second
    tool for the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages
    before custom code: a finished, maintained package from an official source is made to fit even at effort, and
-   changed inside only when the user asks for it; custom code only under a proven limit. Aquarium is the
-   source of its updates: the agent updates what runs without rebuilding; the rest is Aquarium's, by an issue, and a
-   security fix of it only temporary. (STK-01–STK-08, REL-02)
+   changed inside only when the user asks for it; custom code only under a proven limit. Updates that need
+   adapting in Aquarium's template, and those of its own packages, are Aquarium's, by an issue; the agent makes all
+   others itself, and there only a security fix, for the time being. (STK-01–STK-08, REL-02)
 5. Ask by the kind of question: recommend on expert questions, present preferences as equal options, help find out
    facts; never ask twice. At most three questions per round, an answer in the user's own words always possible.
    (PRI-09, PLN-07)
@@ -1680,7 +1680,7 @@ and each part follows its own kind.
 
 | Key | Derived from |
 | --- | --- |
-| `toolchain_location` | `permissions` and the size zones (REL-03) of the archived files; in the large zone a preference of the user, in autonomous mode fixed to "directly from the source" |
+| `toolchain_location` | `permissions`, `publishing` and, on GitHub without releases, `own_files` (`"one"` or `"versions"`) for the project's own archived files (REL-03); for a file of 500 MiB or more a preference of the user, in autonomous mode fixed to "directly from the source" |
 | `version` | not asked: the setup step writes `0.0.0`, every milestone end sets the next version, the closing milestone the version of `scope` (PLN-19, REL-08) |
 
 For `reverse_proxy` and `https`, the assistant explicitly recommends both for anything beyond "this machine only"; the
@@ -2819,7 +2819,7 @@ recorded.
 
 **Rejected alternatives.** "Move the whole program into the new structure in the setup step": one huge commit that no
 test can check. "Copy template files by hand": easy to miss `[standards]`, leak template-only files, or overwrite an
-existing file. "Skip the setup step for conversions": the decoupling, the records and the green start are needed all
+existing file. "Skip the setup step for conversions": the names, the records and the green start are needed all
 the same.
 
 **Applies when.** M1-S1 of a conversion.
@@ -3608,7 +3608,7 @@ substantial old code keeps its notice.
 ---
 
 # Skill: aquarium-setup
-> **When to use:** The setup step M1-S1 that turns the template into the user's project: the start check, scripts/setup check and apply from the approved plan with its flags, report and leftovers, pruning blocks, template-only files, pointer files and interface languages, decoupling toolchain and base images per Git variant, LICENSE and copyright line, the program name and the ASCII banner, the deployment files, the documentation skeleton, AGENTS.md and records/, the gates and the one setup commit. Use when: the plan is approved and M1-S1 starts; running scripts/setup or scripts/prune for the setup; a setup step stopped halfway or ended red; drawing the banner; the program is renamed; another machine of a local project needs its kept images. Not for: planning and the mandatory items (aquarium-planning); what differs in a conversion's setup step (aquarium-conversion; load both); removing or restoring a block later (aquarium-architecture); deployment files in detail (aquarium-container); later steps (aquarium-workflow).
+> **When to use:** The setup step M1-S1 that turns the template into the user's project: the start check, scripts/setup check and apply from the approved plan with its flags, report and leftovers, pruning blocks, template-only files, pointer files and interface languages, the place of the project's own files, LICENSE and copyright line, the program name and the ASCII banner, the deployment files, the documentation skeleton, AGENTS.md and records/, the gates and the one setup commit. Use when: the plan is approved and M1-S1 starts; running scripts/setup or scripts/prune for the setup; a setup step stopped halfway or ended red; drawing the banner; the program is renamed. Not for: planning and the mandatory items (aquarium-planning); what differs in a conversion's setup step (aquarium-conversion; load both); removing or restoring a block later (aquarium-architecture); deployment files in detail (aquarium-container); later steps (aquarium-workflow).
 > **Files:** `SKILL.md`, `references/rules-setup-milestone.md`, `references/guide-apply.md`, `references/guide-finishing.md`, `references/guide-own-files.md`
 
 > **File:** `.agents/skills/aquarium-setup/SKILL.md`
@@ -3621,7 +3621,7 @@ pass, ending green in one commit. Three things matter most:
 1. **The plan decides, nothing is guessed.** Every value the setup writes comes from the approved plan or from the
    user: the blocks to prune, the name, the owner, the license, the variant, the languages. A value the plan does not
    hold is asked, never inferred from the Git author or a likely default (SET-09, PLN-05).
-2. **The script first, by hand only what it lists.** `scripts/setup apply` prunes, decouples and writes in one
+2. **The script first, by hand only what it lists.** `scripts/setup apply` prunes, renames and writes in one
    repeatable pass; its `next:` lines are the agent's list. Blocks are never removed by hand, a leftover is never
    ignored (SET-03).
 3. **Every layer says the same, and the end is proven.** The name, the license and the languages are written in many
@@ -3685,7 +3685,7 @@ The setup step runs once. Extension cycles never repeat it (PLN-18); a later blo
 | blocks, template-only files, pointer files, interface language | prunes them by the plan, reports leftovers | removes every leftover; checks the selection in the dry run |
 | name, version, description, license, owner | `pyproject.toml`, `Dockerfile` labels, README, `AGENTS.md`; the program's command in the examples of `compose.yaml` and `docs/` | `topics`, `description_de`, `homepage` (DOC-08); the search for a missed example; the banner |
 | `LICENSE` | the five shipped texts, or any other from `--license-file inbox/<file>`, with the copyright line | asks the user for the text of another license; reads the result once |
-| toolchain and images | entries, `.gitignore`, `.tar` files for the local variants | `git add` of the kept files; the uploads with permission (full GitHub) |
+| toolchain and images | `[toolchain] repository` and `architectures` in `targets.toml`; it copies nothing (SET-07, SET-08) | nothing; own files of the project come later (`guide-own-files.md`) |
 | documents | the skeleton's first lines; the list of documents to bring into two languages | what the plan already says; the form of DOC-06; `docs/backup.md` by BAK-08; README and `AGENTS.md` sections 7, 8 |
 | deployment targets | – | one file per target in `deploy/<target>/`, tested (SET-06, CTR-12) |
 | `records/` | the missing files and folders | commits the planning records for the first time |
@@ -3780,8 +3780,7 @@ FIN-10 (in `aquarium-closing`).
 | renaming the package `app` | it stays; only the user-facing name changes (SET-10) |
 | keeping the template's `topics` and description | the program's own, in `pyproject.toml` (DOC-08) |
 | a commit per setup action | one commit; the intermediate states do not build (SET-13) |
-| `git add -A` with the toolchain | only the archived files `.gitignore` lets through, by name; never the `.tar` images |
-| uploading the toolchain or mirroring the images "while at it" | only with the user's go within `permissions` (GIT-10) |
+| copying Aquarium's toolchain or images into the project, its Git or its releases | they stay in Aquarium's releases and registry, the safe source (SET-07, SET-08) |
 | copying a deployment file from the internet | written for the program and tested on the target's terms (SET-06, `aquarium-container`) |
 | deleting the setup skill afterward | it stays: part of the standards and their checksums |
 | "done" while an architecture or Docker was not available | "done except", named, the user decides |
@@ -3791,7 +3790,7 @@ FIN-10 (in `aquarium-closing`).
 - A setup before plan approval, or a second setup in a later cycle.
 - A value written that the plan or the user did not give: owner, license, name, repository, variant.
 - A block, a template-only file or a pointer file removed by hand; a leftover kept; `blocks.toml` edited to hide one.
-- An upload, a mirror, a push or a change on GitHub without the user's permission.
+- An upload, a push or a change on GitHub without the user's permission.
 - The template's notice removed from `THIRD_PARTY_NOTICES.md` or the README.
 - A gate weakened or skipped to make the setup green; the step reported done with a red or unrun gate.
 - A secret read or written during the setup; `.env` stays untouched.
@@ -3810,9 +3809,8 @@ FIN-10 (in `aquarium-closing`).
 
 # Setup milestone (SET)
 
-The setup step M1-S1 turns the template into this project: it checks the start, decouples the project from the
-template's base image and toolchain, removes everything the project does not need, and names the project. Load this
-file together with the building blocks (`aquarium-architecture`), `aquarium-release` and `aquarium-container` for M1-S1.
+The setup step M1-S1 turns the template into this project: it checks the start, removes everything the project
+does not need, names the project, and says where its own files will lie. Load this file together with the building blocks (`aquarium-architecture`), `aquarium-release` and `aquarium-container` for M1-S1.
 
 Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies when**; a rule without **Applies when** always applies (PRI-10).
 
@@ -4246,10 +4244,9 @@ setup (applied): myprog 0.0.0 (MIT)
   pruned blocks: backup-encryption, dashboard, example, example-db, external-access, …
   pruned languages: de
   pruned pointers: aider, copilot, cursor, gemini, qwen
-  updated: pyproject.toml, Dockerfile, config/build/targets.toml, LICENSE, README.md, AGENTS.md, .gitignore
+  updated: pyproject.toml, Dockerfile, config/build/targets.toml, LICENSE, README.md, AGENTS.md
   created: docs/functional-spec.md, docs/user-guide.md, …, records/standards-feedback.md
   removed: .github/workflows/ci.yml, .github/workflows/release.yml, .github/dependabot.yml, .github/zizmor.yml
-  archived files in Git: toolchain/tools/…, toolchain/wheels/…
   Aquarium Core state: recorded (.git/aquarium/core-green and mutation-green, QUA-14)
   leftover: <path>
   next: <what the agent does now>
@@ -4498,7 +4495,7 @@ not "done" but "done except", and the user decides.
 ## 9. The report to the user
 
 Short and checkable: the program name and the version `0.0.0`; the blocks pruned and kept, in the user's words; the
-license and owner; the variant and where the toolchain and the images now live; the files of the deployment targets
+license and owner; the Git variant; the files of the deployment targets
 and how each was tested; what still needs the user's permission (the GitHub
 description); what was not verified and why; the next step from the plan. Each statement rests on a command run in
 this step, never on what should have happened.

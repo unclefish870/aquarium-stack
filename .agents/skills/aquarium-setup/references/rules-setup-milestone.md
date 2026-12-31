@@ -1,8 +1,7 @@
 # Setup milestone (SET)
 
-The setup step M1-S1 turns the template into this project: it checks the start, decouples the project from the
-template's base image and toolchain, removes everything the project does not need, and names the project. Load this
-file together with the building blocks (`aquarium-architecture`), `aquarium-release` and `aquarium-container` for M1-S1.
+The setup step M1-S1 turns the template into this project: it checks the start, removes everything the project
+does not need, names the project, and says where its own files will lie. Load this file together with the building blocks (`aquarium-architecture`), `aquarium-release` and `aquarium-container` for M1-S1.
 
 Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies when**; a rule without **Applies when** always applies (PRI-10).
 

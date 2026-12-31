@@ -100,11 +100,16 @@ base_image() {
     END { print v["name"] ":" v["release"] "@" v["index_digest"] }' "$TARGETS"
 }
 
-# The architectures of [toolchain], as Docker platforms (amd64, arm64).
-platforms() {
+# The architectures of [toolchain], one per line.
+architectures() {
   awk '/^\[/ { section = $0 } section == "[toolchain]" && $1 == "architectures" {
-      gsub(/[][",=]/, " "); for (i = 2; i <= NF; i++) print ($i == "x86_64" ? "amd64" : $i == "aarch64" ? "arm64" : $i)
+      gsub(/[][",=]/, " "); for (i = 2; i <= NF; i++) print $i
     }' "$TARGETS"
+}
+
+# The same as Docker platforms (amd64, arm64).
+platforms() {
+  architectures | sed 's/^x86_64$/amd64/; s/^aarch64$/arm64/'
 }
 
 # The Debian packages are resolved against what each architecture's base image already has, and checked with
@@ -146,10 +151,11 @@ repository() {
     "$TARGETS"
 }
 
-# The release for a project's own files; none for Aquarium itself, whose versions carry its complete toolchain.
+# The release for a project's own files; none without GitHub, and none for Aquarium itself, whose versions carry its
+# complete toolchain.
 own_release() {
   local chosen
-  [[ $REPOSITORY != "$(standards repository)" ]] || return 0
+  [[ $REPOSITORY != "$(standards repository)" && $REPOSITORY != local/* ]] || return 0
   chosen=$(awk '/^\[/ { section = $0 } section == "[toolchain]" && $1 == "own_files" { gsub(/"/, "", $3); print $3 }' \
     "$TARGETS")
   case ${chosen:-one} in
@@ -172,6 +178,14 @@ host_arch() {
     x86_64 | amd64) echo x86_64 ;; aarch64 | arm64) echo aarch64 ;;
     *) echo "update_toolchain: unsupported architecture $(uname -m)" >&2; return 1 ;;
   esac
+}
+
+# The architecture whose archive a file for every architecture is taken from: this computer's when the project has it.
+any_arch() {
+  local host list
+  host=$(host_arch) || return 1
+  list=$(architectures)
+  if [[ -z $list ]] || grep -qxF "$host" <<<"$list"; then echo "$host"; else head -n 1 <<<"$list"; fi
 }
 
 sha256_of() {
@@ -260,6 +274,10 @@ check_release_state() {  # $1 = tag
   done <<<"$STATE_CACHE"
   if [[ -n $cached ]]; then
     RELEASE_STATE=$cached
+    return 0
+  fi
+  if [[ $REPOSITORY == local/* ]]; then  # a project without GitHub has no releases
+    RELEASE_STATE=none
     return 0
   fi
   if gh_ready; then
@@ -411,6 +429,7 @@ bundle_archive() {  # $1 = tag, $2 = kind, $3 = architecture
 ensure_sums() {  # $1 = tag
   local sums="$RELEASES/$1/SHA256SUMS"
   [[ -f $sums ]] && return 0
+  [[ $REPOSITORY != local/* ]] || return 1
   case " $FAILED_SUMS " in *" $1 "*) return 1 ;; esac
   mkdir -p "$RELEASES/$1"
   if ! download_once "$1" SHA256SUMS "$sums.part"; then
@@ -587,6 +606,7 @@ join_parts() {  # $1 = Git folder, $2 = commit, $3 = target file
 # Loads a staged file.
 from_staged() {  # $1 = SHA-256, $2 = target file
   local work status=1
+  [[ $REPOSITORY != local/* ]] || return 1
   work=$(mktemp -d) || return 1
   if git init -q --bare "$work" \
     && staged_git --git-dir "$work" fetch -q "$(staged_url)" "$STAGED_REFS/$1" 2>/dev/null; then
@@ -630,10 +650,20 @@ own_asset() {  # $1 = SHA-256, $2 = name
   asset_name "${1:0:16}-$2"
 }
 
-# Sets global OWN_ASSETS once: the names in that release, none while it does not exist.
+# Sets global OWN_ASSETS once, where gh can ask: the names in that release, none while it does not exist. An answer that
+# is an error stops, or files that are there would count as missing.
 load_own_assets() {
-  [[ -z ${OWN_ASSETS+set} ]] || return 0
-  OWN_ASSETS=$(gh release view "$OWN_RELEASE" -R "$REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null) || true
+  local err
+  [[ -n $OWN_RELEASE && -z ${OWN_ASSETS+set} ]] && gh_ready || return 0
+  err=$(mktemp) || return 1
+  if ! OWN_ASSETS=$(gh release view "$OWN_RELEASE" -R "$REPOSITORY" --json assets --jq '.assets[].name' 2>"$err") \
+    && ! grep -qiE 'not found|HTTP 404' "$err"; then
+    echo "update_toolchain: cannot read the release $OWN_RELEASE of $REPOSITORY: $(cat "$err")" >&2
+    rm -f "$err"
+    unset OWN_ASSETS
+    return 1
+  fi
+  rm -f "$err"
 }
 
 # Whether that release holds a file; asked for without loading it.
@@ -642,7 +672,7 @@ own_release_has() {  # $1 = SHA-256, $2 = name
   [[ -n $OWN_RELEASE ]] || return 1
   asset=$(own_asset "$1" "$2")
   if gh_ready; then
-    load_own_assets
+    load_own_assets || return 1
     grep -qxF "$asset" <<<"$OWN_ASSETS"
     return
   fi
@@ -658,8 +688,11 @@ from_own_release() {  # $1 = SHA-256, $2 = name, $3 = target file
 # need a file this one replaced or does not know yet.
 needed_by_branches() {  # $1 = released index file
   local ref refs sha
+  # What GitHub has by now counts too.
+  [[ -z $(git remote 2>/dev/null) ]] || GIT_TERMINAL_PROMPT=0 git fetch -q --all </dev/null 2>/dev/null || return 1
   refs=$(git for-each-ref --format='%(refname)' refs/heads refs/remotes 2>/dev/null) || return 1
   while read -r ref; do
+    [[ -n $ref ]] || continue
     git show "$ref:config/build/targets.toml" 2>/dev/null || true  # a branch without the file needs nothing
   done <<<"$refs" | { grep -oE '[0-9a-f]{64}' || true; } | sort -u | while read -r sha; do
     grep -q " $sha\$" "$1" || echo "${sha:0:16}-"
@@ -670,7 +703,7 @@ needed_by_branches() {  # $1 = released index file
 # the files no entry names any more, on no branch either. A release of one version keeps what it has.
 outdated_assets() {  # $1 = released index file
   local name kind sha size arch needed current=""
-  [[ $OWN_RELEASE == "$ONE_RELEASE" && -n $OWN_ASSETS ]] || return 0
+  [[ $OWN_RELEASE == "$ONE_RELEASE" && -n ${OWN_ASSETS:-} ]] || return 0
   needed=$(needed_by_branches "$1") || {
     echo "update_toolchain: the branches cannot be read, so nothing is removed from $OWN_RELEASE" >&2
     return 0
@@ -760,7 +793,7 @@ fetch() {  # $1 = architecture, $2 = release (default) or sources
       echo "update_toolchain: $file is damaged, loading it again" >&2
     fi
     mkdir -p "$(dirname "$file")"
-    [[ $arch != any ]] || arch=$([[ $1 == all ]] && host_arch || echo "$1")
+    [[ $arch != any ]] || arch=$([[ $1 == all ]] && any_arch || echo "$1")
     # A failed load is counted and the next file loaded, also under set -e: the status is caught, never raised.
     status=0
     if ! as_aquarium take_from_aquarium built "$name" "$kind" "$arch" "$sha" "$size" "$file.part"; then
@@ -774,13 +807,10 @@ fetch() {  # $1 = architecture, $2 = release (default) or sources
         if ((strict == 0)); then
           status=0
           # The staged file first: it is asked for by its SHA-256, a pre-release only by its whole archive.
-          from_staged "$sha" "$file.part" \
-            || from_own_release "$sha" "$name" "$file.part" \
-            || from_prerelease "$name" "$kind" "$arch" "$sha" "$size" "$file.part" || status=$?
-        fi
-        if ((status != 0)); then
-          status=0
-          as_aquarium take_from_aquarium others "$name" "$kind" "$arch" "$sha" "$size" "$file.part" || status=$?
+          { from_staged "$sha" "$file.part" && matches_entry "$file.part" "$size" "$sha"; } \
+            || { from_own_release "$sha" "$name" "$file.part" && matches_entry "$file.part" "$size" "$sha"; } \
+            || from_prerelease "$name" "$kind" "$arch" "$sha" "$size" "$file.part" \
+            || as_aquarium take_from_aquarium others "$name" "$kind" "$arch" "$sha" "$size" "$file.part" || status=$?
         fi
       fi
     fi
@@ -866,6 +896,7 @@ ensure_listing() {  # $1 = tag
     && grep -qxF "$(sha256_of "$part")  $listing" "$RELEASES/$1/SHA256SUMS"; then
     mv "$part" "$RELEASES/$1/$listing"
   else
+    rm -f "$part"
     return 1
   fi
 }
@@ -893,7 +924,7 @@ aquarium_tags() {  # $1 = built or others
     echo "$built"
   else
     staged_git ls-remote --tags --refs "$(staged_url)" 'v*' 2>/dev/null | sed 's|^.*refs/tags/||' \
-      | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vxF "$built" | sort -rV || true
+      | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vxF "$built" | sort -t. -k1.2,1nr -k2,2nr -k3,3nr || true
   fi
 }
 
@@ -907,8 +938,11 @@ take_from_aquarium() {  # $1 = built or others, $2 = name, $3 = kind, $4 = archi
   local tag
   while read -r tag; do
     listed_files "$tag" | grep -xF "$2 $6 $5" >/dev/null || continue
-    echo "update_toolchain: taking $2 ($(($6 / 1000000)) MB) from Aquarium $tag" >&2
-    from_bundle_tag "$tag" "$2" "$3" "$4" "$7" && matches_entry "$7" "$6" "$5" && return 0
+    if from_bundle_tag "$tag" "$2" "$3" "$4" "$7" && matches_entry "$7" "$6" "$5"; then
+      echo "update_toolchain: took $2 ($(($6 / 1000000)) MB) from Aquarium $tag" >&2
+      return 0
+    fi
+    rm -f "$7"
   done < <(aquarium_tags "$1")
   return 1
 }
@@ -947,20 +981,25 @@ unreleased_entries() {  # $1 = arch, $2 = released index file
   done < <(selected "$1" release)
 }
 
-# Prints the entries that neither a release holds, one of Aquarium included, nor Git, nor a staged file.
+# Prints the entries that neither a release holds, one of Aquarium included, nor Git, nor a staged file. The older and
+# newer releases of Aquarium are many, so they are asked last and only for what is found nowhere else.
 unavailable_entries() {  # $1 = arch, $2 = released index file
-  local name kind sha size arch missing staged which
-  for which in built others; do
-    [[ -n $(unreleased_entries "$1" "$2") ]] || return 0
-    as_aquarium aquarium_files "$which" >>"$2" || true
-  done
+  local name kind sha size arch missing staged left=""
+  [[ -n $(unreleased_entries "$1" "$2") ]] || return 0
+  as_aquarium aquarium_files built >>"$2" || true
   missing=$(unreleased_entries "$1" "$2")
   [[ -n $missing ]] || return 0
-  [[ $REPOSITORY != local/* ]] || { echo "$missing"; return 0; }
-  staged=$(staged_files) || return 1
-  while read -r name kind sha size arch; do
-    grep -qxF "$sha" <<<"$staged" || own_release_has "$sha" "$name" || echo "$name $kind $sha $size $arch"
-  done <<<"$missing"
+  if [[ $REPOSITORY != local/* ]]; then
+    staged=$(staged_files) || return 1
+    load_own_assets || return 1
+    while read -r name kind sha size arch; do
+      grep -qxF "$sha" <<<"$staged" || own_release_has "$sha" "$name" || left+="$name $kind $sha $size $arch"$'\n'
+    done <<<"$missing"
+    [[ -n $left ]] || return 0
+    missing=${left%$'\n'}
+  fi
+  as_aquarium aquarium_files others >>"$2" || true
+  unreleased_entries "$1" "$2" | grep -xF -f <(echo "$missing") || true
 }
 
 check_released() {  # $1 = arch (default: all)
@@ -1007,11 +1046,15 @@ stage() {  # $1 = --confirm or empty
     echo "update_toolchain: to stage: $name ($arch, $((size / 1000000)) MB) into $where" >&2
   done <"$WORK/new"
   while read -r sha; do echo "update_toolchain: to remove, a release holds it: $sha" >&2; done <"$WORK/done"
-  if [[ -n $OWN_RELEASE ]] && gh_ready; then load_own_assets; fi
+  load_own_assets || return 1
   outdated_assets "$WORK/index" >"$WORK/outdated"
-  while read -r name; do
-    echo "update_toolchain: to remove from the release $OWN_RELEASE: $name" >&2
-  done <"$WORK/outdated"
+  if [[ -s $WORK/outdated ]] && has_versions; then
+    echo "update_toolchain: to remove, a version holds its files: the release $OWN_RELEASE with its tag" >&2
+  else
+    while read -r name; do
+      echo "update_toolchain: to remove from the release $OWN_RELEASE: $name" >&2
+    done <"$WORK/outdated"
+  fi
   if [[ ! -s $WORK/new && ! -s $WORK/done && ! -s $WORK/outdated ]]; then
     echo "update_toolchain: nothing to stage and nothing to remove" >&2
     return 0
@@ -1059,10 +1102,18 @@ release() {  # $1 = vX.Y.Z, $2 = --confirm or empty
   # What the release of Aquarium holds stays there; for Aquarium itself the list is empty.
   mkdir -p "$RELEASES"
   elsewhere=$RELEASES/elsewhere
-  as_aquarium aquarium_files built >"$elsewhere" || true
+  : >"$elsewhere"
+  if [[ -n $(standards repository) && $REPOSITORY != "$(standards repository)" ]]; then
+    as_aquarium aquarium_files built >"$elsewhere"
+    [[ -s $elsewhere ]] || {
+      echo "update_toolchain: cannot read what the release of Aquarium $(tag_of "$(standards version)") holds," \
+        "so its files would go into $1 too; try again" >&2
+      return 1
+    }
+  fi
   scripts/dev python3 scripts/toolchain.py bundle --name "$name" --version "$version" --out "$out" \
     --elsewhere "$elsewhere" || return 1
-  list=$(mktemp)
+  list=$RELEASES/attachments
   for file in "$out"/*; do echo "${file##*/} $file $(size_of "$file") $(sha256_of "$file")"; done >"$list"
   if [[ $2 != --confirm ]]; then
     while read -r name _ size _; do echo "  $name ($((size / 1000000)) MB)" >&2; done <"$list"

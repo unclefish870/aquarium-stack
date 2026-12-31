@@ -66,16 +66,22 @@ them becoming safer.
 ## REL-02 Updates: lock files, Dependabot and `update_toolchain`
 
 **Rule.** Aquarium is the source of updates for everything that comes with it: it updates these packages together,
-tests them together and releases them; a project takes them with the standards update (REL-12). What the agent of a
-project does itself in between:
+tests them together and releases them; a project takes them with the standards update (REL-12).
 
-| What | The agent of the project |
+**The border is Aquarium's template.** For every update one question decides: does anything of the template have to be
+adapted for it? The template is Aquarium Core and its building blocks (`config/build/blocks.toml` names their files), the
+gates and the skills. The new version itself in `pyproject.toml`, `package.json`, the lock files or `targets.toml`, and
+what the generators write from it, is no adaptation.
+
+| The update | Who makes it |
 | --- | --- |
-| a package, a tool or Python that came with Aquarium, when the new version runs without rebuilding: no change in Aquarium Core, every check stays green | updates it itself, without an issue |
-| the same, when something has to be rebuilt for it: a new major version of a package tool, a change in Aquarium Core, versions that exclude each other | does not update it: Aquarium rebuilds. An issue at Aquarium, then waiting |
-| Aquarium's own packages: the files of its toolchain (every entry `from = "release"` that came with Aquarium, self-provided or patched), and Playwright, whose version brings the browser | never looks at their makers for a newer version and never updates, rebuilds or replaces them: Aquarium is their only source |
-| security: an advisory for one of the two rows above | fixes it at once itself, also when that means rebuilding, but only for the time being; an issue at Aquarium, whose fix then replaces it |
-| a package or file the project added itself | is alone responsible for it, every update and every fix; never an issue at Aquarium |
+| works as it is, or needs adapting only in the project's own code | always the agent of the project, a new major version too, without an issue |
+| needs adapting in the template | Aquarium. The agent leaves the version where it is, sees to the issue and waits |
+| concerns Aquarium's own packages: the files of its toolchain (every entry `from = "release"` that came with Aquarium, self-provided or patched), and Playwright, whose version brings the browser | only Aquarium, their only source. The agent never looks at their makers for a newer version, and never updates, rebuilds or replaces them |
+| closes a security gap, and one of the two rows above applies | the agent at once, but only for the time being: it adapts the template or Aquarium's package itself. It sees to the issue, and Aquarium's fix then replaces its own |
+| concerns a package or file the project added itself | the agent alone, every update and every fix, never an issue at Aquarium |
+
+Whether the template has to be adapted shows when the update is tried: what turns red, and where the change would be.
 
 **The issue.** The agent first looks whether Aquarium knows it already: a newer release (`scripts/update_standards
 check`), then the issues, open and closed (`gh issue list -R unclefish870/aquarium-stack --state all --search
@@ -87,8 +93,7 @@ anything about the project and only with the user's consent (REV-05).
 issue, and "Current state" lists it as an open point until it is gone. A changed package of Aquarium lies like a
 file of the project's own (REL-03) for that time. As soon as a release of Aquarium brings the fix, the agent takes the
 temporary commit back (`git revert`) and applies the standards update, so that Aquarium's state replaces it completely;
-nothing of it stays.
-When no fixed version exists, or none the depending packages accept, SEC-13 says what to do.
+nothing of it stays. When no fixed version exists, or none the depending packages accept, SEC-13 says what to do.
 
 Packages are added, updated and removed in the dev container with their package managers, never by editing a lock file:
 
@@ -131,7 +136,7 @@ original>`, each license file the same way with `--kind license`. `update` leave
 entry's `from`.
 
 **Why.** The parts of Aquarium fit each other because they were tested together, and its own packages carry changes and
-code around them that a newer original does not know. A project that rebuilds itself around a new version does work
+code around them that a newer original does not know. A project that adapts the template itself does work
 Aquarium does once for everyone, and drifts away from the next standards update. An issue helps every other project too.
 Lock files turn every update into a reviewable change that builds at once, and the waiting time and the
 cooldown give others time to find a compromised release. Python and the tools change rarely and have no lock file of

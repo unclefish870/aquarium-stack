@@ -204,7 +204,7 @@ and each part follows its own kind.
 
 | Key | Derived from |
 | --- | --- |
-| `toolchain_location` | `permissions` and the size zones (REL-03) of the archived files; in the large zone a preference of the user, in autonomous mode fixed to "directly from the source" |
+| `toolchain_location` | `permissions`, `publishing` and, on GitHub without releases, `own_files` (`"one"` or `"versions"`) for the project's own archived files (REL-03); for a file of 500 MiB or more a preference of the user, in autonomous mode fixed to "directly from the source" |
 | `version` | not asked: the setup step writes `0.0.0`, every milestone end sets the next version, the closing milestone the version of `scope` (PLN-19, REL-08) |
 
 For `reverse_proxy` and `https`, the assistant explicitly recommends both for anything beyond "this machine only"; the

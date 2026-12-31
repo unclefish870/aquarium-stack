@@ -182,7 +182,7 @@ not "done" but "done except", and the user decides.
 ## 9. The report to the user
 
 Short and checkable: the program name and the version `0.0.0`; the blocks pruned and kept, in the user's words; the
-license and owner; the variant and where the toolchain and the images now live; the files of the deployment targets
+license and owner; the Git variant; the files of the deployment targets
 and how each was tested; what still needs the user's permission (the GitHub
 description); what was not verified and why; the next step from the plan. Each statement rests on a command run in
 this step, never on what should have happened.

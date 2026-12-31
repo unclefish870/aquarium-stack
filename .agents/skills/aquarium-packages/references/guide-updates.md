@@ -7,15 +7,16 @@ and without loosening a check. The binding rules are REL-02 and REL-03 (in `aqua
 
 ## 1. Whose update, when, and how much
 
-**First: whose update is it (REL-02)?** Aquarium is the source of updates for what comes with it.
+**First: whose update is it (REL-02)?** The border is Aquarium's template: does anything of it (Aquarium Core, its
+building blocks, the gates, the skills) have to be adapted for the update, beyond the version itself?
 
-| Update | Who |
+| The update | Who makes it |
 | --- | --- |
-| runs without rebuilding anything | the agent, without an issue |
-| needs rebuilding (a major version of a package tool, a change in Aquarium Core, versions that exclude each other) | Aquarium: issue, wait |
-| Aquarium's own packages, the files of its toolchain, Playwright | Aquarium only; the agent does not look at their makers for newer versions |
-| a security fix for one of the two rows above | the agent at once, for the time being; issue; Aquarium's fix then replaces it |
-| packages the project added itself | the agent, everything, never an issue at Aquarium |
+| works as it is, or needs adapting only in the project's own code | always the agent, major versions too, without an issue |
+| needs adapting in the template | Aquarium: issue, wait |
+| concerns Aquarium's own packages, the files of its toolchain, Playwright | Aquarium only; the agent does not look at their makers for newer versions |
+| closes a security gap in one of the two rows above | the agent at once, for the time being, in the template too; issue; Aquarium's fix then replaces it |
+| concerns packages the project added itself | the agent, everything, never an issue at Aquarium |
 
 Before an issue the agent looks whether there is one already; opening one needs the user's consent (REV-05):
 
@@ -39,9 +40,9 @@ that is released together and only works together (`@codemirror/*`, Vitest with 
 
 **A major version** (`2.x` → `3.0`) is read like a migration: its notes name what was removed and renamed. For a tool
 of the package (Django, Vue, Tabler with Bootstrap, BootstrapVueNext, Pinia Colada, TypeScript, Granian …) the rules
-of use and the traps of the skills describe the version the template ships; a new major changes them, so it comes with a
-standards update. For a package the project added it goes with the user's decision and as a milestone of its own, never
-inside another step.
+of use and the traps of the skills describe the version the template ships, and a new major usually needs adapting in the
+template: then it is Aquarium's and comes with a standards update. One that needs none, or that of a package the project
+added, goes with the user's decision and as a milestone of its own, never inside another step.
 
 **The tested combinations** of the template decide where a package tool stays behind: VueUse only in the major that
 BootstrapVueNext accepts, TypeScript only as far as vue-tsc and typescript-eslint follow (§5), Bootstrap only in the
@@ -111,7 +112,7 @@ holds the version, `min-release-age` applies only to the next install.
 - A stricter checker that finds a real bug in the program's code (an always-true condition, an unreachable branch,
   a wrong type): fix it when the intent is clear, otherwise report it to the user with the place and the reason; never
   silence it to get the update through.
-- When it needs a change in Aquarium Core, or cannot be fixed in reasonable effort, the update is reverted (`git
+- When it needs adapting in the template, or cannot be fixed in reasonable effort, the update is reverted (`git
   checkout -- uv.lock pyproject.toml` or `frontend/package.json frontend/package-lock.json`, then `scripts/dev`
   rebuilds) and reported with the reason; for a package that came with Aquarium an issue follows (§1). A security fix is
   not reverted (§7).
@@ -175,8 +176,8 @@ stays older than that SQLite; SQLite keeps its interface for extensions compatib
 <!-- aquarium:end variant cove -->
 
 **Node.js, actionlint, gitleaks, syft, zizmor, oasdiff.** The version in `[tools]`, then `scripts/update_toolchain
-update`. A Node.js major comes with a standards update. So does the browser, which follows the Playwright pin in
-`uv.lock` (REL-02).
+update`. A Node.js major usually needs adapting in the template (§1). The browser follows the Playwright pin in
+`uv.lock` and comes with a standards update (REL-02).
 
 **The Debian snapshot.** A newer `snapshot` in `[debian_packages]` brings the security fixes of Debian's packages;
 `scripts/update_toolchain update` resolves the groups again and rewrites the license inventory
@@ -196,7 +197,7 @@ compiled wheel that `update` stops at needs its `[[native_wheel]]` entry for the
 | --- | --- |
 | a fixed version exists that the pins allow | update that one package now, of any severity, without other updates; past the waiting time with the one-time switch when the fix is younger than 5 days; the advisory's ID in the commit message |
 | the fixed version is in a transitive package | `uv lock --upgrade-package <transitive>`; for npm `npm update <transitive> --package-lock-only` when the depending packages already accept the fix, otherwise update the direct package that pulls it in to a version that accepts it |
-| only a new major of the direct package has the fix, or the fix needs a change in Aquarium Core | the agent fixes it at once all the same. For a package that came with Aquarium only for the time being: a commit of its own that names the advisory and the issue, an open point in `AGENTS.md`; Aquarium's fix replaces it (§1) |
+| only a new major of the direct package has the fix, or the fix needs adapting in the template | the agent fixes it at once all the same. Where it adapts the template, only for the time being: a commit of its own that names the advisory and the issue, an open point in `AGENTS.md`; Aquarium's fix replaces it (§1) |
 | the package is one of Aquarium's own, or Playwright | a newer release of Aquarium that has the fix; without one the same temporary fix with an issue. A changed package lies like a file of the project's own for that time (`guide-own-files.md` in `aquarium-setup`) |
 | no fixed version, or none the depending packages accept | the exception path of SEC-13 (`config/build/audit_exceptions.toml`, a row in `docs/security.md`, a review date; for Python a `guard` test that proves the affected path is never taken) |
 

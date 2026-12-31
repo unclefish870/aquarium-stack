@@ -206,7 +206,8 @@ only in an agent's memory: it belongs in the repository or in the issue.
 ## Opening a session
 
 A maintainer opens the folder of the repository itself in the AI tool, with `gh` signed in, and trusts the folder:
-without trust a tool runs no start hook. The start check then tells the agent that it develops Aquarium, under these
+without trust a tool runs no start hook. The clone was marked once for developing Aquarium, by telling the agent or with
+`python3 scripts/maintain/session_start.py develop`; without the marker it builds a program. The start check then tells the agent that it develops Aquarium, under these
 rules; its first answer names the state and waits for the go. An agent that begins the start round, loads a skill of
 `.agents/skills/` or wants to run `scripts/setup` has missed it: stop it and point it to section 0 of
 [AGENTS.md](AGENTS.md).

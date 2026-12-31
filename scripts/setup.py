@@ -179,7 +179,6 @@ _LICENSE_WORDS: tuple[tuple[str, str], ...] = (
 
 _NAME_PATTERN = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
 _GITHUB_REPO = re.compile(r"github\.com[:/]([A-Za-z0-9-]+/[A-Za-z0-9._-]+?)(?:\.git)?/?$")
-_REPO_SLUG = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 _ANY_URL = re.compile(r"(?:https?://|git@)\S+")
 GIT_VARIANTS = ("local-only", "local-first", "github")
 _TABLE_ROW = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*([^|]*)\|\s*([^|]*)\|")
@@ -233,7 +232,6 @@ class SetupConfig:
     license_file: str = ""
     year: int = 2026
     repository: str = ""
-    decouple_repo: str = ""
     git_variant: str = "github"
     architectures: tuple[str, ...] = ("x86_64", "aarch64")
     doc_languages: tuple[str, ...] = ("en",)
@@ -266,8 +264,6 @@ class SetupConfig:
         """Returns the GitHub `owner/repo` of the project, or an empty string for local only."""
         if self.git_variant == "local-only":
             return ""
-        if self.decouple_repo:
-            return self.decouple_repo.strip("/")
         match = _GITHUB_REPO.search(self.repository)
         return match.group(1) if match else ""
 
@@ -344,10 +340,8 @@ class SetupConfig:
             raise ValueError(
                 "a pre-release is published, and this project does not publish (PLN-19)"
             )
-        if self.decouple_repo and not _REPO_SLUG.fullmatch(self.decouple_repo.strip("/")):
-            raise ValueError(f"--decouple-repo {self.decouple_repo!r} is not <owner>/<repository>")
         if self.git_variant == "local-only":
-            if self.repository or self.decouple_repo:
+            if self.repository:
                 raise ValueError("local only has no repository; drop --repository (GIT-09)")
         elif self.repository and not _GITHUB_REPO.search(self.repository):
             raise ValueError(
@@ -806,7 +800,7 @@ def _update_dockerfile_labels(root: Path, config: SetupConfig) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def _decouple_targets(root: Path, config: SetupConfig) -> None:
+def _point_toolchain(root: Path, config: SetupConfig) -> None:
     """Points `[toolchain]` in targets.toml at the project (SET-07, SET-08).
 
     `repository` is where the archived files the project adds itself live. The files that come
@@ -1507,7 +1501,7 @@ def _update_agents_md(root: Path, config: SetupConfig) -> None:
         "<!-- project-owned -->\n"
         "- Milestone: M1\n"
         "- Step: M1-S1 (setup)\n"
-        "- Done: setup helper applied (blocks pruned, metadata/license set, targets decoupled)\n"
+        "- Done: setup helper applied (blocks pruned, metadata/license/toolchain set)\n"
         "- Next: draw ASCII banner in `src/app/banner.txt`, write `deploy/` files, run gates\n"
         "- Open points: -\n"
     )
@@ -1734,7 +1728,7 @@ def apply_setup(
     if relock:
         _relock_python(root)
     _update_dockerfile_labels(root, config)
-    _decouple_targets(root, config)
+    _point_toolchain(root, config)
     for write in (
         _write_license, _write_project_readme, _update_agents_md, _set_gates,
         _write_program_description,
@@ -1990,7 +1984,7 @@ def _git_choice(args: argparse.Namespace, plan: dict[str, str]) -> tuple[str, st
         variant = "local-only"
     elif args.local_first:
         variant = "local-first"
-    elif args.repository or args.decouple_repo:
+    elif args.repository:
         variant = variant if variant in ("local-first", "github") else "github"
     if not variant:
         raise ValueError(
@@ -2089,7 +2083,6 @@ def _config_from_args(args: argparse.Namespace, root: Path = ROOT) -> SetupConfi
         license_file=args.license_file or "",
         year=args.year,
         repository=repository,
-        decouple_repo=args.decouple_repo or "",
         git_variant=git_variant,
         architectures=architectures,
         doc_languages=doc_languages,
@@ -2158,7 +2151,6 @@ def _add_apply_arguments(parser: argparse.ArgumentParser) -> None:
         help="the language of the conversation, e.g. en (PLN-02)",
     )
     parser.add_argument("--repository", default=None, help="project repository URL")
-    parser.add_argument("--decouple-repo", default=None, help="GitHub owner/repo for decoupling")
     variant = parser.add_mutually_exclusive_group()
     variant.add_argument("--local-only", action="store_true", help="Git variant local only")
     variant.add_argument("--local-first", action="store_true", help="local first, then GitHub")

@@ -98,10 +98,9 @@ setup (applied): myprog 0.0.0 (MIT)
   pruned blocks: backup-encryption, dashboard, example, example-db, external-access, …
   pruned languages: de
   pruned pointers: aider, copilot, cursor, gemini, qwen
-  updated: pyproject.toml, Dockerfile, config/build/targets.toml, LICENSE, README.md, AGENTS.md, .gitignore
+  updated: pyproject.toml, Dockerfile, config/build/targets.toml, LICENSE, README.md, AGENTS.md
   created: docs/functional-spec.md, docs/user-guide.md, …, records/standards-feedback.md
   removed: .github/workflows/ci.yml, .github/workflows/release.yml, .github/dependabot.yml, .github/zizmor.yml
-  archived files in Git: toolchain/tools/…, toolchain/wheels/…
   Aquarium Core state: recorded (.git/aquarium/core-green and mutation-green, QUA-14)
   leftover: <path>
   next: <what the agent does now>

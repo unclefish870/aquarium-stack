@@ -521,7 +521,7 @@ def _assert_the_documents_speak_about_the_project(repo: Path) -> None:
     # the rules for developing Aquarium.
     agents = (repo / "AGENTS.md").read_text(encoding="utf-8")
     assert f"{marker}begin template" not in agents
-    assert "## 0. Developing Aquarium" not in agents
+    assert "## 0. " not in agents
     assert "\nbelong to the project.\n\n## 1. About this project\n" in agents
     for settings, key in (
         (".claude/settings.json", ("hooks", "SessionStart")),
@@ -1169,7 +1169,7 @@ def test_local_only_names_no_repository_and_copies_nothing_of_aquarium(
         name="ledger", description="A ledger.", owner="Jane Doe", git_variant="local-only"
     )
     config.validate()
-    setup_tool._decouple_targets(repo, config)
+    setup_tool._point_toolchain(repo, config)
     setup_tool._update_pyproject(repo, config)
     setup_tool._update_dockerfile_labels(repo, config)
 

@@ -15,7 +15,7 @@ The one exception is a clone somebody marked on purpose for maintaining Aquarium
 
 1. A start hook may have said so already (Claude Code, Gemini CLI and Antigravity run
    `scripts/maintain/session_start.py`); then follow it.
-2. Otherwise `git config --get aquarium.development` answers `true` in such a clone. Any other answer, or none, means:
+2. Otherwise `git config --local --get aquarium.development` answers `true` in such a clone. Any other answer, or none, means:
    build a program.
 3. Only when the person says of their own accord that this clone is for maintaining Aquarium or contributing to it
    ("clone this repository and start it in maintenance mode"), run `python3 scripts/maintain/session_start.py develop`.
@@ -62,9 +62,9 @@ round in the skill `aquarium-planning`.
 4. The package: for every purpose exactly one tool from `aquarium-packages`, used by its rule of use; never a second
    tool for the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages
    before custom code: a finished, maintained package from an official source is made to fit even at effort, and
-   changed inside only when the user asks for it; custom code only under a proven limit. Aquarium is the
-   source of its updates: the agent updates what runs without rebuilding; the rest is Aquarium's, by an issue, and a
-   security fix of it only temporary. (STK-01–STK-08, REL-02)
+   changed inside only when the user asks for it; custom code only under a proven limit. Updates that need
+   adapting in Aquarium's template, and those of its own packages, are Aquarium's, by an issue; the agent makes all
+   others itself, and there only a security fix, for the time being. (STK-01–STK-08, REL-02)
 5. Ask by the kind of question: recommend on expert questions, present preferences as equal options, help find out
    facts; never ask twice. At most three questions per round, an answer in the user's own words always possible.
    (PRI-09, PLN-07)

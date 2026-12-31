@@ -113,7 +113,7 @@ exceptions are its own to review: with every package update, whether they can re
 - **The first build needs the internet** to reach the registries; later builds come from Docker's cache.
 - **New versions arrive 5 days late**, except a security fix, which comes at once.
 - **Very large files**, such as model weights of several gigabytes, come from their source as well; GitHub cannot
-  store files of 2 GiB or more (see the size zones below).
+  store files of 2 GiB or more (see below).
 
 ### Why not the usual alternatives
 
@@ -290,9 +290,10 @@ only after a green `scripts/gates verify`, in the CI or on the user's machine (R
 no copy of Aquarium's: Docker takes it from its official image, and only the tests use it.
 
 Aquarium updates what comes with it, tested together, and a project takes that with the standards update. In between,
-a project updates by itself whatever runs without rebuilding. What needs rebuilding, and Aquarium's own packages, wait
-for Aquarium; only a security fix is made at once in the project and replaced by Aquarium's later. For the packages it
-added, a project is alone responsible (REL-02).
+a project makes every update itself that needs no adapting in Aquarium's template, also when its own code has to follow.
+What needs adapting in the template, and Aquarium's own packages, wait for Aquarium; only a security gap is closed at
+once in the project too, until Aquarium's fix replaces that. For the packages it added, a project is alone responsible
+(REL-02).
 <!-- aquarium:begin block external-db -->
 
 PostgreSQL follows the same file, with a copy of Aquarium's like uv; MariaDB and MySQL are pinned there like rclone. <!-- aquarium:part database-servers -->
@@ -352,7 +353,7 @@ otherwise.
 | --- | --- |
 | `scripts/prune <block>… [--without-language <code>] [--pointer <tool>] [--template-only] [--dry-run] [--no-lock]`, `scripts/prune --restore <block>… [--from <path>]` | removes building blocks, an interface language, the pointer of an AI tool or the template-only files and the parts of the documents that speak only about the template, with everything that belongs to them, formats the files it changed and relocks; `--restore` brings them back from the template version in `[standards]` (its tag, or the copy after `--from`, which must carry the same skill checksums); exit 1 while leftovers remain (SET-03, BLK-05) |
 | `scripts/licenses generate\|audit\|collect` | writes `THIRD_PARTY_NOTICES.md` and the component directory in `reference/seed/` from shipped components, audits all licenses against `config/build/licenses.toml`, or collects the image license bundle (LIC-01, LIC-02, LIC-05); reads only the repository and the dev container, and stops when a source is missing or out of date (the Debian inventory, the inventory of what the binaries compile in, the npm packages, the extension's license) |
-| `scripts/setup check [--plan records/plan.md]`, `scripts/setup apply [--from-plan records/plan.md] [flags] [--dry-run]` | `check` verifies the start (SET-02) and that every mandatory item of PLN-05 that applies is answered; `apply` carries out steps 2 to 7 of M1-S1 (SET-01): pruning with relocking, program name and the version `0.0.0` (REL-08), the program's command in the examples, decoupling with the archived files in Git or the project's release (SET-07), `LICENSE` with its full text (any other license than the five shipped ones from `--license-file inbox/<file>`), project README, the documents of DOC-03, `AGENTS.md`, `records/`, the notices; the plan is read by its keys, flags win, and `--owner`, `--description` and `--backup-working-data` are always given; `--dry-run` lists every file it would write |
+| `scripts/setup check [--plan records/plan.md]`, `scripts/setup apply [--from-plan records/plan.md] [flags] [--dry-run]` | `check` verifies the start (SET-02) and that every mandatory item of PLN-05 that applies is answered; `apply` carries out steps 2 to 7 of M1-S1 (SET-01): pruning with relocking, program name and the version `0.0.0` (REL-08), the program's command in the examples, the project's repository in `[toolchain]` (SET-07), `LICENSE` with its full text (any other license than the five shipped ones from `--license-file inbox/<file>`), project README, the documents of DOC-03, `AGENTS.md`, `records/`, the notices; the plan is read by its keys, flags win, and `--owner`, `--description` and `--backup-working-data` are always given; `--dry-run` lists every file it would write |
 | `scripts/convert prepare --from <template> --target <repo>\|check\|screens` | assists conversions (CNV-01, CNV-05, CNV-06, CNV-11): `prepare` copies template files (with `--template-owned-only` the skills, `AGENTS.md`, the pointers and `records/`) into an existing repository (Way A) without overwriting a file or writing through a link and sets `[standards]`, `check` verifies conversion preconditions and `records/conversion/`, and `screens` builds side-by-side PNG comparisons of old vs. rebuilt UI screens; the folders after `--from` and `--target` count from where the command runs, also outside the project (`scripts/dev --paths`) |
 | `scripts/finish check` | the read-only checks of the clean-up in the closing milestone (FIN-01, FIN-06 to FIN-09): building blocks against `records/plan.md` (unused, gone, unverified, used but not planned), the purpose table of the building blocks (STK-02), the structural tests for blocked tools and documentation drift, template leftovers, what stays, TODO and FIXME comments, suggestions left in the plan, the banner, the playground, the inbox, the records; exit 1 while anything is open |
 | `scripts/finish blocks [--remove [<block>…]]`, `scripts/finish clean --apply` | remove the blocks the plan does not keep (or the named ones), the reference blocks and the template-only files through `scripts/prune`; `--dry-run` shows what would go |

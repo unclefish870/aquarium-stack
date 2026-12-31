@@ -177,9 +177,8 @@ FOLDERS = {
     "source": "sources",
     "sbom": "sources",
 }
-# <package>-<version>-<python>-<abi>-<platform>.whl
-WHEEL_NAME = re.compile(r"[^-]+-[^-]+-[^-]+-[^-]+-[^-]+\.whl")
-# Size zones of REL-03: large files may come directly from their source, very large ones must.
+# From LARGE on the source is offered as the alternative to a release, from VERY_LARGE on it is the
+# only way (REL-03).
 LARGE = 500 * 2**20
 VERY_LARGE = 2 * 2**30
 SNAPSHOT = "https://snapshot.debian.org/archive/{archive}/{snapshot}/"
@@ -196,6 +195,7 @@ PYTHON_DOWNLOADS = (
     "https://raw.githubusercontent.com/astral-sh/python-build-standalone/{build}/"
     "pythonbuild/downloads.json"
 )
+# <package>-<version>-<python>-<abi>-<platform>.whl
 WHEEL_NAME = re.compile(
     r"^(?P<name>[^-]+)-(?P<version>[^-]+)(?:-\d[^-]*)?"
     r"-(?P<python>[^-]+)-(?P<abi>[^-]+)-(?P<platform>[^-]+)\.whl$"
@@ -1675,6 +1675,16 @@ def source_checks(args: argparse.Namespace, entries: list[dict[str, Any]]) -> No
         )
 
 
+def provided_checks(args: argparse.Namespace, name: str) -> None:
+    """Stop unless a package or file the project provides itself is entered as one (REL-03)."""
+    if args.kind == "wheel" and not (args.reason and WHEEL_NAME.fullmatch(name)):
+        sys.exit("toolchain: a package needs --reason and the file name of a wheel (REL-03)")
+    if args.file and (args.kind == "source" or args.origin == "source"):
+        sys.exit("toolchain: a file of this computer has no source to load it from; see --from")
+    if args.kind in {"wheel", "license"} and args.origin == "source":
+        sys.exit("toolchain: a package the project provides comes from a release; drop --from")
+
+
 def checked_addition(args: argparse.Namespace) -> tuple[str, list[dict[str, Any]]]:
     """Stop on what would break the toolchain; return the file's name and the entries."""
     if args.tool in MANAGED_TOOLS:
@@ -1696,10 +1706,7 @@ def checked_addition(args: argparse.Namespace) -> tuple[str, list[dict[str, Any]
         sys.exit(f"toolchain: {name} is in targets.toml already")
     if args.kind == "tool" and not (args.license and args.version):
         sys.exit("toolchain: a program needs --license and --version (LIC-01)")
-    if args.kind == "wheel" and not (args.reason and WHEEL_NAME.fullmatch(name)):
-        sys.exit("toolchain: a package needs --reason and the file name of a wheel (REL-03)")
-    if args.file and (args.kind == "source" or args.origin == "source"):
-        sys.exit("toolchain: a file of this computer has no source to load it from; see --from")
+    provided_checks(args, name)
     if args.kind == "source":
         source_checks(args, entries)
     return name, entries
@@ -1723,17 +1730,20 @@ def of_another_version(entry: dict[str, Any], tool: str, version: str) -> bool:
     """Whether an entry is a wheel of this package, or its license, in another version."""
     if entry["kind"] not in {"wheel", "license"} or entry.get("tool") != tool:
         return False
-    return not re.search(rf"-{re.escape(version)}[-.]", entry["name"])
+    if entry["kind"] == "wheel":
+        wheel = WHEEL_NAME.fullmatch(entry["name"])
+        return wheel is None or wheel["version"] != version
+    return not re.search(rf"-{re.escape(version)}\.[A-Z]", entry["name"])  # <package>-<v>.LICENSE
 
 
 def check_size(name: str, size: int, origin: str) -> None:
-    """Stop for a file too large for a release; name the large zone (REL-03, REL-10)."""
+    """Stop for a file too large for a release; name the way for a large one (REL-03, REL-10)."""
     if size >= VERY_LARGE and origin == "sources":
         sys.exit(f"toolchain: {name} is 2 GiB or larger; GitHub takes no such file (REL-10)")
     if size >= VERY_LARGE and origin != "source":
         sys.exit(f"toolchain: {name} is 2 GiB or larger; add it with --from source (REL-03)")
     if LARGE <= size < VERY_LARGE and origin == "release":
-        log(f"{name} is in the large zone; --from source is the owner's alternative (REL-03)")
+        log(f"{name} is 500 MiB or larger; the user may prefer --from source (REL-03)")
 
 
 def add_file(args: argparse.Namespace) -> None:

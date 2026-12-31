@@ -1,6 +1,6 @@
 ---
 name: aquarium-setup
-description: "The setup step M1-S1 that turns the template into the user's project: the start check, scripts/setup check and apply from the approved plan with its flags, report and leftovers, pruning blocks, template-only files, pointer files and interface languages, decoupling toolchain and base images per Git variant, LICENSE and copyright line, the program name and the ASCII banner, the deployment files, the documentation skeleton, AGENTS.md and records/, the gates and the one setup commit. Use when: the plan is approved and M1-S1 starts; running scripts/setup or scripts/prune for the setup; a setup step stopped halfway or ended red; drawing the banner; the program is renamed; another machine of a local project needs its kept images. Not for: planning and the mandatory items (aquarium-planning); what differs in a conversion's setup step (aquarium-conversion; load both); removing or restoring a block later (aquarium-architecture); deployment files in detail (aquarium-container); later steps (aquarium-workflow)."
+description: "The setup step M1-S1 that turns the template into the user's project: the start check, scripts/setup check and apply from the approved plan with its flags, report and leftovers, pruning blocks, template-only files, pointer files and interface languages, the place of the project's own files, LICENSE and copyright line, the program name and the ASCII banner, the deployment files, the documentation skeleton, AGENTS.md and records/, the gates and the one setup commit. Use when: the plan is approved and M1-S1 starts; running scripts/setup or scripts/prune for the setup; a setup step stopped halfway or ended red; drawing the banner; the program is renamed. Not for: planning and the mandatory items (aquarium-planning); what differs in a conversion's setup step (aquarium-conversion; load both); removing or restoring a block later (aquarium-architecture); deployment files in detail (aquarium-container); later steps (aquarium-workflow)."
 license: MIT
 metadata:
   version: "1.6.0"
@@ -15,7 +15,7 @@ pass, ending green in one commit. Three things matter most:
 1. **The plan decides, nothing is guessed.** Every value the setup writes comes from the approved plan or from the
    user: the blocks to prune, the name, the owner, the license, the variant, the languages. A value the plan does not
    hold is asked, never inferred from the Git author or a likely default (SET-09, PLN-05).
-2. **The script first, by hand only what it lists.** `scripts/setup apply` prunes, decouples and writes in one
+2. **The script first, by hand only what it lists.** `scripts/setup apply` prunes, renames and writes in one
    repeatable pass; its `next:` lines are the agent's list. Blocks are never removed by hand, a leftover is never
    ignored (SET-03).
 3. **Every layer says the same, and the end is proven.** The name, the license and the languages are written in many
@@ -79,7 +79,7 @@ The setup step runs once. Extension cycles never repeat it (PLN-18); a later blo
 | blocks, template-only files, pointer files, interface language | prunes them by the plan, reports leftovers | removes every leftover; checks the selection in the dry run |
 | name, version, description, license, owner | `pyproject.toml`, `Dockerfile` labels, README, `AGENTS.md`; the program's command in the examples of `compose.yaml` and `docs/` | `topics`, `description_de`, `homepage` (DOC-08); the search for a missed example; the banner |
 | `LICENSE` | the five shipped texts, or any other from `--license-file inbox/<file>`, with the copyright line | asks the user for the text of another license; reads the result once |
-| toolchain and images | entries, `.gitignore`, `.tar` files for the local variants | `git add` of the kept files; the uploads with permission (full GitHub) |
+| toolchain and images | `[toolchain] repository` and `architectures` in `targets.toml`; it copies nothing (SET-07, SET-08) | nothing; own files of the project come later (`guide-own-files.md`) |
 | documents | the skeleton's first lines; the list of documents to bring into two languages | what the plan already says; the form of DOC-06; `docs/backup.md` by BAK-08; README and `AGENTS.md` sections 7, 8 |
 | deployment targets | – | one file per target in `deploy/<target>/`, tested (SET-06, CTR-12) |
 | `records/` | the missing files and folders | commits the planning records for the first time |
@@ -174,8 +174,7 @@ FIN-10 (in `aquarium-closing`).
 | renaming the package `app` | it stays; only the user-facing name changes (SET-10) |
 | keeping the template's `topics` and description | the program's own, in `pyproject.toml` (DOC-08) |
 | a commit per setup action | one commit; the intermediate states do not build (SET-13) |
-| `git add -A` with the toolchain | only the archived files `.gitignore` lets through, by name; never the `.tar` images |
-| uploading the toolchain or mirroring the images "while at it" | only with the user's go within `permissions` (GIT-10) |
+| copying Aquarium's toolchain or images into the project, its Git or its releases | they stay in Aquarium's releases and registry, the safe source (SET-07, SET-08) |
 | copying a deployment file from the internet | written for the program and tested on the target's terms (SET-06, `aquarium-container`) |
 | deleting the setup skill afterward | it stays: part of the standards and their checksums |
 | "done" while an architecture or Docker was not available | "done except", named, the user decides |
@@ -185,7 +184,7 @@ FIN-10 (in `aquarium-closing`).
 - A setup before plan approval, or a second setup in a later cycle.
 - A value written that the plan or the user did not give: owner, license, name, repository, variant.
 - A block, a template-only file or a pointer file removed by hand; a leftover kept; `blocks.toml` edited to hide one.
-- An upload, a mirror, a push or a change on GitHub without the user's permission.
+- An upload, a push or a change on GitHub without the user's permission.
 - The template's notice removed from `THIRD_PARTY_NOTICES.md` or the README.
 - A gate weakened or skipped to make the setup green; the step reported done with a red or unrun gate.
 - A secret read or written during the setup; `.env` stays untouched.

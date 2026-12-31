@@ -239,7 +239,7 @@ recorded.
 
 **Rejected alternatives.** "Move the whole program into the new structure in the setup step": one huge commit that no
 test can check. "Copy template files by hand": easy to miss `[standards]`, leak template-only files, or overwrite an
-existing file. "Skip the setup step for conversions": the decoupling, the records and the green start are needed all
+existing file. "Skip the setup step for conversions": the names, the records and the green start are needed all
 the same.
 
 **Applies when.** M1-S1 of a conversion.

@@ -320,6 +320,29 @@ def test_a_package_the_project_built_is_entered_from_its_file(
     assert (tmp_path / "toolchain/wheels" / built.name).read_bytes() == CONTENT
 
 
+@pytest.mark.parametrize(
+    ("there", "added"), [("1.0.1", "1.0"), ("1.0.0.post1", "1.0.0"), ("1.0", "1.0.1")]
+)
+def test_the_entries_of_another_version_of_a_package_go(
+    monkeypatch: pytest.MonkeyPatch, targets: Path, tmp_path: Path, there: str, added: str
+) -> None:
+    """REL-03: also when one version begins like the other; the license of the new one stays."""
+    old = {"name": f"pkg-{there}-py3-none-any.whl", "kind": "wheel", "tool": "pkg", "arch": "any"}
+    notice = {**old, "name": f"pkg-{there}.LICENSE", "kind": "license"}
+    own = {**old, "name": f"pkg-{added}.LICENSE", "kind": "license"}
+    targets.write_text(HEAD + _block(**old) + _block(**notice) + _block(**own), encoding="utf-8")
+    monkeypatch.setattr(toolchain, "TOOLCHAIN", tmp_path / "toolchain")
+    built = tmp_path / f"pkg-{added}-py3-none-any.whl"
+    built.write_bytes(CONTENT)
+    package = ["add", "--tool", "pkg", "--arch", "any", "--kind", "wheel", "--reason", "why"]
+    url = f"https://example.org/{built.name}"
+    with pytest.raises(SystemExit, match="comes from a release"):
+        _add(monkeypatch, [*package, "--from", "source", url])
+    _add(monkeypatch, [*package, "--file", str(built), url])
+    entries = tomllib.loads(targets.read_text(encoding="utf-8"))["file"]
+    assert {e["name"] for e in entries} == {built.name, own["name"]}
+
+
 def test_a_very_large_file_can_only_come_from_its_source(
     monkeypatch: pytest.MonkeyPatch, adding: list[str], targets: Path
 ) -> None:
@@ -1206,7 +1229,8 @@ def _setup_shell_project(
         "    return default\n"
         "if args[:2] == ['auth', 'status']:\n"
         "    sys.exit(0)\n"
-        "if os.environ.get('GH_FAKE_FAIL') and args[:1] == ['release']:\n"
+        "fail = os.environ.get('GH_FAKE_FAIL')\n"
+        "if fail and args[:1] == ['release'] and fail in ('1', args[2]):\n"
         "    sys.stderr.write('HTTP 503: upstream error\\n')\n"
         "    sys.exit(1)\n"
         "template = flag('-R') == 'template/aquarium'\n"
@@ -2193,6 +2217,102 @@ def test_aquarium_itself_never_gets_a_release_toolchain(tmp_path: Path) -> None:
 
 
 @pytest.mark.texts
+def test_an_answer_that_is_an_error_never_counts_as_a_missing_release(tmp_path: Path) -> None:
+    """REL-03: or a file that is there would be put there again."""
+    project, tools, _ = _setup_shell_project(
+        tmp_path, project_version="0.3.0", entries=[NEW_TOOL], releases={}
+    )
+    only_the_own_release = {"GH_FAKE_FAIL": "toolchain"}
+    for command in ("check-released", "stage"):
+        failed = _run_ut(project, tools, command, extra_env=only_the_own_release)
+        assert failed.returncode == 1
+        assert "cannot read the release toolchain of owner/repo" in failed.stderr
+        assert "not staged" not in failed.stderr
+
+
+@pytest.mark.texts
+def test_what_would_be_staged_is_shown_without_a_sign_in(tmp_path: Path) -> None:
+    project, tools, _ = _setup_shell_project(
+        tmp_path, project_version="0.3.0", entries=[NEW_TOOL], releases={}
+    )
+    tool = project / "toolchain/tools/mw-0.7.0~rc1.tar.gz"
+    tool.parent.mkdir(parents=True)
+    tool.write_bytes(b"extension-0.7.0~rc1")
+    without = {"TOOLCHAIN_MIRROR": "https://github.com"}  # with one, `gh` is never asked
+    shown = _run_ut(project, tools, "stage", extra_env=without)
+    assert shown.returncode == 0, shown.stderr
+    assert "to stage: mw-0.7.0~rc1.tar.gz" in shown.stderr
+
+
+@pytest.mark.texts
+def test_only_a_file_found_nowhere_else_is_looked_for_in_every_release_of_aquarium(
+    tmp_path: Path,
+) -> None:
+    """REL-03: a file in the project's own release needs no look through all of Aquarium's."""
+    own = {"assets": {_own_asset(NEW_TOOL): b"extension-0.7.0~rc1"}, "isPrerelease": True}
+    project, tools, state_file = _setup_shell_project(
+        tmp_path,
+        project_version="0.3.0",
+        entries=[NEW_TOOL],
+        releases={"toolchain": own},
+        aquarium={
+            "v1.6.1": _of_aquarium("v1.6.1", (BROWSER, b"chrome-160-bytes")),
+            "v1.6.0": _of_aquarium("v1.6.0", (BROWSER, b"chrome-160-bytes")),
+        },
+    )
+    _tags(tmp_path, "v1.6.0", "v1.6.1")
+    assert _run_ut(project, tools, "check-released").returncode == 0
+    calls = (state_file.parent / "calls.log").read_text(encoding="utf-8")
+    assert "v1.6.1" in calls
+    assert "v1.6.0" not in calls
+
+
+@pytest.mark.texts
+def test_a_published_state_takes_nothing_from_another_release_of_aquarium(tmp_path: Path) -> None:
+    """REL-01: `--release-only` shows whether a version can be built from what it names."""
+    project, tools, _ = _setup_shell_project(
+        tmp_path,
+        project_version="0.3.0",
+        entries=[BROWSER],
+        releases={},
+        aquarium={
+            "v1.6.1": _of_aquarium("v1.6.1", (NEW_TOOL, b"extension-0.7.0~rc1")),
+            "v1.6.0": _of_aquarium("v1.6.0", (BROWSER, b"chrome-160-bytes")),
+        },
+    )
+    _tags(tmp_path, "v1.6.0", "v1.6.1")
+    strict = _run_ut(project, tools, "fetch", "--arch", "x86_64", "--release-only")
+    assert strict.returncode == 1
+    assert _run_ut(project, tools, "fetch", "--arch", "x86_64").returncode == 0
+
+
+@pytest.mark.texts
+def test_a_release_never_takes_the_files_of_aquarium_with_it_by_mistake(tmp_path: Path) -> None:
+    """REL-01: without the list of Aquarium's files the project's release would hold them all."""
+    project, tools, state_file = _setup_shell_project(
+        tmp_path,
+        project_version="1.0.0",
+        entries=[BROWSER],
+        releases={},
+        aquarium={"v1.6.0": _of_aquarium("v1.6.0", (BROWSER, b"chrome-160-bytes"))},
+    )
+    file = project / "toolchain/browsers/chrome.zip"
+    file.parent.mkdir(parents=True)
+    file.write_bytes(b"chrome-160-bytes")
+    (project / "scripts/dev").write_text('#!/bin/sh\necho "bundled $*" >&2\n', encoding="utf-8")
+    (project / "scripts/dev").chmod(0o755)
+    held = project / "toolchain/.release/elsewhere"
+    assert "bundled" in _run_ut(project, tools, "release", "v1.0.0").stderr
+    assert held.read_text(encoding="utf-8") == f"chrome.zip 16 {BROWSER['sha256']}\n"
+    shutil.rmtree(project / "toolchain/.release")
+    (state_file.parent / "assets/aquarium:v1.6.0/SHA256SUMS").unlink()
+    refused = _run_ut(project, tools, "release", "v1.0.0")
+    assert refused.returncode == 1
+    assert "cannot read what the release of Aquarium v1.6.0 holds" in refused.stderr
+    assert "bundled" not in refused.stderr
+
+
+@pytest.mark.texts
 def test_a_project_without_github_keeps_its_files_in_git(tmp_path: Path) -> None:
     """REL-03: there is no release to load them from."""
     project, tools, _ = _setup_shell_project(
@@ -2205,6 +2325,15 @@ def test_a_project_without_github_keeps_its_files_in_git(tmp_path: Path) -> None
     assert missing.returncode == 1
     assert "git add --force" in missing.stderr
     assert "keeps its own files in its Git" in _run_ut(project, tools, "stage").stderr
+    tool = project / "toolchain/tools/mw-0.7.0~rc1.tar.gz"
+    tool.parent.mkdir(parents=True)
+    tool.write_bytes(b"extension-0.7.0~rc1")
+    _git(project, "init", "-q")
+    _git(project, "add", "--force", str(tool))
+    # Nothing asks GitHub for a repository that does not exist: every answer would be an error.
+    assert (
+        _run_ut(project, tools, "check-released", extra_env={"GH_FAKE_FAIL": "1"}).returncode == 0
+    )
 
 
 @pytest.mark.texts

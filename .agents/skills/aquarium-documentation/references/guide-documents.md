@@ -161,7 +161,7 @@ the README only if its summary is no longer true.
 | `docs/troubleshooting.md` | one row per known problem: what the reader sees, why, what helps; ordered by where it shows (build, start, browser, commands, backup, connections); the limits the program does not overcome, said plainly | each remedy tried once, or marked "not tried" |
 | `docs/security.md` | the threat model, each row with the code and the test that prove it (SEC-13), known limits | the pointer test: every named file and test exists |
 | `docs/development.md` | the dev container per host and editor, gate commands, the test strategy, the playground, adding a module, use case or adapter | each command run once |
-| `docs/build.md` | why the image brings everything (PRI-15), where every file comes from, the waiting time, the archive and its size zones, `targets.toml`, the release flow | `config/build/targets.toml` |
+| `docs/build.md` | why the image brings everything (PRI-15), where every file comes from, the waiting time, the archive and where a project keeps its own files, `targets.toml`, the release flow | `config/build/targets.toml` |
 | `docs/api.md` | endpoints, permissions, errors, paging, versions, polling, the OpenAPI link; with `external-access` also access from outside, client credentials, examples with `curl`, Python and an automation tool | the generated `docs/openapi.json` |
 | `docs/patterns.md` | the project's own canonical patterns, once there is one: name, when, the file that shows it | the file exists |
 | `SECURITY.md` | how to report a vulnerability, what happens then | – |

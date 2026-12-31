@@ -96,7 +96,7 @@ for the user and the agent, who share one working language.
 | `docs/troubleshooting.md` | every known problem as symptom, cause and remedy, ordered by where it shows (build, start, browser, commands, backup, connections), and the limits the program does not overcome | always |
 | `docs/security.md` | threat model with references to the code (SEC-13) | always |
 | `docs/development.md` | dev container per host system and editor (CTR-01, CTR-11), gate commands, test strategy, playground (PLN-20), adding a module, use case or adapter | always |
-| `docs/build.md` | "Why the image brings everything" (PRI-15), where every file comes from, the waiting time, the archived rest and its size zones (REL-03), `targets.toml`, release flow, standards updates | always |
+| `docs/build.md` | "Why the image brings everything" (PRI-15), where every file comes from, the waiting time, the archived rest and where a project keeps its own (REL-03), `targets.toml`, release flow, standards updates | always |
 | `docs/licensing.md`, `THIRD_PARTY_NOTICES.md` | license matrix, third-party components, source obligations | always |
 | `docs/patterns.md` | the project's own canonical patterns | once there is one |
 | `docs/glossary.md` | terms in every documentation language, the basis for consistent translations | a documentation language besides English (DOC-07) |
