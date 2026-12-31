@@ -803,8 +803,8 @@ hilft:
 Geheime Werte werden maskiert, bevor das Programm etwas speichert. Lies trotzdem, was du in ein öffentliches Issue
 einfügst.
 
-**Eine Sicherheitslücke** meldest du bitte privat, nie in einem öffentlichen Issue: [SECURITY.md](SECURITY.md)
-beschreibt den Weg.
+**Eine Sicherheitslücke**, die noch nicht öffentlich ist, meldest du bitte privat, nie in einem öffentlichen Issue:
+[SECURITY.md](SECURITY.md) beschreibt den Weg.
 
 Dein Agent kann einen Bericht für dich zusammenstellen. Wenn ein Programm fertig ist, zeigt er dir außerdem, was er
 sich unterwegs zu den Regeln selbst notiert hat, und fragt, ob er das als Feedback senden darf. Ohne deine

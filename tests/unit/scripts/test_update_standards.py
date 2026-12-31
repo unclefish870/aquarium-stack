@@ -782,3 +782,14 @@ def test_a_project_moves_to_a_larger_variant_and_keeps_its_own_changes(tmp_path:
     newer = _variants_template(tmp_path / "newer", "1.1.0", "new", variants=True)
     with pytest.raises(ValueError, match="update first"):
         std.lay_out_move(project, tmp_path / "other", variant="reef", source=newer)
+
+
+def test_the_summary_of_a_long_page_still_names_the_fixed_issues() -> None:
+    """REL-02: a project finds by the number that its issue is fixed."""
+    fixed = "**Issues fixed:** [#12](https://github.com/example/tpl/issues/12)"
+    body = "\n".join([*(f"line {number}" for number in range(30)), "", fixed, "end"])
+    release = std.ReleaseInfo(std.parse_version("1.6.1"), "v1.6.1", "", body, False)
+    lines = std._summarize_releases((release,))
+    assert lines[-2:] == ["    ...", f"    {fixed}"]
+    assert "    line 11" in lines
+    assert "    line 12" not in lines

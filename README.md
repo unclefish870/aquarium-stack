@@ -786,8 +786,8 @@ welcome too; it does not have to be a finished bug report. The form asks for wha
 
 Secret values are masked before the program stores anything. Still, read what you paste into a public issue.
 
-**A security vulnerability** goes privately, never into a public issue: [SECURITY.md](SECURITY.md) describes the
-way.
+**A security vulnerability** that is not public yet goes privately, never into a public issue:
+[SECURITY.md](SECURITY.md) describes the way.
 
 Your agent can put a report together for you. When a program is finished, it also shows you what it noted about the
 rules themselves along the way and asks whether it may send that as feedback. Nothing is sent without your consent.

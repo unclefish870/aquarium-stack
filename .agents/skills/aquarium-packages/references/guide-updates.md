@@ -204,6 +204,7 @@ compiled wheel that `update` stops at needs its `[[native_wheel]]` entry for the
 | the fixed version is in a transitive package | `uv lock --upgrade-package <transitive>`; for npm `npm update <transitive> --package-lock-only` when the depending packages already accept the fix, otherwise update the direct package that pulls it in to a version that accepts it |
 | only a new major of the direct package has the fix, or the fix needs adapting in the template | the agent fixes it at once all the same. Where it adapts the template, only for the time being: a commit of its own that names the advisory and the issue, an open point in `AGENTS.md`; Aquarium's fix replaces it (§1) |
 | the package is one of Aquarium's own, or Playwright | a newer release of Aquarium that has the fix; without one the same temporary fix with an issue. A changed package lies like a file of the project's own for that time (`guide-own-files.md` in `aquarium-setup`) |
+| a release of Aquarium names the number of the issue | take that release: the temporary fix goes completely, Aquarium's takes its place. Check that the gap is closed; if not, the same again with a new issue that names the old one (REL-02) |
 | no fixed version, or none the depending packages accept | the exception path of SEC-13 (`config/build/audit_exceptions.toml`, a row in `docs/security.md`, a review date; for Python a `guard` test that proves the affected path is never taken) |
 
 Never npm `overrides` to force a version under a tool, and never `--audit-level` lowered: both hide the finding

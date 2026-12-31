@@ -8,6 +8,8 @@ import pytest
 from maintain import check_release_notes
 
 PULL = "https://github.com/owner/aquarium/pull"
+ISSUE = "https://github.com/owner/aquarium/issues"
+FIXED = f"**Issues fixed:** [#20]({ISSUE}/20), [#21]({ISSUE}/21)"
 NOTES = f"""\
 ![Aquarium](https://github.com/owner/aquarium/raw/v1.2.2/.github/readme/aquarium-banner.png)
 
@@ -39,6 +41,8 @@ Projects can add languages.
 ### Fixed
 
 - **core:** Fix the checks by @owner in [#26]({PULL}/26)
+
+{FIXED}
 
 ## New Contributors
 
@@ -78,6 +82,9 @@ def test_notes_by_the_rules_pass(groups: list[str]) -> None:
         f"- @someone made their first contribution in [#27]({PULL}/27)\n", ""
     )
     assert check_release_notes.problems(nobody_new, groups) == []
+    nothing_fixed = NOTES.replace(f"{FIXED}\n\n", "")
+    assert nothing_fixed != NOTES
+    assert check_release_notes.problems(nothing_fixed, groups) == []
 
 
 ORDER = "are not once and in this order"
@@ -93,6 +100,9 @@ HEADINGS = "but only these headings exist, each once and in this order: Security
         ("## Verify\n", "## Verify\n\n# Title\n", "unknown part: # Title"),
         ("## Attachments\n\n## Verify\n", "## Verify\n\n## Attachments\n", ORDER),
         ("## Verify\n", "## Verify\n\n## Verify\n", ORDER),
+        ("## Verify\n", f"## Verify\n\n{FIXED}\n", ORDER),
+        (FIXED, "**Issues fixed:** #20", "names an issue without its link"),
+        (FIXED, f"**Issues fixed:** [#20]({PULL}/20)", "names an issue without its link"),
         ("**Full Changelog:** ", "Changes: ", "missing part: **Full Changelog:** "),
         ("![Aquarium](", "<!-- a mark -->\n\n![Aquarium](", START),
         ("**Release kind:**", "This release carries everything.\n\n**Release kind:**", START),

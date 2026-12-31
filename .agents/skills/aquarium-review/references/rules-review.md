@@ -104,7 +104,9 @@ add their own remarks. The text:
   of its issue form, with `gh issue create` or a prefilled link to the form, only with the user's consent.
 
 An issue about an update or a security fix (REL-02) follows the same rules on project details, showing and consent, but
-the agent raises it at once, not after the done message, and names the package, both versions and what broke.
+the agent raises it at once, not after the done message, and names the package, both versions and what broke. The title
+of one about a security gap begins with `Security:` and follows the issue form "Known security gap"
+(`security-fix.yml`), so that Aquarium takes it up before everything else.
 
 A standing go of the user for such reports (GIT-10) replaces the question and the showing within its scope: the agent
 sends each report when it is ready, cleaned as above, and notes its link in `records/standards-feedback.md`.

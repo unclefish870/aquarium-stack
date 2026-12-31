@@ -39,9 +39,9 @@ mistake found later is fixed in the next candidate or the next patch.
 
 ## Rhythm
 
-- A security report or advisory is assessed within 7 days. Its fix waits for nothing else and comes with the next
-  release, with its code steps ([SECURITY.md](../SECURITY.md)): a patch, or the level that the other changes on `main`
-  ask for ([the version](#the-version)).
+- A security report or advisory is assessed before any other work. Its fix waits for nothing else and comes with the
+  next release, with its code steps ([SECURITY.md](../SECURITY.md)): a patch, or the level that the other changes on
+  `main` ask for ([the version](#the-version)).
 - Packages (Python, npm, the Debian snapshot, the tools) change only in the package check before a release
   ([below](#2-the-package-check)) or as a security fix. There is no package round of its own: whoever wants one starts
   a release.
@@ -78,15 +78,20 @@ back to 0 (after 1.2.4, new rules make 1.3.0).
 form; nobody writes or changes one by hand. `check`, `notes` and `publish` refuse a page that breaks it
 (`scripts/maintain/check_release_notes.py`), and `publish` writes it once more and refuses a draft whose page differs:
 
-- **The parts,** each once and in this order: the banner, the kind, "Highlights", "What's Changed", "New Contributors"
-  (only when there are some), the links to the full changelog and to all versions, "Updating an existing project",
-  "Attachments", "Verify", "Release checks".
+- **The parts,** each once and in this order: the banner, the kind, "Highlights", "What's Changed", "Issues fixed" and
+  "New Contributors" (each only when there are some), the links to the full changelog and to all versions, "Updating an
+  existing project", "Attachments", "Verify", "Release checks".
 - **The headings** under "What's Changed", in this order, each only when it has something: Security, Migration, Code
   changes from the changelog entry; then the commits since the last release by their type: Added, Fixed, Performance,
   Changed, Documentation, Build and CI, Tests, Maintenance, Other. There is no other heading and no other name.
 - **Nothing tells what Aquarium is.** The page begins with what is new; the README explains Aquarium.
 - **A candidate lists everything since the last release,** never only what came since the candidate before it.
-- **Every change** names `by @<account>` and its pull request `[#<n>]`.
+- **Every change** names `by @<account>` and its pull request `[#<n>]`. What matters about it stands in the text of the
+  pull request.
+- **Issues fixed,** one line below the changes: every issue the pull requests closed (`Closes #<n>` in their texts),
+  when there are some. By that number the agent of a project finds that its issue is fixed and its temporary fix can go
+  (REL-02). So every fix closes an issue, and an entry under Security names its number, or its advisory when it was
+  reported in private: `check` refuses one without.
 - **The highlights** of a patch are at most two sentences without a picture; a minor release has at most two pictures, a
   major one three.
 
@@ -142,10 +147,13 @@ A release starts when the owner asks for one. Before anything else, the agent sh
 still open:
 
 1. `python3 scripts/maintain/release_scope.py` prints the pull requests merged on `main` since the last release tag, by
-   their type, whether the code of Aquarium Core changed, and every open issue with its labels. On the newest `main`,
-   `python3 scripts/standards_release.py level` proposes the level of the release ([the version](#the-version)) and
-   says whether [a candidate has to come first](#the-two-kinds-of-releases). The agent shows both whole.
-2. The agent asks which open issues are done before the release; the others stay open.
+   their type, whether the code of Aquarium Core changed, and every open issue with its labels, `security` first. On the
+   newest `main`, `python3 scripts/standards_release.py level` proposes the level of the release ([the
+   version](#the-version)) and says whether [a candidate has to come first](#the-two-kinds-of-releases). The agent shows
+   both whole.
+2. The agent asks which open issues are done before the release; the others stay open. Issues with the label `security`
+   are always done first, and a release for them waits for no other change; one stays open only when the maintainer
+   decided so in it ([packages.md](packages.md#security-fixes)).
 3. The release gets one issue of its own with the label `release`. It lists the scope: the chosen issues, the issue of
    the package check and the release branch. The release is planned there, never in a milestone on GitHub, and the pull
    request of the release branch closes it.
@@ -222,8 +230,9 @@ repeated, nothing from the start.
    the checksums, the form of the rules, the chat package; then `uv.lock` (`scripts/dev uv lock`), the documents
    (`scripts/dev python scripts/generate_docs.py`) and the license notices (`scripts/licenses generate`).
 3. **The changelog:** the entry for `X.Y.Z` in `CHANGELOG.md`, with `### Code changes` whenever Aquarium Core changed
-   and `### Migration` for a major release. It holds everything since the last release. The entry of a candidate becomes
-   the entry of the next candidate or of the release: its heading gets the new version, and what came since is added.
+   and `### Migration` for a major release. It holds everything since the last release, and an entry that closes an
+   issue ends with its number, `(#<n>)`. The entry of a candidate becomes the entry of the next candidate or of the
+   release: its heading gets the new version, and what came since is added.
 4. **The checks before the release,** and no others. They have ended green before the branch is pushed
    ([runs on GitHub](../MAINTAINING.md#what-an-agent-may-do-for-a-maintainer)):
    - `python3 scripts/standards_release.py check --version X.Y.Z`: the versions, the rules summary, `SHA256SUMS`, the

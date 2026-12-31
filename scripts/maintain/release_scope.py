@@ -8,7 +8,7 @@ time:
   the type of their title (squash and merge makes one commit of each),
 - whether the code of Aquarium Core changed since then: its files of config/build/blocks.toml,
   without what `scripts/update_standards apply` brings to a project itself,
-- every open issue with its labels.
+- every open issue with its labels, those with the label `security` first.
 
 The owner then decides which open issues are done before the release.
 
@@ -29,6 +29,7 @@ import sys
 import tomllib
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1])]  # scripts/: the shared modules
 
@@ -40,6 +41,7 @@ MANIFEST = "config/build/blocks.toml"
 # both equal).
 UPDATED_ALONE = (".agents/", ".claude/skills/", "chat/", "AGENTS.md")
 OTHER = "other"
+SECURITY = "security"  # the label of an issue about a security gap
 _RELEASE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 _TYPE = re.compile(rf"^({'|'.join(commit_message.TYPES)})(?:\([^)]*\))?!?: ")
 _PULL = re.compile(r"\(#\d+\)$")
@@ -109,10 +111,21 @@ def scope(sh: Callable[[list[str]], str]) -> list[str]:
     asked = ["gh", "issue", "list", "--state", "open", "--limit", "1000"]
     issues = json.loads(sh([*asked, "--json", "number,title,labels"]))
     lines.append(f"Open issues: {len(issues)}")
-    for issue in sorted(issues, key=lambda issue: int(issue["number"])):
-        labels = ", ".join(sorted(label["name"] for label in issue["labels"])) or "no label"
-        lines.append(f"  #{issue['number']} {issue['title']} [{labels}]")
+    named = [(sorted(label["name"] for label in issue["labels"]), issue) for issue in issues]
+    for labels, issue in sorted(named, key=_urgency):
+        shown = ", ".join(labels) or "no label"
+        lines.append(f"  #{issue['number']} {issue['title']} [{shown}]")
     return lines
+
+
+def _urgency(issue: tuple[list[str], dict[str, Any]]) -> tuple[bool, int]:
+    """A security gap comes before everything else; the rest by its number.
+
+    The agent of a project cannot set the label, so its title says it (REV-05).
+    """
+    labels, found = issue
+    first = SECURITY in labels or str(found["title"]).lower().startswith(f"{SECURITY}:")
+    return not first, int(found["number"])
 
 
 def _count(number: int, what: str) -> str:

@@ -325,6 +325,7 @@ def check_release(
             )
         )
         problems.extend(_check_code_changes(root, target, previous, section))
+        problems.extend(_unnumbered_fixes(section))
     elif kind == "major":
         problems.append(
             f"major release {target} requires {changelog.name} with migration notes (REL-12)"
@@ -332,12 +333,33 @@ def check_release(
     return problems
 
 
+def _unnumbered_fixes(section: str) -> list[str]:
+    """Every entry under Security without the number of its issue, or of its advisory (REL-02).
+
+    A project that closed the gap itself for the time being looks for that number.
+    """
+    found = []
+    for part in _sections(section):
+        heading, _, text = part.partition("\n")
+        if heading.strip() != "### Security":
+            continue
+        # Text without a list counts as an entry too.
+        for entry in filter(str.strip, re.split(r"^(?=[-*] )", text, flags=re.MULTILINE)):
+            if not re.search(r"(?<!\w)#\d+\b|\bGHSA(?:-\w{4}){3}\b", entry):
+                name = " ".join(entry.split())[:60]
+                found.append(f"Security names no issue, so nobody finds their fix: {name}")
+    return found
+
+
 class Offline:
     """No GitHub: for a page that is only checked for its form."""
 
-    def commit(self, sha: str) -> tuple[str | None, int | None]:  # noqa: ARG002 - as GitHub
+    def commit(
+        self,
+        sha: str,  # noqa: ARG002 - as GitHub
+    ) -> tuple[str | None, int | None, tuple[int, ...]]:
         """No account and no pull request."""
-        return None, None
+        return None, None, ()
 
     def contributed_before(self, login: str, ref: str) -> bool:  # noqa: ARG002 - as GitHub
         """Nobody is new."""
@@ -856,6 +878,13 @@ _OTHER = "Other"
 _SKIPPED = re.compile(r"^chore\((?:playground|version)\)")
 _SUBJECT = re.compile(r"^(?P<type>[a-zA-Z]+)(?:\((?P<scope>[^)]*)\))?(?P<bang>!)?: (?P<text>.+)$")
 _BREAKING_FOOTER = re.compile(r"^BREAKING[ -]CHANGE: ", re.MULTILINE)
+# GitHub's words in a pull request that close an issue with the merge.
+_CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+#(\d+)\b", re.IGNORECASE)
+# What GitHub does not read there: comments, blocks of code and code in a line.
+_NO_TEXT = re.compile(
+    r"<!--.*?(?:-->|\Z)|^[ \t]*(?P<fence>```|~~~).*?(?:^[ \t]*(?P=fence)|\Z)|`[^`\n]*`",
+    re.DOTALL | re.MULTILINE,
+)
 _PULL_SUFFIX = re.compile(r" \(#(?P<number>\d+)\)$")
 
 
@@ -869,13 +898,19 @@ class Commit:
     breaking: bool = False
     login: str | None = None
     pull: int | None = None
+    closed: tuple[int, ...] = ()
+
+
+def closed_issues(text: str) -> tuple[int, ...]:
+    """The issues the text of a pull request closes, by GitHub's words for it."""
+    return tuple(sorted({int(number) for number in _CLOSES.findall(_NO_TEXT.sub(" ", text))}))
 
 
 class GitHub(Protocol):
     """What the release page asks GitHub: the account and pull request of a commit."""
 
-    def commit(self, sha: str) -> tuple[str | None, int | None]:
-        """The GitHub account of the commit's author and the pull request that brought it."""
+    def commit(self, sha: str) -> tuple[str | None, int | None, tuple[int, ...]]:
+        """The account of the commit's author, its pull request and the issues that one closed."""
         ...
 
     def contributed_before(self, login: str, ref: str) -> bool:
@@ -931,16 +966,19 @@ class GhCli:
         self._logins = {sha: login for sha, _, login in pairs if login}
         return self._logins
 
-    def commit(self, sha: str) -> tuple[str | None, int | None]:
-        """The author's account and the lowest merged pull request that holds the commit."""
+    def commit(self, sha: str) -> tuple[str | None, int | None, tuple[int, ...]]:
+        """The author's account, the lowest merged pull request with the commit, what it closed."""
         login = self._compared_logins().get(sha)
         if login is None:
             data = self._api(f"repos/{self.slug}/commits/{sha}")
             author = data.get("author") if isinstance(data, dict) else None
             login = author.get("login") if isinstance(author, dict) else None
         pulls = self._api(f"repos/{self.slug}/commits/{sha}/pulls")
-        numbers = [p["number"] for p in pulls or [] if isinstance(p, dict) and p.get("merged_at")]
-        return login, (min(numbers) if numbers else None)
+        merged = [p for p in pulls or [] if isinstance(p, dict) and p.get("merged_at")]
+        if not merged:
+            return login, None, ()
+        first = min(merged, key=lambda pull: int(pull["number"]))
+        return login, int(first["number"]), closed_issues(first.get("body") or "")
 
     def contributed_before(self, login: str, ref: str) -> bool:
         """Whether the account has a commit in the history of `ref`."""
@@ -1037,6 +1075,18 @@ def render_changes(commits: list[Commit], repository: str) -> str:
         if groups[group]:
             parts.extend([f"### {group}", "", *groups[group], ""])
     return "\n".join(parts).strip()
+
+
+def issues_fixed(commits: list[Commit], repository: str) -> str:
+    """One line with every issue the pull requests closed, or nothing.
+
+    The agent of a project that waits for a fix finds it by the number of its issue (REL-02).
+    The issue in which the release was planned is none.
+    """
+    changes = (commit for commit in commits if not commit.subject.startswith("chore(release)"))
+    numbers = sorted({number for commit in changes for number in commit.closed})
+    links = ", ".join(f"[#{number}]({repository}/issues/{number})" for number in numbers)
+    return f"**Issues fixed:** {links}" if links else ""
 
 
 def new_contributors(
@@ -1252,7 +1302,13 @@ def render_release_notes(  # noqa: PLR0913 - the release, where it comes from, a
         commits = _on_github(commits, github, without_github=without_github)
         written = _written_sections(changes)
         changes = "\n\n".join(
-            part for part in (written, render_changes(commits, repository)) if part
+            part
+            for part in (
+                written,
+                render_changes(commits, repository),
+                issues_fixed(commits, repository),
+            )
+            if part
         )
         contributors = new_contributors(commits, repository, github, older.tag)
     parts = [

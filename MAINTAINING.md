@@ -237,18 +237,22 @@ Claude Code also lists the skills of the repository to the agent. A maintainer t
    on GitHub with [unfinished work](#handing-over-unfinished-work), and check that `gh` is signed in. Before every
    statement about the state, ask Git and GitHub again; never answer from memory.
 2. **Issue.** Every piece of work is an issue, never only a note, and every issue carries at least one matching label
-   (if none is set, a maintainer or agent adds it). What a release holds is planned in the issue of the release (label
-   `release`, [maintaining/release.md](maintaining/release.md#1-the-scope)), never in a milestone on GitHub; its version
-   skips none and follows from its changes by a [fixed table](maintaining/release.md#the-version), without an exception.
-   A fix gets the list of every place it concerns, in every variant, as a comment (`python3
-   scripts/maintain/affected_places.py find WORD ...`): what the issue names is seldom all.
-   Before the work starts, its full scope is written in the issue, every part listed; the maintainer approves, strikes
-   or postpones parts there, and every decision stays in the issue or pull request that led to it.
-   An issue keeps its full scope: a part goes only with a note in the issue. **Read an issue whole before planning it,
-   starting it or saying anything about it: its text and every comment** (`gh issue view <n> --json
-   title,body,comments`), since comments add to the scope. Every point found there belongs to the work and is checked
-   off one by one before the pull request. Before asking, search the issues, the pull requests, the documents and the
-   rules.
+   (if none is set, a maintainer or agent adds it). **An issue with the label `security` comes before all other work**:
+   the agent names it first at every start, and its fix goes out in the next release without waiting for other changes.
+   It is on every issue about a security gap that is public, whoever found it, and how the gap is closed is discussed
+   with the maintainer ([maintaining/packages.md](maintaining/packages.md#security-fixes)). An issue whose title begins
+   with `Security:` gets that label at once; agents of projects cannot set it themselves with `gh`. What a release holds
+   is planned in the issue of the release (label `release`,
+   [maintaining/release.md](maintaining/release.md#1-the-scope)), never in a milestone on GitHub; its version skips none
+   and follows from its changes by a [fixed table](maintaining/release.md#the-version), without an exception. A fix gets
+   the list of every place it concerns, in every variant, as a comment (`python3 scripts/maintain/affected_places.py
+   find WORD ...`): what the issue names is seldom all. Before the work starts, its full scope is written in the issue,
+   every part listed; the maintainer approves, strikes or postpones parts there, and every decision stays in the issue
+   or pull request that led to it. An issue keeps its full scope: a part goes only with a note in the issue. **Read an
+   issue whole before planning it, starting it or saying anything about it: its text and every comment** (`gh issue view
+   <n> --json title,body,comments`), since comments add to the scope. Every point found there belongs to the work and is
+   checked off one by one before the pull request. Before asking, search the issues, the pull requests, the documents
+   and the rules.
 3. **Branch.** Every change goes into a branch, however small; nobody commits or pushes to `main` directly. One branch
    per piece of work, from `main`, named in lowercase English words with hyphens that say what
    is done (`issue-forms`, `fix-test-ports`); never a milestone or a step of a plan. A run that turns red on `main`
@@ -422,8 +426,8 @@ never on the branch at the same time.
 
 ## Security
 
-A security report, an advisory on a package of the image (Dependabot, `pip-audit`, `npm audit`, its maker) or a
-security bug in the code of Aquarium Core is assessed within 7 days. Its fix waits for nothing else and comes with the
+A security report, an advisory on a package of the image (Dependabot, `pip-audit`, `npm audit`, its maker) or a security
+bug in the code of Aquarium Core is assessed before any other work. Its fix waits for nothing else and comes with the
 next release, with its code steps (`### Code changes`, [maintaining/release.md](maintaining/release.md#rhythm)). A
 security fix of a package never waits for the usual 5 days
 ([maintaining/packages.md](maintaining/packages.md#security-fixes)). How a vulnerability is reported is in

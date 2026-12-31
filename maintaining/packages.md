@@ -71,6 +71,21 @@ that fixes it comes at once: without the 5 days, at every severity, only that pa
 (the one-time switch above). Checksums, the audit, the license check and the tests apply as always. The fix comes with
 the next release ([release.md](release.md#rhythm)).
 
+**Every security gap that is public gets an issue with the label `security`,** whoever found it: the agent of a project,
+the maintainers themselves, an audit, or the maker of a package. One that is not public yet stays in a private advisory
+([SECURITY.md](../SECURITY.md)). When the package has no version that closes the gap, or the update does not fit yet,
+the ways are:
+
+- Aquarium closes it itself for the time being, in its own code around the package or by [changing the
+  package](#changing-a-package), and goes back to the maker's version once that one closes it;
+- the package is replaced by another one;
+- Aquarium waits for the maker, when the gap does not reach it: an exception with its reason and a date for the next
+  review in `config/build/audit_exceptions.toml` and in [docs/security.md](../docs/security.md#accepted-advisories).
+
+Which way it is, is always discussed with the maintainer first: the agent names the gap, whether it reaches Aquarium,
+the ways with their consequences, and its recommendation. The decision stands in the issue, which stays open with its
+label until the gap is closed for good.
+
 ## Packages Aquarium provides itself
 
 Every package comes through its installer: PyPI, npm, the Debian snapshot, a maker's release with its checksum.

@@ -8194,6 +8194,7 @@ compiled wheel that `update` stops at needs its `[[native_wheel]]` entry for the
 | the fixed version is in a transitive package | `uv lock --upgrade-package <transitive>`; for npm `npm update <transitive> --package-lock-only` when the depending packages already accept the fix, otherwise update the direct package that pulls it in to a version that accepts it |
 | only a new major of the direct package has the fix, or the fix needs adapting in the template | the agent fixes it at once all the same. Where it adapts the template, only for the time being: a commit of its own that names the advisory and the issue, an open point in `AGENTS.md`; Aquarium's fix replaces it (§1) |
 | the package is one of Aquarium's own, or Playwright | a newer release of Aquarium that has the fix; without one the same temporary fix with an issue. A changed package lies like a file of the project's own for that time (`guide-own-files.md` in `aquarium-setup`) |
+| a release of Aquarium names the number of the issue | take that release: the temporary fix goes completely, Aquarium's takes its place. Check that the gap is closed; if not, the same again with a new issue that names the old one (REL-02) |
 | no fixed version, or none the depending packages accept | the exception path of SEC-13 (`config/build/audit_exceptions.toml`, a row in `docs/security.md`, a review date; for Python a `guard` test that proves the affected path is never taken) |
 
 Never npm `overrides` to force a version under a tool, and never `--audit-level` lowered: both hide the finding
@@ -9860,10 +9861,15 @@ anything about the project and only with the user's consent (REV-05). A gap that
 private report instead ("Report a vulnerability" on the repository's Security tab), never into an issue.
 
 **The temporary fix** is the smallest one that closes the gap, in a commit of its own that names the advisory and the
-issue, and "Current state" lists it as an open point until it is gone. A changed package of Aquarium lies like a
-file of the project's own (REL-03) for that time. As soon as a release of Aquarium brings the fix, the agent takes the
-temporary commit back (`git revert`) and applies the standards update, so that Aquarium's state replaces it completely;
-nothing of it stays. When no fixed version exists, or none the depending packages accept, SEC-13 says what to do.
+issue, and "Current state" lists it as an open point until it is gone. A changed package of Aquarium lies like a file of
+the project's own (REL-03) for that time.
+
+**Aquarium's fix always takes its place.** The release notes and the changelog name the number of every issue a release
+closes; by it the agent sees at the update check (REL-13) that its issue is fixed. It then has to take that release: it
+takes the temporary commit back (`git revert`) and applies the standards update, so that Aquarium's state replaces it
+completely and nothing of it stays. Afterward it checks that the gap is really closed. If it is still open, or open in
+another way, it closes it for the time being again, opens a new issue that names the old one, and waits for that fix in
+the same way. When no fixed version exists, or none the depending packages accept, SEC-13 says what to do.
 
 Packages are added, updated and removed in the dev container with their package managers, never by editing a lock file:
 
@@ -10817,7 +10823,8 @@ The agent recommends the update and asks; the user decides (REL-12). In the work
   MAJOR = the code needs a migration, planned as a milestone of its own. A PATCH or MINOR that fixes the code of
   Aquarium Core brings steps for the project (§5), named in the proposal.
 - **A security fix** under `### Code changes` comes first in the proposal, with what it closes for this program; the
-  recommendation is to load it now and carry out its step next.
+  recommendation is to load it now and carry out its step next. When the version fixes the issue of a temporary fix
+  (§3), the project has to take it: the proposal says so in one sentence.
 - **Only what concerns this project:** a new option for a pruned block, or for an AI tool the project does not use,
   is left out or named as such.
 - **The moment:** never in the middle of a step. The update is a step of its own in the current milestone, or the
@@ -10829,10 +10836,13 @@ The agent recommends the update and asks; the user decides (REL-12). In the work
 ## 3. Applying it
 
 **Temporary security fixes go first (REL-02).** The open points in `AGENTS.md` "Current state" name them with their
-issue. The changelog of the new version or the closed issue says whether it brings the fix. If it does, the agent takes
-the temporary commit back with `git revert` before `apply`, so that Aquarium's state comes without a conflict and
-replaces it completely. After the code changes (§5) the open point goes, and `scripts/update_toolchain stage --confirm`
-removes a file that was put online for it, with the user's yes (GIT-10). A fix the version does not bring stays.
+issue. `scripts/update_standards check` shows under "Issues fixed" the number of every issue the version closes. If the
+issue is among them, the agent takes the temporary commit back with `git revert` before `apply`, so that Aquarium's
+state comes without a conflict and replaces it completely. After the code changes (§5) it checks that the gap is really
+closed: with the audits, and where they do not see it, with the test or the check that showed it. Then the open point
+goes, and `scripts/update_toolchain stage --confirm` removes a file that was put online for it, with the user's yes
+(GIT-10). If the gap is still open, the agent closes it for the time being again and opens a new issue that names the
+old one. A temporary fix the version does not replace stays.
 
 After the user's yes, where the milestone's work goes (`main`, or with GitHub the milestone branch), with a clean
 working tree:

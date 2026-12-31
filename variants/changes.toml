@@ -94,6 +94,7 @@ files = [
     ".agents/skills/aquarium-release/SKILL.md", ".agents/skills/aquarium-release/references/guide-standards.md",
     ".agents/skills/aquarium-release/references/rules-release.md",
     ".agents/skills/aquarium-review/references/rules-review.md", "AGENTS.md", "docs/build.md",
+    "scripts/update_standards.py",
 ]
 
 [[change]]  # the same for the pair of extension and SQLite

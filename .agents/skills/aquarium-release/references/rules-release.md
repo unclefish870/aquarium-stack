@@ -101,10 +101,15 @@ anything about the project and only with the user's consent (REV-05). A gap that
 private report instead ("Report a vulnerability" on the repository's Security tab), never into an issue.
 
 **The temporary fix** is the smallest one that closes the gap, in a commit of its own that names the advisory and the
-issue, and "Current state" lists it as an open point until it is gone. A changed package of Aquarium lies like a
-file of the project's own (REL-03) for that time. As soon as a release of Aquarium brings the fix, the agent takes the
-temporary commit back (`git revert`) and applies the standards update, so that Aquarium's state replaces it completely;
-nothing of it stays. When no fixed version exists, or none the depending packages accept, SEC-13 says what to do.
+issue, and "Current state" lists it as an open point until it is gone. A changed package of Aquarium lies like a file of
+the project's own (REL-03) for that time.
+
+**Aquarium's fix always takes its place.** The release notes and the changelog name the number of every issue a release
+closes; by it the agent sees at the update check (REL-13) that its issue is fixed. It then has to take that release: it
+takes the temporary commit back (`git revert`) and applies the standards update, so that Aquarium's state replaces it
+completely and nothing of it stays. Afterward it checks that the gap is really closed. If it is still open, or open in
+another way, it closes it for the time being again, opens a new issue that names the old one, and waits for that fix in
+the same way. When no fixed version exists, or none the depending packages accept, SEC-13 says what to do.
 
 Packages are added, updated and removed in the dev container with their package managers, never by editing a lock file:
 

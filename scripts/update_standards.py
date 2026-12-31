@@ -80,6 +80,7 @@ STEP_FOR = re.compile(r"\d+\. \[([A-Za-z]+(?:, [A-Za-z]+)*)\] ")
 # What the project's own commands write after an update; two versions of it only make conflicts.
 _WRITTEN_ANEW = (*prune.GENERATED_LATER, "THIRD_PARTY_NOTICES.md", "reference/seed/reference.*")
 _SUMMARY_LINES = 12
+_ISSUES_FIXED = "**Issues fixed:** "
 # Tool settings go and come with their tool in setup/prune, yet stay project-editable afterward so
 # standards updates never overwrite a project's own permissions or hooks (SET-05).
 _PROJECT_EDITABLE_POINTER_FILES = frozenset({".claude/settings.json", ".gemini/settings.json"})
@@ -1141,6 +1142,9 @@ def _summarize_releases(releases: tuple[ReleaseInfo, ...]) -> list[str]:
         lines.extend(f"    {line}" for line in body_lines[:_SUMMARY_LINES])
         if len(body_lines) > _SUMMARY_LINES:
             lines.append("    ...")
+            # However long the page is: by it a project finds that its issue is fixed (REL-02).
+            rest = body_lines[_SUMMARY_LINES:]
+            lines.extend(f"    {line}" for line in rest if line.startswith(_ISSUES_FIXED))
     return lines
 
 

@@ -26,13 +26,16 @@ new clone needs it once more. `git config --unset aquarium.development` takes it
 
 ## Reporting and asking
 
-Every report and every question starts as an issue, with one of three forms:
+Every report and every question starts as an issue, with one of four forms:
 
 - **Bug report**: something in Aquarium does not work as it should, or looks wrong.
 - **Rule feedback**: a rule or a skill led an agent to a result that did not fit; usually your agent fills it in.
+- **Known security gap**: a gap that is already public, in Aquarium or in a package that comes with it. These issues
+  come before all others.
 - **Wish or question**: an idea, a wish or a question.
 
-Never report a security vulnerability in an issue: report it privately, as [SECURITY.md](SECURITY.md) explains.
+Never report a security vulnerability that is not public yet in an issue: report it privately, as
+[SECURITY.md](SECURITY.md) explains.
 Known problems and their fixes are listed in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 The maintainers assess every issue and decide in it: a change, or a decline with its reasons. Once a fix is merged,

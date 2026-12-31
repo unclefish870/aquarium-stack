@@ -5,8 +5,8 @@ setup step writes; this file applies only to the template.
 
 ## Reporting a vulnerability
 
-Please report a vulnerability privately, never in a public issue, discussion or pull request: on GitHub, open this
-repository's **Security** tab and choose **Report a vulnerability**, or go straight to the
+Please report a vulnerability that is not public yet privately, never in a public issue, discussion or pull request: on
+GitHub, open this repository's **Security** tab and choose **Report a vulnerability**, or go straight to the
 [form for a new advisory](https://github.com/unclefish870/aquarium-stack/security/advisories/new).
 Only you and the maintainers see the report and everything said about it until a fix is out.
 
@@ -58,8 +58,8 @@ right away, without waiting for a release.
 
 - A vulnerability in a program built on Aquarium goes to the people who publish that program. If it lies in a part
   that comes from the template, please report it here as well.
-- A vulnerability in a package the template uses goes to that package's project. If it is already public and the
-  template only needs a newer version, a regular public issue is enough.
+- A vulnerability in a package the template uses goes to that package's project. If it is already public, please open
+  an issue with the form "Known security gap" here as well: these issues come before all others.
 - The limits named in [docs/security.md](docs/security.md#known-limits) and
   [docs/troubleshooting.md](docs/troubleshooting.md#limits), and the advisories listed with their reason under
   [Accepted advisories](docs/security.md#accepted-advisories), are known; a report on them is welcome when you find that
