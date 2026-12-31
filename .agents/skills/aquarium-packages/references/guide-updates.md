@@ -164,10 +164,11 @@ read their `engines` before.
 `scripts/update_toolchain update` resolves the groups again and rewrites the license inventory
 `config/build/debian_runtime.toml`.
 
-**The base image and uv** are mirrored by digest (`scripts/mirror_images`, SET-08, `aquarium-container`).
+**The base image and uv** come by digest from their official registries (SET-08); a new digest goes into
+`targets.toml` and the Dockerfile.
 
-After any of these: `scripts/gates verify` on the host (the change reaches the image, so it builds it), and at the next
-release `scripts/update_toolchain release vX.Y.Z` for new archived files only with the user's permission (GIT-10). A
+After any of these: `scripts/gates verify` on the host (the change reaches the image, so it builds it), and for a new
+archived file `scripts/update_toolchain stage`, only with the user's permission (REL-03, GIT-10). A
 compiled wheel that `update` stops at needs its `[[native_wheel]]` entry for the new version
 ([guide-licenses.md](guide-licenses.md) §4).
 

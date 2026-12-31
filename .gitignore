@@ -1,4 +1,4 @@
-# Local toolchain cache; the template's toolchain lives in its toolchain release (REL-01, SET-07)
+# Local toolchain cache; its files live in the release of Aquarium, the project's own in its release (REL-01, REL-03)
 /toolchain/*
 !/toolchain/README.md
 !/toolchain/.dockerignore

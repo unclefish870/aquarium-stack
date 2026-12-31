@@ -1,7 +1,7 @@
 # Release (REL)
 
-Where the build takes its files from and how they are updated, which files a release carries as its toolchain, how the
-base image and uv are mirrored, how the CI runs, how every milestone gets its version, how a version is published, and
+Where the build takes its files from and how they are updated, where a project keeps the files it provides itself, which
+files a release carries as its toolchain, how the CI runs, how every milestone gets its version, how a version is published, and
 how projects receive updates of the Aquarium rules. Load this file for the setup step, package and toolchain updates,
 the end of every milestone, publishing and standards updates.
 
@@ -12,18 +12,21 @@ Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies w
 ## REL-01 The toolchain in every release: only what has no dependable source, as delivered, never changed
 
 **Rule.** The build takes packages from their registries and Python and the tools from their vendors (CTR-05). Every
-release `vX.Y.Z` (REL-07) carries the complete toolchain of its state as attachments, a pre-release and a patch without
-a toolchain change too: `<name>-vX.Y.Z-toolchain-x86-64.tar` and `…-arm64.tar` with the files the build takes from the
-release, `…-sources.tar` with the source packages and `…-sbom.tar.zst` with the SBOMs the licenses require (REL-04),
-`…-toolchain.json` listing every file (tool, version, architecture, kind, SHA-256, source, archives) and `SHA256SUMS`
-of the attachments. `scripts/update_toolchain release vX.Y.Z` bundles them from the local toolchain, the unchanged
-files taken from the newest published release; `fetch` loads only the archive of its architecture and checks it against
-`SHA256SUMS` and every file against its entry — always from `vX.Y.Z` first (exclusively on a published release tag or
-with `--release-only`), falling back to the newest published regular release for unchanged files when `vX.Y.Z` is not
-published yet, and for newly updated archived files ahead of the next release to the staged files (REL-02) and to
-published pre-releases, never to an upstream source URL. A project on GitHub that does not publish (REL-07) keeps the
-files outside the small zone in a release `toolchain-<date>` of its own and its source packages and SBOMs in
-`toolchain-<date>-sources`, both marked as not latest (`scripts/update_toolchain upload`, SET-07). The archives hold
+release `vX.Y.Z` of Aquarium carries the complete toolchain of its state as attachments, a pre-release and a patch
+without a toolchain change too, and all of them stay. They are the safe source for everything that comes with Aquarium:
+a project loads these files from the release of Aquarium it is built with (`[standards]`), keeps no copy of them and
+puts none into its own releases (SET-07). A release `vX.Y.Z` of a project (REL-07) carries the project's own files in
+the same form (REL-03).
+
+The attachments: `<name>-vX.Y.Z-toolchain-x86-64.tar` and `…-arm64.tar` with the files the build takes from the
+release (in a project only its own; without one the archive is left out), `…-sources.tar` with the source packages and
+`…-sbom.tar.zst` with the SBOMs the licenses require (REL-04), `…-toolchain.json` listing every file (tool, version,
+architecture, kind, SHA-256, source, archives) and `SHA256SUMS` of the attachments. `scripts/update_toolchain release
+vX.Y.Z` bundles them from the local toolchain; `fetch` loads what is missing and checks an archive against `SHA256SUMS`
+and every file against its entry. It asks the release of Aquarium first, then the project's own release `vX.Y.Z`
+(exclusively these on a published release tag or with `--release-only`), the newest published regular release for
+unchanged files when `vX.Y.Z` is not published yet, the staged files and the release `toolchain` (REL-03), published
+pre-releases, and last the other releases of Aquarium; never an upstream source URL. The archives hold
 only the files that have no dependable source. A source is dependable when it keeps every published version at a fixed
 address: PyPI, the npm registry, snapshot.debian.org, nodejs.org, or a vendor's release page that publishes checksums.
 An archive GitHub makes of a tag is not one: the vendor publishes no checksum for it, and GitHub does not promise the
@@ -40,8 +43,7 @@ they have no dependable source; a very large file comes from its source (REL-03)
 Every archived file is stored exactly as the vendor delivers it, with its SHA-256 in `config/build/targets.toml`; an
 archive is a plain tar of the files (the SBOMs, which are text, compressed with zstd), so every file inside stays the
 vendor's byte for byte. A published release is never changed: a new toolchain comes with the next version, so that
-checksums stay valid and older program versions stay buildable. An entry that names a `release` of its own is loaded
-from that release. Old releases stay as REL-05 says. There is no Git LFS (GitHub templates do not support it).
+checksums stay valid and older program versions stay buildable. Old releases stay as REL-05 says. There is no Git LFS (GitHub templates do not support it).
 
 **Why.** A file whose source may vanish needs an archive, or its version can no longer be built. Archiving only those
 keeps the releases small, and package updates build without a release of their own. The toolchain of a version
@@ -55,7 +57,9 @@ update needs a new release before it builds, and projects would therefore update
 for template repositories, and its quotas limit downloads. "Repack the archives": the vendor's checksums would no
 longer apply. "Replace files in a release": every older build breaks. "A toolchain release of its own beside the
 versions": two releases per version, and a toolchain whose state nobody can tell from the version. "A pre-release that
-holds only the new files": it looks like a release and is none, and once published it can never be completed.
+holds only the new files": it looks like a release and is none, and once published it can never be completed. "Every
+project copies Aquarium's toolchain": each one would store, upload and maintain the same files again, without any of
+them becoming safer.
 
 ---
 
@@ -77,8 +81,8 @@ project without GitHub has none. A security fix does not wait (CTR-05): when the
 alert names an advisory for a package in a lock file, the agent updates that package at once to the smallest version
 that fixes it, in a change of its own without other updates, and names the advisory in the commit message. Dependabot's
 security updates are not under the cooldown either: GitHub applies it to version updates only. The base image, uv and
-the database servers are not Dependabot's: their digests live in `config/build/targets.toml` and follow
-`scripts/update_toolchain` and `scripts/mirror_images`; the pre-commit hooks are the dev image's own tools (`repo:
+the database servers are not Dependabot's: their digests live in `config/build/targets.toml` and come with a standards
+update; the pre-commit hooks are the dev image's own tools (`repo:
 local`). Dependabot pull requests receive a read-only token and change only the lock or pinning files; with the GitHub
 CI they build the dev image from those files in the CI cache without pushing an image. A Dependabot pull request is
 merged only after a green `scripts/gates verify` (not on `check` alone), in the CI or, without GitHub CI, on the user's
@@ -88,21 +92,17 @@ Python, the tools, the browser and the Debian snapshot are versions in `config/b
 changes (a new Playwright in `uv.lock` brings a new browser), `scripts/update_toolchain update` loads the new files,
 checks them against the vendor's checksums and rewrites their entries and the source packages that go into the
 release's `…-sources.tar` (REL-04). Running `scripts/update_toolchain check-released` afterward verifies whether the CI
-and other machines can load every `from = "release"` file, from a published release or pre-release or from the staged
-files; if an archived file changed ahead of the next release, `scripts/update_toolchain stage --confirm` (with the
-owner's permission, GIT-10) stages it: into Git of the project's repository as a commit of its own under
-`refs/toolchain/<SHA-256>`, where no branch and no tag leads and no clone loads it, so CI and other machines can fetch
-it without touching upstream sources. The full bundle goes with the next release (`scripts/update_toolchain release
-vX.Y.Z`, REL-01), and `stage` then removes what a release holds; a project on GitHub that does not publish uploads them
-into a `toolchain-<date>` of its own (`scripts/update_toolchain upload`, W4, only with permission, SET-07). Every run
-also checks whether the newest Python version has become possible (QUA-01). After decoupling (SET-07), the agent offers
-on updates to take over newer Aquarium versions of these entries.
+and other machines can load every `from = "release"` file; what they cannot load, `scripts/update_toolchain stage
+--confirm` puts where REL-03 says, with the owner's permission (GIT-10). Every run also checks whether the newest Python
+version has become possible (QUA-01). In a project the entries of Aquarium's files follow the standards updates
+(REL-12): a version Aquarium does not carry becomes a file of the project's own.
 
 A file the project brings itself, such as a program behind a tool adapter (PRI-12, SEC-02) or a model file, is added
 with `scripts/update_toolchain add`, one call per architecture: it loads the file from its https source, checks it
 against the vendor's SHA-256 (recorded on first download when the vendor publishes none, which the agent says) and
-writes its entry with the project's own tool name and the `from` that REL-03 decides. `update` leaves such entries
-unchanged and keeps every entry's `from`.
+writes its entry with the project's own tool name and the `from` that REL-03 decides. A package or program the project built or
+changed itself is entered from its file: `add --kind wheel --file <path> --reason "…" <address of the original>`, each
+license file the same way with `--kind license`. `update` leaves such entries unchanged and keeps every entry's `from`.
 
 **Why.** Lock files turn every update into a reviewable change that builds at once, and the waiting time and the
 cooldown give others time to find a compromised release. Python and the tools change rarely and have no lock file of
@@ -116,31 +116,49 @@ longer come from the registry. "Update at once, without the cooldown": see CTR-0
 
 ---
 
-## REL-03 Source or archive, and the size zones of archived files
+## REL-03 Source or archive, and where a project keeps the files it provides itself
 
 **Rule.** Every file in `config/build/targets.toml` comes either from its source (`from = "source"`) or from an archive
-(`from = "release"`, or committed to Git). The packages of the lock files come from their registries (CTR-05), except
-for the narrow self-provided packages below.
+(`from = "release"`). The packages of the lock files come from their registries (CTR-05), except for the narrow
+self-provided packages below.
 
 - **From its source** when the source is dependable (REL-01); this is the default. Only in the `fetch` stage (CTR-04),
   always with SHA-256, source and checksum in `targets.toml`; every later stage runs without network, and the container
   never downloads at runtime.
 - **Archived** when the source is not dependable, also a source archive whose vendor publishes no checksum, such as
-  GitHub's archive of a tag (its SHA-256 is recorded at the first download). Where an archived file lives depends on
-  `permissions` (SET-07) and on its size; the zones apply per file and per architecture:
+  GitHub's archive of a tag (its SHA-256 is recorded at the first download), and every package the project built or
+  changed itself.
 
-| Zone | Size | With GitHub | Local only, and local first until the upload |
-| --- | --- | --- | --- |
-| Small | every archived file below 50 MiB and all of them together below 100 MiB | directly in Git | local Git |
-| Medium | above the small zone, up to the threshold | the attachments of the next release (a project that does not publish: its own `toolchain-<date>`) | local Git |
-| Large | above the threshold: a file of 500 MiB or more, or more than 2 GiB of archived files per architecture | the attachments, as long as the archive of the architecture stays below 2 GiB (REL-10), **or** from its source | local Git **or** from its source |
-| Very large | a file of 2 GiB or more | only from its source, because GitHub release files must be smaller than 2 GiB (REL-10) | from its source; local Git only with the user's explicit consent, which rules out uploading the full history later (FIN-10) |
+What comes with Aquarium lies in Aquarium's releases, and a project takes it from there (SET-07). A project that uses
+only dependable packages besides has no archived file and no toolchain release at all. Only archived files of its own
+need a place, and there is exactly one for all of them, whatever their size:
 
-Only archived files beyond those of the Aquarium template count. If they exceed 2 GiB in total, the largest files count
-as large first, until the rest is below 2 GiB. In the large zone the choice is the user's (a preference, PRI-09); in
-autonomous mode it is fixed: from its source. "Local first" moves, at the upload, every archived file outside the small
-zone to the attachments of the next release (while the project does not publish: its own `toolchain-<date>`) or, in the
-large zones, to its source (FIN-10).
+| The project | Its own archived files live | Done by |
+| --- | --- | --- |
+| publishes releases (REL-07) | in the attachments of each of its releases `vX.Y.Z`, like Aquarium's; until the next one carries a new file, staged in the project's repository under `refs/toolchain/<SHA-256>`, where no branch and no tag leads and no clone loads it | `scripts/update_toolchain release vX.Y.Z`, `stage` |
+| is on GitHub and publishes none | in a release that holds nothing else. `[toolchain] own_files` says which: `"one"`, the release `toolchain`, always brought to the current state; `"versions"`, one release `toolchain-vX.Y.Z` per version of the program | `scripts/update_toolchain stage` |
+| has no GitHub (local only, and local first until the upload) | in its Git: `git add --force toolchain/<folder>/<file>` | the commit |
+
+GitHub sets no limit on the whole size of releases or on their downloads, in a private repository neither; a Git
+repository should stay below 1 GB and takes no file above 100 MiB. That is why they lie in a release and not in Git.
+
+- **One or versions** is the user's preference (PRI-09). The agent asks when the first own file comes, and says what
+  each means: with `"one"` there is a single release, and an older state of the program can no longer be built once a
+  file it needs was replaced; with `"versions"` every version stays buildable, and each has a release. In autonomous
+  mode it is `"one"`, or `"versions"` once the project is shared. After a new version, `"versions"` needs `stage` again.
+- **When the project starts to publish releases,** nothing has to be chosen again: its releases carry the files from
+  then on, and `stage` removes the release `toolchain` as soon as a published version holds every file. Releases
+  `toolchain-vX.Y.Z` stay for the versions that need them (REL-05).
+- **When the project is shared,** the agent tells the user before it, in plain words: whoever builds the program with
+  Docker loads these files from the user's repository. If a file or its release is deleted, or the repository becomes
+  private or is renamed without GitHub's redirect, their build fails. So the releases with own files stay, others need
+  at least read access to them, and `"versions"` or releases are recommended, because `"one"` breaks the build of
+  every older state others have. The project's `docs/installation.md` says where these files come from. Redistributing
+  each file has to be allowed by its license (LIC-02).
+- **Size.** Every file has to be smaller than 2 GiB, and so has the archive of an architecture in a release `vX.Y.Z`
+  (REL-10); a larger one comes only from its source. For a file of 500 MiB or more its source is offered as the
+  alternative, a preference of the user; in autonomous mode it is fixed: from its source. In the project's Git a file
+  above 100 MiB rules out uploading the full history later (FIN-10).
 
 A file from its source loses only the archive guarantee: if the source disappears, that version can no longer be
 rebuilt (images already in `ghcr.io` and the `.tar` archives remain). The same holds for the packages of the lock
@@ -152,7 +170,7 @@ is unchanged (LIC-02).
 come from their source, loaded in `fetch`, never at container start.
 
 **Self-provided packages.** A package comes from PyPI or npm. What Aquarium itself provides instead, by the grounds in
-`docs/build.md`, is used as it comes with the template. In a program an agent provides a package itself (`from =
+`docs/build.md`, is used as it comes with the template, from Aquarium's releases. In a program an agent provides a package itself (`from =
 "release"`) only when the user asks for it, unprompted, for that one package; it never does so on its own and never
 suggests it (STK-08, "Only on the user's own instruction"). Its license has to permit redistribution (LIC-02, REL-04).
 It is archived unmodified as a finished installable artifact (a wheel or binary per architecture, or built from the
@@ -169,30 +187,33 @@ agreement. Security audits (`pip-audit`, `npm audit`) still check the package by
 update reviews whether an exception can return to its registry.
 
 **Why.** A dependable source already keeps every version; archiving it again costs storage and a release for every
-update. A source that may vanish needs an archive, and the zones keep that archive within the limits of Git and GitHub.
-For very large files, archiving every version costs storage and upload time out of proportion to the benefit for some
-users, so they choose; above 2 GiB per file GitHub leaves no choice. The full reasoning, with its costs, is in
+update. A source that may vanish needs an archive. One place for all of a project's own files, in the same form as
+Aquarium's, is easy to understand, to share and to clean up, and a release is the only place on GitHub without a limit
+on the whole size. For very large files, archiving every version costs upload time out of proportion to the benefit for
+some users, so they choose; above 2 GiB per file GitHub leaves no choice. The full reasoning, with its costs, is in
 `docs/build.md` (PRI-15).
 
-**Rejected alternatives.** "Always a release": overhead for files that have a dependable source or fit into Git.
-"Always Git": breaks GitHub's limits for larger sets. "Download large files at container start": the image would no
+**Rejected alternatives.** "A place by size, small files in Git and large ones in a release": two ways for one thing.
+"Always Git": breaks GitHub's limits for larger sets. "A new release with a date for every change, and one more for the
+sources": nobody can tell what they are for, and a project that publishes nothing hands out no image whose sources it
+owes (REL-04). "Copy Aquarium's files as well": REL-01. "Download large files at container start": the image would no
 longer be complete, and every start would depend on the source. "Git LFS": not available for template repositories
 (REL-01).
 
-**Applies when.** Setup step, adding a tool, file or model, upload, toolchain updates.
+**Applies when.** Adding a tool, file or model, providing or changing a package, sharing the project, the upload,
+toolchain updates.
 
 ---
 
-## REL-04 Mirrors of the base image and uv, and the Debian sources
+## REL-04 The Debian sources and the SBOMs
 
-**Rule.** `scripts/mirror_images` copies the Debian base image and the uv image by digest into the project's registry
-(`ghcr.io/<owner>/…`); without GitHub, `scripts/mirror_images --save` keeps a `.tar` per image and architecture in the
-local toolchain (SET-08). For
-every base image and Debian snapshot the attachment `…-sources.tar` of the release (REL-01) contains the Debian source
-packages of exactly the versions in the images that are handed out: the base image and the group `runtime`, not the
+**Rule.** For every base image and Debian snapshot the attachment `…-sources.tar` of the release (REL-01) contains the
+Debian source packages of exactly the versions in the images that are handed out: the base image and the group `runtime`, not the
 dev stage's groups and the compiler of `native`, which never leave the build machine; `…-sbom.tar.zst` holds an SBOM
-of the base image per architecture. The program's images refer to them. The source archives of npm packages under a weak copyleft license whose files the build uses go there
-too (`[npm_sources]` in `targets.toml`). This follows the usual interpretation of the license obligations and is not
+of the base image per architecture. The program's images refer to them. The source archives of npm packages under a
+weak copyleft license whose files the build uses go there too (`[npm_sources]` in `targets.toml`). They belong to the image a release hands out, so a project's release carries
+them itself; a project that publishes nothing hands out no image and needs no release for them. Whoever passes the
+image on another way passes them on too. This follows the usual interpretation of the license obligations and is not
 legal advice.
 
 **Why.** Distributing an image distributes every component of every layer, including the base's GPL components, which
@@ -208,21 +229,23 @@ and the archive does not promise to keep every version forever.
 
 ## REL-05 Old releases stay; deleting one is the user's decision
 
-**Rule.** Old releases stay with their attachments: older versions build from them, and handed-out images need their
-sources (REL-04). When the user wants to free space, or a new `toolchain-<date>` of a project that does not publish was
-uploaded, the agent lists the releases with their attachments, size and the program versions that need them (a
-release is needed while the `targets.toml` of a kept program version names it or takes its attachments, REL-01), and
-asks: keep all, or delete up to which version? It names which program versions would then no
-longer be buildable (their finished images stay available). It deletes only after an explicit yes (W1), and the choice
-goes into the decision log. In autonomous mode all versions are kept and the question is asked in the closing milestone
-(AUT-10). Archived files kept in Git are never deleted, because that would require rewriting history.
+**Rule.** Old releases stay with their attachments: older versions build from them, others may build a shared project
+from them (REL-03), and handed-out images need their sources (REL-04). When the user wants to free space, the agent
+lists the releases with their attachments, size and the program versions that need them, and asks: keep all, or delete
+up to which version? It names which program versions would then no longer be buildable, by the user and by everyone the
+project was shared with (their finished images stay available). It deletes only after an explicit yes (W1), and the
+choice goes into the decision log. In autonomous mode all versions are kept and the question is asked in the closing
+milestone (AUT-10). Archived files kept in Git are never deleted, because that would require rewriting history. Two
+things are no such decision: `stage` keeps the release `toolchain` at the current state, which the user chose with
+`own_files = "one"`, and a standards update removes the copies of Aquarium's files that older rules asked for, with the
+user's yes.
 
 **Why.** Old toolchains cost storage but keep old versions reproducible. Only the user can weigh that.
 
 **Rejected alternatives.** "Keep everything forever": storage grows without limit. "Delete automatically": an
 irreversible step without consent.
 
-**Applies when.** A new `toolchain-<date>` release, or the user's wish to free space.
+**Applies when.** The user's wish to free space.
 
 
 ---

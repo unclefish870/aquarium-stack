@@ -113,17 +113,18 @@ git push origin vX.Y.Z
 The older tags stay local with the archive branch. `git checkout --orphan` keeps the working tree and the index;
 `git switch --orphan` would empty them.
 
-**2. The archived files and the images,** once the repository exists, because the release with the toolchain and the images
-live in it. Files outside the small zone and the images move to the project's own homes (SET-07, SET-08, REL-03):
+**2. The project's own files,** only if it has archived files of its own (REL-03); those of Aquarium and the images need
+nothing. Before the push, in the commit that is pushed: `[toolchain] repository = "<owner>/<repo>"` in
+`config/build/targets.toml` (always), the choice `own_files`, and the files out of Git with `git rm --cached
+toolchain/<folder>/<file>`. After the push:
 
 ```bash
-scripts/update_toolchain upload            # shows the release and its files
-scripts/update_toolchain upload --confirm  # creates the project's toolchain release, enters it in targets.toml
-scripts/mirror_images --confirm            # base image and uv into the project's registry, images = "registry"
+scripts/update_toolchain stage                # shows the release and its files
+scripts/update_toolchain stage --confirm      # makes the release and puts them into it
+scripts/update_toolchain check-released       # every other computer can load every file
 ```
 
-Then `scripts/gates check`, a commit of the changed `targets.toml` and `git push`. An interrupted upload continues on
-the next call.
+If the project is shared, say that the `docker build` of others loads these files from this repository (REL-03).
 
 **3. Afterward.** Branch protection (GIT-11, `aquarium-workflow` guide-git §3), the CI if the project has one, and
 from now on every further development works as in "full GitHub" (GIT-09): a branch per milestone, a pull request.

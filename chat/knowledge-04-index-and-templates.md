@@ -147,8 +147,8 @@ Total: 302 rules in 30 files of 25 skills.
 | SET-04 | Remove template-only files |
 | SET-05 | Remove pointer files of unused AI tools |
 | SET-06 | Write the files for the chosen deployment targets |
-| SET-07 | Decouple the toolchain |
-| SET-08 | Decouple the base image |
+| SET-07 | The files of Aquarium stay in Aquarium's releases |
+| SET-08 | The images of the build come from their official registries |
 | SET-09 | `LICENSE` and the project owner's copyright line |
 | SET-10 | Set the program name |
 | SET-11 | Create the documentation skeleton in the chosen languages |
@@ -499,8 +499,8 @@ Total: 302 rules in 30 files of 25 skills.
 | --- | --- |
 | REL-01 | The toolchain in every release: only what has no dependable source, as delivered, never changed |
 | REL-02 | Updates: lock files, Dependabot and `update_toolchain` |
-| REL-03 | Source or archive, and the size zones of archived files |
-| REL-04 | Mirrors of the base image and uv, and the Debian sources |
+| REL-03 | Source or archive, and where a project keeps the files it provides itself |
+| REL-04 | The Debian sources and the SBOMs |
 | REL-05 | Old releases stay; deleting one is the user's decision |
 | REL-06 | CI on every push, native runners for both architectures |
 | REL-07 | Publishing a version: only when the project publishes, started for its tag |

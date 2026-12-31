@@ -140,4 +140,6 @@ gh attestation verify <file>.tar --repo <owner>/<program>           # public rep
 
 - REL-01: the toolchain attached to the draft with `scripts/update_toolchain release vX.Y.Z --confirm`, every
   attachment checked, before the draft is published.
+- With archived files of the project's own (REL-03): `scripts/update_toolchain stage` shows what the published version
+  made unnecessary, the staged files and the release `toolchain`; with the user's yes `--confirm` removes it.
 - The milestone report names the published version and its link; the next commit's "Current state" does too.

@@ -282,7 +282,7 @@ docs/                       program documentation (DOC-03), adr/
 records/                    project records (DOC-02), never in the image
 playground/                 only while variants are compared (PLN-20), never in the image
 chat/                       chat package: core instruction, guide and generated knowledge files (DOC-13)
-scripts/                    dev, gates, prune, update_toolchain, mirror_images, update_standards, generators,
+scripts/                    dev, gates, prune, update_toolchain, update_standards, generators,
                             vue.py
 tests/                      unit/ contract/ integration/ e2e/ structure/ browser/ fakes/ support/ steady/
 .agents/skills/aquarium-*/  the Aquarium skills with the rule set

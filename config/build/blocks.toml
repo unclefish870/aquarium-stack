@@ -55,7 +55,7 @@ files = [
     "scripts/finish", "scripts/finish.py", "scripts/finish_secrets.py", "scripts/update_standards",
     "scripts/update_standards.py",
     "scripts/convert", "scripts/convert.py", "scripts/current_state.py",
-    "scripts/fetch_toolchain.py", "scripts/toolchain.py", "scripts/update_toolchain", "scripts/mirror_images",
+    "scripts/fetch_toolchain.py", "scripts/toolchain.py", "scripts/update_toolchain",
     "scripts/python_audit.py", "scripts/python_mutation.py",
     "scripts/generate_docs.py", "scripts/data_map.py", "scripts/facts_in_code.py", "scripts/migrations.py", "src/app/__main__.py", "src/app/bootstrap.py", "src/app/project_parts.py",
     "src/app/kernel/**", "src/app/platform/config.py", "src/app/platform/files.py",

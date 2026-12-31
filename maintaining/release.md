@@ -170,8 +170,9 @@ and a pull request of its own. A candidate has none: it tries what is on `main`.
    What stays behind is named with its reason in the pull request. **Never hold a package back quietly:** every finding
    and every package decision that is not completely clear-cut (especially any core, self-provided, or major update) is
    discussed with the maintainer immediately, and anything deferred past the release gets its own labeled issue at once
-   so nothing is ever forgotten. A mirrored image (the base image, uv, PostgreSQL) needs a push to the registry, and
-   with it the owner's confirmation.
+   so nothing is ever forgotten. A new base image, uv or PostgreSQL is copied into Aquarium's registry
+   (`scripts/maintain/mirror_images`, with `--confirm` after the owner's confirmation): the copy is the safe source of
+   every project (SET-08).
 2. **Every open Dependabot alert** of the repository (Security → Dependabot): read, fix, and after the merge check
    that GitHub closed it; otherwise close it with a link to the pull request.
 3. Then `scripts/update_toolchain update`, `scripts/update_toolchain check-released`, `scripts/licenses generate`,
@@ -186,6 +187,10 @@ and a pull request of its own. A candidate has none: it tries what is on `main`.
    It puts each file into Git as a commit of its own under `refs/toolchain/<SHA-256>`, where no branch and no tag leads
    and no clone loads it. Then `check-released` exits 0. Staging replaces no candidate: the release still needs one
    ([when](#the-two-kinds-of-releases)).
+   **Aquarium is the safe source of every project built with it** (REL-01, SET-07): each of its releases carries the
+   complete toolchain of its state, and none of them and no image copy is ever deleted. The ways of REL-03 for a
+   project's own files (`own_files`, the release `toolchain`) are not for this repository; `scripts/update_toolchain`
+   never makes such a release here.
 
 How packages are updated is in [packages.md](packages.md). The package check is committed, pushed and merged, and its
 merge run on `main` is green, before the release branch starts.

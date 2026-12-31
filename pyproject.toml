@@ -611,7 +611,7 @@ do_not_mutate = ["src/app/modules/*/application/ports/*"]
 # styles use only tokens of ui.json, frontend/stryker.config.json for the files Stryker leaves out, .agents/ for the
 # verb rule tests of test_catalog.py, chat/ for the tests of the chat package (DOC-13), docs/ for the documents the setup
 # rewrites (SET-11); LICENSE, THIRD_PARTY_NOTICES.md and uv.lock for the license inventory (LIC-05), Dockerfile and
-# .gitignore for the base image and the files the setup keeps in Git (SET-07, SET-08); the folders of the AI tools and
+# .gitignore for the base image and what stays out of Git (SET-07, SET-08); the folders of the AI tools and
 # vite.config.ts for the files the parts of the gates name, package.json for the commands these parts run and .npmrc for
 # what the image is built with (QUA-14); .git/, so that the copy counts as the dev checkout and the program skips the
 # mount check of /data (CTR-13).

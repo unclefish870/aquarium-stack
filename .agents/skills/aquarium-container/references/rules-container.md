@@ -70,8 +70,7 @@ are written for Docker.
 **Rule.** Every stage of the Dockerfile builds on the official `debian:13-slim` image, pinned by digest in
 `config/build/targets.toml`. What the slim image lacks and the program needs (for example the CA certificates) comes as
 Debian packages from a fixed Debian snapshot (CTR-05). uv, which installs the Python packages, comes from its official
-image, also by digest (`[uv]` in `targets.toml`). A new project first uses the Aquarium mirrors and then its own copies
-(SET-08). This is an owner decision.
+image, also by digest (`[uv]` in `targets.toml`). A project makes no copy of these images (SET-08). This is an owner decision.
 
 **Why.** A small, very stable base with long security support, the base of most official language images, supported
 by Playwright for the browser tests. Python does not come from the distribution (CTR-03), so the base only has to
@@ -145,7 +144,7 @@ in something unchecked would multiply.
 | Debian packages | the Debian snapshot archive (main and security) at the point in time of `[debian_packages]` in `targets.toml` | apt with Debian's signed package index; installed later with `dpkg`, without network |
 | Python, Node.js and the tools | the vendor's release | version, address and SHA-256 per architecture in `targets.toml` |
 | Files without a dependable source, such as the Playwright browser and self-provided packages (REL-03) | the attachments of the release (REL-01) | SHA-256 in `targets.toml` |
-| Base image and uv | their official images, mirrored (SET-08) | digest (CTR-02) |
+| Base image and uv | their official images (SET-08) | digest (CTR-02) |
 
 - **Waiting time.** A package that is added or updated takes only versions published at least 5 days earlier:
   `exclude-newer = "5 days"` in `[tool.uv]` of `pyproject.toml` and `min-release-age=5` in `frontend/.npmrc`. The lock

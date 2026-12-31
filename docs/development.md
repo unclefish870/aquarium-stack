@@ -50,7 +50,7 @@ mounts the repository's shared Git folder, so Git, the hooks and the gates work 
 | --- | --- |
 | `git`; the Git hook, which starts the fast gates in the dev container | `pytest`, ruff, mypy, uv, npm, Vitest, Biome, Playwright, pre-commit |
 | `scripts/gates`: the code gates in the dev container, the image gates itself | `scripts/vue.py`, `scripts/licenses`, `scripts/generate_docs.py`, `scripts/migrations.py` |
-| `scripts/update_toolchain`, `scripts/mirror_images`, `scripts/doctor` | the program: `python3 -m app <command>` |
+| `scripts/update_toolchain`, `scripts/doctor` | the program: `python3 -m app <command>` |
 | `docker compose up` for the program | |
 | `scripts/finish secrets`, which must see `.secrets/` | |
 

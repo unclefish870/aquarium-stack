@@ -116,7 +116,7 @@
   },
   "config/build/targets.toml": {
     "cove": "7b67ab370b81acbf1c50b841ed1a81769b1e7a523f27c10661a2109c3e194c76",
-    "reef": "20118ea73123374b09b1ce25ab11c042448cef7d34351a60678163c0d7e721ef",
+    "reef": "34c68a4e192004d027a0eea9c776adf569c7d691e0e35711343323e5fdef5d1a",
     "why": "changed in reef, and no twin came apart"
   },
   "config/settings/settings.xml": {
@@ -207,8 +207,8 @@
   },
   "docs/build.md": {
     "cove": "c870dc89d0d9517edf917b47866d53b38206ed82ac65eda647b54c807a0f622f",
-    "reef": "7ded04609e1c2eff7c8b3560504a8bc889f24ae50fb4127bf5f593c0b0669c34",
-    "why": "Cove beside Reef: the state before its first release"
+    "reef": "fbe6da01052d6be8c6d4899cd66121690d0bdad12e6bebedd52df0c859a638cb",
+    "why": "changed in reef, and no twin came apart"
   },
   "docs/configuration.md": {
     "cove": "881bcede477d7c748a9f15ea9e9fd642f62442d9348f0e98b9ff56c0e94d16d7",
@@ -226,9 +226,9 @@
     "why": "Cove beside Reef: the state before its first release"
   },
   "docs/installation.md": {
-    "cove": "e1aeed3fd013944ea17ff31519534387201f2025bf0f05cbbadf7f8eaff3463d",
+    "cove": "ce387a36a9329c26004ab1522707f3eb67b2395fb1c6f24fb2c5086ea1f28f5a",
     "reef": "e3c01834cb48e7073e0003986df4acf7c38f3ce80e39fe5cf4c6967ae9666157",
-    "why": "changed in every variant"
+    "why": "changed in cove, and no twin came apart"
   },
   "docs/operations.md": {
     "cove": "83ed2aedacceb596793d54fd13dffb9dcbcec5d142df1514aacb81f6621ce31c",
@@ -324,10 +324,10 @@
     "reef": "ec4d6752215eb7d5739d4123cd9cbfced5ac6e39f009a7c9cea5a89ad82f3771",
     "why": "Cove beside Reef: the state before its first release"
   },
-  "scripts/mirror_images": {
+  "scripts/maintain/mirror_images": {
     "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
-    "reef": "f9bd759985119850e5f5982d0e40c1a3f550b49a45579d56feb31b63bdffd4d4",
-    "why": "Cove beside Reef: the state before its first release"
+    "reef": "44733314a3733a421843b1763e9e2847ca80ac620d3fc8df504945bc81d29c24",
+    "why": "changed in every variant"
   },
   "scripts/prune.py": {
     "cove": "27f976016b2a7c9fa91713af3812646f90e398566e3bcc8cca472fb6762c7126",
@@ -336,8 +336,8 @@
   },
   "scripts/setup.py": {
     "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
-    "reef": "183103b6df3a533726a6767471d9f7eb50a4a641a760366d8643e145490a99cb",
-    "why": "Cove beside Reef: the state before its first release"
+    "reef": "1b1c6c253dbd11ac3a24b2484891871fa9e21bac5c08d0782b1e151dadeb5b6a",
+    "why": "changed in reef, and no twin came apart"
   },
   "scripts/standards_release.py": {
     "cove": "40f5000858f4bbabb0e0ef9b79c3aa0dccb2c06ea4828b5b8790b527ff2ad23d",

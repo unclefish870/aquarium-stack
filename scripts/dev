@@ -122,8 +122,6 @@ export AQUARIUM_UID AQUARIUM_GID
 AQUARIUM_UID=$(id -u)
 AQUARIUM_GID=$(id -g)
 compose=(docker compose -f compose.dev.yaml)
-# With the images kept as files, the build takes the base image and uv from their layouts (SET-08).
-[[ ! -f toolchain/images/compose.dev.yaml ]] || compose+=(-f toolchain/images/compose.dev.yaml)
 
 image=$("${compose[@]}" config --images dev)
 if docker image inspect "$image" >/dev/null 2>&1; then

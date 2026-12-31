@@ -40,7 +40,8 @@ branches and permissions are in `aquarium-workflow`.
 | a milestone ends in a project that publishes | ask whether this version goes out, as a release or a pre-release; then publish with the user's yes | §6, [guide-publishing.md](references/guide-publishing.md) |
 | the session starts, an extension cycle starts | `scripts/update_standards check`; a newer version is proposed | §7, [guide-standards.md](references/guide-standards.md) |
 | the user says yes or no to a newer Aquarium version | `apply` (after `--dry-run`) or `decline`; then tell what is new | §7, [guide-standards.md](references/guide-standards.md) |
-| a new `toolchain-<date>` was uploaded, or the user wants space back | the keep/delete question (REL-05) | §8 |
+| the user wants space back | the keep/delete question (REL-05) | §8 |
+| the project gets a file without a dependable source or a changed package of its own, or is shared | one place for them, and what sharing means (REL-03) | §8 |
 | a deployment is updated, an update failed, the user wants the previous version | REL-09 and `docs/installation.md` | §9 |
 
 ## 2. Versions
@@ -170,18 +171,22 @@ The conversation, the dry run, the report, links, new `AGENTS.md` blocks and the
 
 ## 8. The toolchain in the release
 
-Every release `vX.Y.Z` carries the toolchain of its state as six attachments: one archive per architecture with what
-the build takes, the source packages, the SBOMs, the list of every file and `SHA256SUMS` (REL-01, REL-03, REL-04).
-`scripts/update_toolchain release vX.Y.Z` bundles them and, with `--confirm` and the user's yes, attaches them to the
-draft the release workflow made; a published release is never changed. A project on GitHub that does not publish
-keeps its files outside the small zone in a `toolchain-<date>` of its own (`upload`, SET-07). Updating Python, the
-tools, the browser or the Debian snapshot is in `aquarium-packages`; a file for the image in `aquarium-container`.
+Every release of Aquarium carries the complete toolchain of its state, and a project loads Aquarium's files from there
+(REL-01, SET-07). A release `vX.Y.Z` of the project carries only the project's own archived files, one archive per
+architecture, and what the licenses ask of the image it hands out: the source packages and the SBOMs, with the list of
+every file and `SHA256SUMS` (REL-03, REL-04). `scripts/update_toolchain release vX.Y.Z` bundles them and, with
+`--confirm` and the user's yes, attaches them to the draft the release workflow made; a published release is never
+changed. A project on GitHub that does not publish keeps its own files in the release `toolchain`, or one
+`toolchain-vX.Y.Z` per version, as the user chooses (`stage`, REL-03); without own files there is none. Once it
+publishes, its releases take over, and `stage` removes the release `toolchain`. Before the project is shared, the agent
+tells the user that the `docker build` of others loads these files from the user's repository, so they must stay
+(REL-03). Updating Python, the tools, the browser or the Debian snapshot is in `aquarium-packages`; a file for the
+image in `aquarium-container`.
 
-Old releases stay. When a new `toolchain-<date>` was uploaded, or the user wants space back, the agent lists the
-releases with their attachments, size and the program versions that need them, and asks: keep all, or delete up to
-which version? It names the versions that would no longer be
-buildable, deletes only after an explicit yes, and records the choice (REL-05). In autonomous mode everything is kept
-and the question waits for the closing milestone. Archived files in Git are never deleted.
+Old releases stay. When the user wants space back, the agent lists the releases with their attachments, size and the
+program versions that need them, and asks: keep all, or delete up to which version? It names the versions that would no
+longer be buildable, deletes only after an explicit yes, and records the choice (REL-05). In autonomous mode everything
+is kept and the question waits for the closing milestone. Archived files in Git are never deleted.
 
 ## 9. Updating and rolling back a deployment
 

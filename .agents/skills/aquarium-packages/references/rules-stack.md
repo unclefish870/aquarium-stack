@@ -440,8 +440,8 @@ purpose (STK-05). The work is done the safe way:
    package's code inside the program. If the upstream project is maintained, the agent prepares a pull request, and the
    user sends it (GIT-10).
 4. What is built or changed is archived as a self-provided package with its checksum, its license and a note of the
-   change, with a local version label (`1.4.2+patched.1`), and comes only from the toolchain of the program's own
-   release (REL-03).
+   change, with a local version label (`1.4.2+patched.1`), and comes only from the one place of the
+   program's own files (REL-03).
 5. An ADR records the user's instruction, what was done and why, and the condition to return to the official,
    unchanged package; `docs/build.md` lists it.
 

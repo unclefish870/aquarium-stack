@@ -178,7 +178,8 @@ The procedure with the checks before and after, TypeScript and Python updates, D
 | `scripts/dev uv tree --invert --package <name>`, `scripts/dev bash -c 'cd frontend && npm ls <name>'` | who pulls a package in |
 | `scripts/licenses generate`, `scripts/licenses audit` | writes the notices and the list of "About"; checks every license |
 | `scripts/dev python3 scripts/python_audit.py`, `scripts/dev python3 scripts/vue.py audit` | pip-audit and the npm audit, as in `verify` and `full` |
-| `scripts/update_toolchain update`, `scripts/update_toolchain release vX.Y.Z` | after a new version in `targets.toml`; the toolchain goes with the next release, attached only with permission |
+| `scripts/update_toolchain update` | after a new version in `targets.toml` |
+| `scripts/update_toolchain add`, `scripts/update_toolchain stage [--confirm]` | a file or package the project provides itself; into its release, with permission (REL-03) |
 | `scripts/prune --restore <block>` | brings a pruned building block back |
 | `scripts/gates fast`, `scripts/gates verify` | deptry, the blocked tools and the block lists in `fast`; the audits in `verify` (and `full`) |
 

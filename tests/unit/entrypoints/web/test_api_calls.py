@@ -16,6 +16,7 @@ from app.catalog.commands import (
     STATUS,
 )
 from app.catalog.model import Command, Kind
+from app.catalog.verbs import FIXED, FOR_ADDED_FUNCTIONS, OWN
 from app.entrypoints.web.api_calls import (
     PAGE_DEFAULT,
     RequestError,
@@ -44,6 +45,13 @@ from app.kernel.errors import (
     UnsupportedVersionError,
 )
 from app.kernel.exit_codes import ExitCode
+
+# The verbs of CLI-04 whose meaning changes nothing; a command of a program may use any of them.
+READING = {
+    *("dir", "type", "find", "tree", "status", "health", "export"),
+    *("collate", "compare", "count", "sum", "average", "check", "render", "plot"),
+    *("ping", "discover", "avail", "tail", "monitor"),
+}
 
 
 def _refused(command: Command, used: str, values: dict[str, object]) -> RequestError:
@@ -74,8 +82,14 @@ def test_reading_is_get_del_is_delete_and_every_other_change_post(command: Comma
 @pytest.mark.parametrize("command", api_commands(COMMANDS), ids=lambda command: command.key)
 def test_only_the_reading_verbs_answer_get(command: Command) -> None:
     """A `GET` needs no CSRF token: a command that starts or changes anything must never be one."""
-    reading = command.verb in {"dir", "type", "status", "health"}
-    assert (method(command) == "GET") is reading
+    if method(command) == "GET":
+        assert command.verb in READING | {own.name for own in OWN}
+    else:
+        assert command.verb not in {"dir", "type", "find", "tree", "status", "health"}
+
+
+def test_the_reading_verbs_are_verbs_of_the_rule() -> None:
+    assert READING <= FIXED | FOR_ADDED_FUNCTIONS
 
 
 def test_set_reads_with_get_without_value_and_reset() -> None:

@@ -30,6 +30,7 @@ After a change to a skill, in this order: the index first, since it is one of th
 | `affected_places.py` | `find WORD ...` lists every place that names a function, a file or the text of an error, for the issue of a fix; `changed` starts at the changed code before a push and fails while the old code stands elsewhere, and names its namesake and the lines of another variant that stayed as they were | either |
 | `released_variants.py` | `check` compares each released variant, as a project has it, with the last release and fails while a changed file has no issue in `variants/changes.toml`; `list` shows the changes by issue | dev container |
 | `in_variant.py` | runs commands in a copy settled on one variant, as a project has it: `cove -- mypy -- pytest tests/unit`; `--locked` lets the lock files, the notices and the chat package follow; `--here` settles the folder itself, for the CI | dev container; on the host for what needs Docker |
+| `mirror_images` | copies the base image, uv and PostgreSQL by digest into Aquarium's registry, the safe source of every project (SET-08); without `--confirm` it only shows them | host |
 | `pruned_copies.py` | says which copies of the program without some of its parts a change needs tested, for `scripts/gates check` | dev container |
 
 ## Sessions, pull requests, releases and the history

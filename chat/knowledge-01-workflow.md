@@ -9,7 +9,7 @@
 - `aquarium-questions`: how the agent asks the user: which kind a question is and how each kind is asked (`SKILL.md`, `rules-questions.md`, `guide-questions.md`)
 - `aquarium-planning`: the way from the first message to an approved plan, and how the program keeps growing afterward (`SKILL.md`, `rules-planning.md`, `guide-planning.md`)
 - `aquarium-conversion`: taking over an existing program: assess it, choose the way, keep what works, convert by the rules (`SKILL.md`, `rules-conversion.md`, `guide-assessment.md`, `guide-characterization.md`, `guide-data-migration.md`, `guide-deviation.md`, `guide-ways.md`)
-- `aquarium-setup`: turning the template into the user's project in the first step (`SKILL.md`, `rules-setup-milestone.md`, `guide-apply.md`, `guide-decoupling.md`, `guide-finishing.md`)
+- `aquarium-setup`: turning the template into the user's project in the first step (`SKILL.md`, `rules-setup-milestone.md`, `guide-apply.md`, `guide-finishing.md`, `guide-own-files.md`)
 - `aquarium-workflow`: the working rhythm of every build step, from the step to its commit and the milestone's version (`SKILL.md`, `rules-autonomy.md`, `rules-git-workflow.md`, `guide-git.md`, `guide-modes.md`, `guide-sessions.md`, `guide-step.md`)
 - `aquarium-debugging`: a disciplined way from a symptom to a proven cause and a tested fix (`SKILL.md`, `guide-interface.md`, `guide-loops.md`)
 - `aquarium-review`: how work is checked before it counts as done (`SKILL.md`, `rules-review.md`, `guide-findings.md`, `guide-passes.md`)
@@ -232,8 +232,8 @@ items of §2; every area skill lists the traps of its own tools.
 | Closing milestone: checks and clean-up | `scripts/finish check`, `scripts/finish blocks`, `scripts/finish clean`, `scripts/finish inbox`, `scripts/finish secrets`, `scripts/finish records` |
 | Add or update a package (dev container) | `uv add <name>==<version>`, `npm install --save-exact <name>@<version>` |
 | Update Python, the tools, the browser, the Debian snapshot | `scripts/update_toolchain update` |
-| The toolchain as attachments of a release (with permission) | `scripts/update_toolchain release vX.Y.Z [--confirm]`; a project that does not publish: `scripts/update_toolchain upload [--confirm]` |
-| Mirror the base image and uv, or keep them as files | `scripts/mirror_images [--confirm\|--save\|--load]` |
+| The toolchain as attachments of a release (with permission) | `scripts/update_toolchain release vX.Y.Z [--confirm]` |
+| The project's own files without a dependable source into their release (with permission) | `scripts/update_toolchain stage [--confirm]` |
 | Update the Aquarium standards | `scripts/update_standards check`, `scripts/update_standards apply`, `scripts/update_standards decline <version>` |
 | Convert an existing repository (way A / visual check) | `scripts/convert prepare`, `scripts/convert check`, `scripts/convert screens` |
 | Program commands | `<program> --help`, `<program> --help --json`, `docs/cli.md` |
@@ -3607,7 +3607,7 @@ substantial old code keeps its notice.
 
 # Skill: aquarium-setup
 > **When to use:** The setup step M1-S1 that turns the template into the user's project: the start check, scripts/setup check and apply from the approved plan with its flags, report and leftovers, pruning blocks, template-only files, pointer files and interface languages, decoupling toolchain and base images per Git variant, LICENSE and copyright line, the program name and the ASCII banner, the deployment files, the documentation skeleton, AGENTS.md and records/, the gates and the one setup commit. Use when: the plan is approved and M1-S1 starts; running scripts/setup or scripts/prune for the setup; a setup step stopped halfway or ended red; drawing the banner; the program is renamed; another machine of a local project needs its kept images. Not for: planning and the mandatory items (aquarium-planning); what differs in a conversion's setup step (aquarium-conversion; load both); removing or restoring a block later (aquarium-architecture); deployment files in detail (aquarium-container); later steps (aquarium-workflow).
-> **Files:** `SKILL.md`, `references/rules-setup-milestone.md`, `references/guide-apply.md`, `references/guide-decoupling.md`, `references/guide-finishing.md`
+> **Files:** `SKILL.md`, `references/rules-setup-milestone.md`, `references/guide-apply.md`, `references/guide-finishing.md`, `references/guide-own-files.md`
 
 > **File:** `.agents/skills/aquarium-setup/SKILL.md`
 
@@ -3638,12 +3638,11 @@ the map of all skills are there. The plan and its mandatory items are in `aquari
 | the plan is approved; M1-S1 begins | the flow, from the start check to the report | §2, [guide-apply.md](references/guide-apply.md) |
 | `scripts/setup check` or `apply` reports a problem, or ends with exit 1 or 2 | the tables of messages and their causes | [guide-apply.md](references/guide-apply.md) §2, §5, §6 |
 | `apply` is done; its `next:` lines remain | the work by hand, in that order | §3, [guide-finishing.md](references/guide-finishing.md) |
-| where the archived files and the images live now; an upload with permission | the variants of SET-07 and SET-08 | §4, [guide-decoupling.md](references/guide-decoupling.md) |
+| where the build's files come from; the project's own files, or the project is shared | SET-07, SET-08, REL-03 | §4, [guide-own-files.md](references/guide-own-files.md) |
 | the program name, the banner, the license | SET-09, SET-10 | §5, [guide-finishing.md](references/guide-finishing.md) |
 | a conversion reaches M1-S1 | this flow with the differences of CNV-06 | `aquarium-conversion` §8 |
 | a block was pruned by mistake | `scripts/prune --restore`, then the setup again | [guide-apply.md](references/guide-apply.md) §7 |
 | the program is renamed later | SET-10 again: name, banner, the search of §5 | [guide-finishing.md](references/guide-finishing.md) §2, §3 |
-| a further machine of a local project | `scripts/mirror_images --save` there | [guide-decoupling.md](references/guide-decoupling.md) §3 |
 
 ## 2. The flow (SET-01)
 
@@ -3657,12 +3656,12 @@ the map of all skills are there. The plan and its mandatory items are in `aquari
    damaged `[standards]`, an open mandatory item and a block table that contradicts the answers. The conditions it
    cannot see (data changed, further targets, notifications, data amount) the agent checks against PLN-05.
 3. **Dry run:** `scripts/setup apply --from-plan records/plan.md --description "…" --owner "…"
-   --backup-working-data yes|no --dry-run`. Compare every pruned block, pointer file, removed GitHub file and archived
-   file with the plan; anything unexpected is cleared now.
+   --backup-working-data yes|no --dry-run`. Compare every pruned block, pointer file and removed GitHub file with the
+   plan; anything unexpected is cleared now.
 4. **Run** the same without `--dry-run`. It prunes the unused blocks, `example` and `example-db`, the template-only
    files and parts of the documents, the pointer files of unused AI tools and an unused interface language (SET-03 to
    SET-05, SET-11); sets name, version `0.0.0`, description, license and owner (SET-09, SET-10); writes the project's
-   source into `docs/installation.md` (SET-11); decouples toolchain and images (SET-07, SET-08); writes `LICENSE`, the
+   source into `docs/installation.md` (SET-11); names the project's repository for its own files (SET-07); writes `LICENSE`, the
    project README, the document skeleton, `AGENTS.md` sections 1, 6 (a summary the agent completes, DOC-11) and 9, and
    the missing `records/` (SET-11, SET-12); removes the GitHub files that `permissions` and `ci` do not need and writes
    Dependabot's settings for a project on GitHub (REL-11, REL-02); writes the test package of `testing` into
@@ -3671,7 +3670,7 @@ the map of all skills are there. The plan and its mandatory items are in `aquari
 5. **By hand,** in the order of the `next:` lines (§3).
 6. **Check:** `scripts/setup check`, `scripts/dev scripts/generate_docs.py`, `scripts/gates verify` (SET-13, QUA-14).
 7. **"Current state" and the one commit:** `chore(setup): set up <program_name> from Aquarium vX.Y.Z` with
-   `Refs: M1-S1`, including the archived files kept in Git and `records/` (GIT-08, GIT-12).
+   `Refs: M1-S1`, including `records/` (GIT-08, GIT-12).
 8. **Report** to the user (§3, last line), then the next step from the plan.
 
 The setup step runs once. Extension cycles never repeat it (PLN-18); a later block comes with `scripts/prune
@@ -3692,21 +3691,17 @@ The setup step runs once. Extension cycles never repeat it (PLN-18); a later blo
 | proof | – | the checks, "Current state", the commit, the report |
 
 The report names: the program and `0.0.0`; the blocks pruned and kept in the user's words; license and owner; whether
-the project uses the GitHub CI and the GitHub files that went; the test package; where the toolchain and the images
-live; the deployment files and how each was tested; what waits for permission; what was not verified, and why. Each
+the project uses the GitHub CI and the GitHub files that went; the test package; the deployment files and how each was tested; what waits for permission; what was not verified, and why. Each
 statement rests on a command of this step.
 
-## 4. Decoupling in brief (SET-07, SET-08)
+## 4. Where the build's files come from (SET-07, SET-08)
 
-| | Local only | Local first (until the upload) | Full GitHub |
-| --- | --- | --- | --- |
-| archived files | all in Git | all in Git | small zone in Git, the rest in the project's `toolchain-<date>` release |
-| base image and uv | `.tar` per image and architecture in `toolchain/images/`, outside Git | the same | the project's registry `ghcr.io/<owner>/<repo>/…` |
-| needs permission | nothing | nothing until the upload (FIN-10) | `scripts/mirror_images --confirm`, `scripts/update_toolchain upload --confirm` |
-
-The digests stay the same: the image is identical before and after. Until the uploads of full GitHub, the archived
-files outside Git exist only on this machine; "Current state" says so when the user postpones them. Details and every
-command: [guide-decoupling.md](references/guide-decoupling.md).
+The setup copies nothing. Packages come from their registries, the images by digest from their official ones, and the
+files of Aquarium without a dependable source from the release of Aquarium the project is built with. A project gets a
+place of its own only for files it adds or changes itself: the attachments of its releases, or, while it publishes
+none, the release `toolchain` (REL-03); without GitHub its Git. A project without such files has none of it. When the
+project is shared, the agent says that the `docker build` of others loads these files from the user's repository.
+Every command: [guide-own-files.md](references/guide-own-files.md).
 
 ## 5. Name, banner, license
 
@@ -3737,8 +3732,7 @@ command: [guide-decoupling.md](references/guide-decoupling.md).
 | `… --license <SPDX identifier> --license-file inbox/<file>` | a license other than the five shipped texts (SET-09) |
 | `scripts/prune [--dry-run] <block>…`, `--template-only`, `--pointer <tool>`, `--without-language de` | the pruning parts alone (the setup calls it) |
 | `scripts/prune --restore <block>` | a block back from the template version in `[standards]` (BLK-05) |
-| `scripts/mirror_images --save` | the images as files on this machine (local variants) |
-| `scripts/mirror_images --confirm`, `scripts/update_toolchain upload --confirm` | the uploads of full GitHub, with permission |
+| `scripts/update_toolchain stage [--confirm]` | the project's own files into their release, with permission (REL-03) |
 | `scripts/dev scripts/generate_docs.py` | `docs/cli.md` and the API documents with the program's name |
 | `scripts/dev pytest tests/structure/test_banner.py` | the banner's form |
 | `scripts/gates verify` | the proof of the step (QUA-14) |
@@ -3753,8 +3747,8 @@ command: [guide-decoupling.md](references/guide-decoupling.md).
 | SET-04 | Template-only files go; the project README replaces the template's |
 | SET-05 | Only the pointer files of the AI tools the user named stay |
 | SET-06 | One tested file per chosen deployment target in `deploy/<target>/`, changed together with the run settings |
-| SET-07 | The archived files leave the Aquarium release: into Git or the project's own release, by variant and size |
-| SET-08 | The base image and uv leave the Aquarium copies: the project's registry or kept files, same digests |
+| SET-07 | The files of Aquarium stay in Aquarium's releases; the project copies none |
+| SET-08 | The images of the build come from their official registries by digest; no copy per project |
 | SET-09 | `LICENSE` with the user's license and the owner's copyright line; the template's notice stays |
 | SET-10 | The program name where users see it, the banner drawn by the agent; the package stays `app` |
 | SET-11 | The documentation skeleton in the chosen languages; `AGENTS.md` project sections from the plan |
@@ -3806,7 +3800,7 @@ FIN-10 (in `aquarium-closing`).
 | --- | --- |
 | [references/guide-apply.md](references/guide-apply.md) | running `scripts/setup check` and `apply`: where each value comes from, the dry run, the report, the messages, running again, `scripts/prune` |
 | [references/guide-finishing.md](references/guide-finishing.md) | the work after `apply`: the name everywhere, the banner, the license, the documents, the deployment files, the checks, the commit, the report |
-| [references/guide-decoupling.md](references/guide-decoupling.md) | where the archived files and the images live by variant; `--save`, the uploads with permission, later machines |
+| [references/guide-own-files.md](references/guide-own-files.md) | where the build's files come from; adding, storing and sharing the project's own files |
 | [references/rules-setup-milestone.md](references/rules-setup-milestone.md) | the binding rules of the setup step (SET) |
 | `aquarium-main/assets/templates/` | the templates `apply` writes from: `project-README.md`, `records/` files, `licenses/` |
 
@@ -3828,10 +3822,10 @@ Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies w
 approval, on `main`, or with GitHub on the branch of milestone M1 (GIT-02, GIT-03), in this order:
 
 1. Check the start (SET-02).
-2. Decouple the base image (SET-08).
+2. Keep the images of the build by digest, without a copy (SET-08).
 3. Prune unused building blocks (SET-03), remove template-only files (SET-04) and pointer files of unused AI tools
    (SET-05).
-4. Decouple the toolchain (SET-07).
+4. Name the project's repository for its own files (SET-07).
 5. Add the copyright line (SET-09), set the program name (SET-10) and write the files for the deployment targets
    (SET-06).
 6. Create the documentation skeleton and fill the project-owned sections of `AGENTS.md` (SET-11).
@@ -3999,72 +3993,47 @@ everything they need, and the user can install from the first build on.
 
 ---
 
-## SET-07 Decouple the toolchain
+## SET-07 The files of Aquarium stay in Aquarium's releases
 
-**Rule.** A new project first builds with the Aquarium entries: its packages come from the registries anyway (CTR-05),
-but its archived files (the Playwright browser) come from the attachments of the Aquarium release. In the setup step the agent
-decouples it:
+**Rule.** A new project builds with the entries of Aquarium in `config/build/targets.toml`. Its packages come from the
+registries (CTR-05); the files without a dependable source, such as the Playwright browser and the packages Aquarium
+provides itself, come from the release of Aquarium the project is built with (`[standards]`), where
+`scripts/update_toolchain fetch` loads and checks them. The project makes no copy of them, neither in its Git nor in a
+release of its own.
 
-1. After pruning, remove every entry in `config/build/targets.toml` that is no longer needed; `scripts/prune` has
-   already removed the packages of the pruned blocks from `pyproject.toml` and `frontend/package.json` with their lock
-   files (SET-03).
-2. Store the remaining archived files according to `permissions`:
+In the setup step:
 
-| Variant | Where the archived files live |
-| --- | --- |
-| Local only | in the local Git repository, by the size zones of REL-03 |
-| Local first, then GitHub | in the local Git repository; at the upload, files outside the small zone move to the attachments of the next release (while the project does not publish: its own `toolchain-<date>`) or, in the large zones, to their source (REL-03); a file above 100 MiB in the history rules out uploading the full history (FIN-10) |
-| Full GitHub | small zone (every file below 50 MiB, the whole set below 100 MiB): directly in Git; otherwise the project's own toolchain release `toolchain-<date>` in its own repository, created with `scripts/update_toolchain upload` (W4, only with permission), or for the large zones the source (REL-03) |
+1. After pruning, no entry stays in `targets.toml` that is no longer needed; `scripts/prune` has already removed the
+   packages of the pruned blocks from `pyproject.toml` and `frontend/package.json` with their lock files (SET-03).
+2. `scripts/setup apply` writes the project's own repository as `[toolchain] repository` (`local/<name>` for local
+   only). It is the place for files the project later adds or changes itself, and only for these (REL-03).
 
-Files with a dependable source need nothing more. No Git LFS (GitHub templates do not support it). Afterward the
-project no longer depends on the Aquarium release. `scripts/setup apply` does this: no entry keeps the
-template's `release`; the archived files that go into Git are let in by `.gitignore` (the rest of `toolchain/` stays
-ignored), with the project's own repository as `[toolchain] repository` (`local/<name>` for local only); the other
-files go into the project's own release with `scripts/update_toolchain upload`, or, once it publishes, into the
-attachments of each of its releases (`release vX.Y.Z`, REL-01). On updates the agent offers to take
-over newer Aquarium entries (REL-02).
+**Why.** Every release of Aquarium, from the first one on, carries the complete toolchain of its state and stays
+(REL-01), so each version can be loaded there at any time. Every file is pinned by its SHA-256, so it makes no
+difference for safety who stores it. A copy in every project costs its owner storage, uploads and care.
 
-**Why.** A project that keeps building from someone else's release breaks the day that release changes or disappears.
-Decoupling makes the project self-sufficient while keeping the convenience of a ready-made start.
+**Rejected alternatives.** "Every project copies the files into its Git or a release of its own": the same files again
+and again, and releases in the project's repository that nobody can explain. "Load the files from their vendors": they
+are archived because their vendors make no promise to keep them.
 
-**Rejected alternatives.** "Keep using the Aquarium release": the project would depend on a repository it does not
-control. "Always put the archived files into Git": large sets make every clone slow and hit GitHub's file limits.
-
-**Applies when.** M1-S1; the upload part in the closing milestone of "local first".
+**Applies when.** M1-S1; every standards update.
 
 ---
 
-## SET-08 Decouple the base image
+## SET-08 The images of the build come from their official registries
 
-**Rule.** The project first uses the Aquarium copies of the Debian base image and of the uv image. Right at the start
-of the setup step the agent decouples them, keeping the same digests:
+**Rule.** The Debian base image and the uv image (with an external database also that of the database server) come from
+their official registries, pinned by digest in `config/build/targets.toml` and in the Dockerfile. A project makes no
+copy of them. `mirror` names Aquarium's copy with the same digest: when an official registry no longer has an image, the
+agent uses that name in place of the official one, with the digest unchanged, and says so.
 
-| Variant | Where the images live |
-| --- | --- |
-| Local only, and local first until the upload | `[toolchain] images = "local"`: one `.tar` per image and architecture in `toolchain/images/` (`scripts/mirror_images --save`), loaded before every build |
-| With GitHub | `[toolchain] images = "registry"`: mirrored into the project's own registry with `scripts/mirror_images --confirm` (W4, only with permission) |
+**Why.** The digest already guarantees the same image wherever it comes from, so a copy per project adds no safety; and
+the build needs PyPI, npm and the Debian snapshot from the network anyway.
 
-`scripts/setup apply` sets `[toolchain] images` and, for the local variants, keeps the images as files right away. A
-kept `.tar` holds the image's own index with its digest and the blobs of one architecture. The `.tar` files stay
-outside Git (Git ignores `toolchain/`, SET-07): another machine of the project keeps its own with
-`scripts/mirror_images --save`, which fetches them again by the same digests.
-`scripts/update_toolchain fetch` (which `scripts/dev` runs before every build, and the image gates) loads them into
-Docker for `docker run` and unpacks them as OCI layouts; the build takes the base image and uv from these layouts as
-named contexts under the exact `FROM` of the Dockerfile, because BuildKit asks the registry for an image pinned by
-digest even when Docker holds it. A missing or different file stops the build. The source packages and the SBOM of the
-base image (REL-04) go with it.
+**Rejected alternatives.** "Copy the images into the registry of every project, or keep them as files on every
+machine": storage and permissions for something Aquarium already keeps. "A tag without a digest": tags move.
 
-**Why.** Same reason as the toolchain (SET-07): the project must build without depending on the template repository.
-Keeping the digests guarantees that decoupling changes nothing in the image.
-
-**Rejected alternatives.** "Pull `debian` from Docker Hub and uv from its vendor's registry": tags move, and rate
-limits and availability are outside the project's control. "Commit the kept `.tar` files": an image with all its
-layers is large (about 100 MB for the base image and uv, several hundred with PostgreSQL), every new base image adds
-as much to the history for good, and GitHub refuses a push with a file over 100 MiB; the digests already pin the
-images, and the build needs PyPI, npm and the Debian snapshot from the network anyway.
-
-**Applies when.** M1-S1, and again after a new base image or uv (`scripts/mirror_images --save`); mirroring for
-"local first" happens at the upload (FIN-10).
+**Applies when.** M1-S1, a new base image or uv.
 
 ---
 
@@ -4258,17 +4227,15 @@ scripts/setup apply --from-plan records/plan.md --description "Keeps the househo
 ```
 
 The dry run writes nothing. It shows the program name, the version and the license it read, and lists the blocks,
-interface languages and pointer files it would prune, the files it would update, create and remove, and the archived
-files that would go into Git. The agent compares that against the plan line by line: every pruned block is one the
+interface languages and pointer files it would prune, and the files it would update, create and remove. The agent compares that against the plan line by line: every pruned block is one the
 plan does not keep, every kept pointer file belongs to a named AI tool, every removed GitHub file follows from
-`permissions` and `ci` (REL-11), the archived files fit the variant (SET-07). Anything unexpected is a wrong answer or
+`permissions` and `ci` (REL-11). Anything unexpected is a wrong answer or
 a wrong flag; it is cleared before the run, not after.
 
 Then the same command without `--dry-run`. On the host it runs in the dev container (`scripts/dev`), formats the
 files the pruning changed with ruff and Biome, relocks `uv.lock` and `package-lock.json` after the pruned packages and
 `uv.lock` once more for the project's name, version and architectures (the build installs it frozen), regenerates
-`THIRD_PARTY_NOTICES.md` and the reference data, and for local only and local first keeps the base image and uv as
-files on the host (`scripts/mirror_images --save`). It takes minutes, mostly for the locks.
+`THIRD_PARTY_NOTICES.md` and the reference data. It takes minutes, mostly for the locks.
 
 ## 5. Reading the report
 
@@ -4312,12 +4279,11 @@ setup (applied): myprog 0.0.0 (MIT)
 | `the Git variant is unknown` | `permissions` names none of the three variants | ask; then the flag |
 | `ci: whether the project uses the GitHub CI is unknown` | a project on GitHub without an answer to `ci` | the mandatory question (PLN-05); then the plan or `--ci yes\|no` |
 | `local only has no repository` | `--local-only` with `--repository` | one of the two is wrong; the plan decides |
-| `… is not a GitHub repository` | another Git host | the releases with the toolchain and the image mirrors need GitHub; with another host the project is local only (GIT-09) |
+| `… is not a GitHub repository` | another Git host | releases and staged files need GitHub (REL-01, REL-03); with another host the project is local only (GIT-09) |
 | `a pre-release is published, and local only publishes nothing` | scope and variant contradict each other | correct the plan with the user (PLN-19) |
 | `the interface is always English first, other languages follow` | `ui_languages` without English first | UI-15 |
 | `… is no language code Django knows` | a language the program cannot speak, or a typo | the code from `django.conf.locale.LANG_INFO` (UI-15, DOC-06) |
 | `the plan has no step that translates the interface into …` | a UI language besides English and German without its step | add the step to M1, naming its texts file (UI-15, PLN-05) |
-| `toolchain/… is missing; run scripts/update_toolchain fetch` | an archived file that goes into Git is not on this machine | `scripts/update_toolchain fetch`, then again |
 | `… failed with exit code …` | `uv lock` or `npm install` failed, mostly the network | fix the cause, run again |
 
 ## 7. Running it again
@@ -4344,87 +4310,6 @@ Never delete a block's folder by hand, never edit `blocks.toml` to make a leftov
 The same commands in way B; in way A first `scripts/convert prepare` from the fresh copy and `scripts/convert check`.
 Only the added Aquarium files are pruned, and files on both sides are merged by hand (CNV-06, `aquarium-conversion`).
 
-> **File:** `.agents/skills/aquarium-setup/references/guide-decoupling.md`
-
-# Guide: decoupling the toolchain and the images
-
-After the setup step the project builds without the Aquarium repositories: its archived files live in its own Git
-repository or its own release, and its base images in its own registry or as files on its machines. How that looks in
-each Git variant, what `scripts/setup apply` already did, and what needs the user's permission. The binding rules are
-SET-07 and SET-08 in [rules-setup-milestone.md](rules-setup-milestone.md); the size zones are REL-03 in `aquarium-release`.
-
-## 1. What is decoupled
-
-| Part | Before the setup | After the setup |
-| --- | --- | --- |
-| packages (PyPI, npm, Debian snapshot) and tools with a dependable source | from their sources by checksum | the same; nothing to do (CTR-05) |
-| archived files (the Playwright browser, the packages Aquarium provides itself, their licenses) | from the attachments of the Aquarium release | in the project's Git, or its own release `toolchain-<date>` (SET-07) |
-| base image and uv | the Aquarium copies, same digests | the project's registry, or one `.tar` per image and architecture in `toolchain/images/` (SET-08) |
-| `[toolchain] repository` in `targets.toml` | the template's | the project's `<owner>/<repo>`, or `local/<name>` for local only |
-
-The digests never change: decoupling moves copies, not versions, so the image is the same before and after.
-
-## 2. By variant
-
-| | Local only | Local first, until the upload | Full GitHub |
-| --- | --- | --- | --- |
-| `[toolchain] images` | `local` | `local` | `registry` |
-| image mirrors in `targets.toml` | unchanged | unchanged until the upload | `ghcr.io/<owner>/<repo>/debian`, `…/uv` (and `…/postgres` with `external-db`) |
-| the images themselves | `.tar` files on each machine, never in Git | the same | copied into the registry by `scripts/mirror_images --confirm`, with permission |
-| archived files | all of them in Git | all of them in Git | the small zone (each below 50 MiB, all below 100 MiB) in Git; the rest in the project's release by `scripts/update_toolchain upload --confirm`, with permission |
-| done by `apply` | everything, including `scripts/mirror_images --save` on the host | the same | the entries and `.gitignore`; the copies wait for permission |
-
-`apply` removes the template's `release` from every entry and writes the lines into `.gitignore` that let exactly the
-archived files kept in Git through; the rest of `toolchain/` stays ignored. Those files are added to the setup commit
-by name (`git add toolchain/<folder>/<file>`).
-
-## 3. The images as files (local only, local first)
-
-```bash
-scripts/mirror_images --save     # once per machine: every image for every architecture into toolchain/images/
-scripts/mirror_images --load     # loads them into Docker and unpacks the layouts; scripts/update_toolchain fetch does it
-```
-
-`scripts/setup apply` on the host runs `--save` itself. Run it by hand when `apply` ran inside the dev container (it
-has no Docker), on every further machine of the project, and after a new base image or uv. It pulls the images by
-digest from their original sources, so it needs the network once; the build afterward takes them from the files. The
-`.tar` files never go into Git: they are large, and the digest in `targets.toml` already pins them.
-
-A missing or different file stops the build with `run scripts/mirror_images --save`: that is the fix, not a change of
-`[toolchain] images`.
-
-## 4. Full GitHub: the two uploads
-
-Both write to GitHub and need the user's go within `permissions` (GIT-10, W4). Ask once, naming what goes where:
-
-```bash
-gh auth refresh -s write:packages          # the token needs it for ghcr.io
-scripts/mirror_images                      # shows what --confirm would copy
-scripts/mirror_images --confirm            # copies base image and uv into ghcr.io/<owner>/<repo>/…, checks each digest
-scripts/update_toolchain upload            # shows the release and its files
-scripts/update_toolchain upload --confirm  # creates toolchain-<date> in the project's repository and enters it
-```
-
-The upload is a draft until every file matches its name, size and SHA-256; an interrupted upload continues on the next
-call. After it, the entries carry the project's release again, and the change is committed. Until the upload the
-archived files outside Git exist only on this machine: another machine cannot build yet. Say so in "Current state"
-when the user postpones the permission.
-
-## 5. Local first: the upload at the end
-
-Until the closing milestone local first works like local only. At the upload (FIN-10) `scripts/mirror_images --confirm`
-points the mirrors at the project's registry and sets `images = "registry"`, and the archived files outside the small
-zone move into the project's release. A file above 100 MiB in the history rules out uploading the full history; the
-fresh start of FIN-10 is then offered. This is `aquarium-closing`'s part; the setup only prepares it.
-
-## 6. Later
-
-- **New Aquarium entries:** a standards update offers newer toolchain entries; taking them over is the user's decision
-  (REL-02, `aquarium-release`).
-- **A new archived file** (a tool without a dependable source): `scripts/update_toolchain add`, then it goes the same
-  way as above (`aquarium-packages`).
-- **No Git LFS:** GitHub templates do not carry it, and the size zones make it unnecessary.
-
 > **File:** `.agents/skills/aquarium-setup/references/guide-finishing.md`
 
 # Guide: finishing the setup step by hand
@@ -4439,7 +4324,7 @@ one commit, an honest report. The binding rules are SET-01 to SET-13 in [rules-s
 3. The license, if it is not one of the five shipped texts (§4).
 4. The documents: skeleton, languages, README, `AGENTS.md`, `records/` (§5).
 5. The files of the deployment targets (§6).
-6. The archived files and the images of the variant ([guide-decoupling.md](guide-decoupling.md)).
+6. Nothing for the toolchain and the images: the project copies none ([guide-own-files.md](guide-own-files.md)).
 7. The checks, "Current state", the commit and the report (§7 to §9).
 8. In WSL or a Linux VM, the signpost on the host, if the user wants it (§10).
 
@@ -4597,8 +4482,7 @@ not "done" but "done except", and the user decides.
 - **"Current state" (GIT-12).** `apply` wrote a provisional section 9; before the commit it says what is done (the
   setup, with the pruned blocks in one line), what comes next (M1-S2 from the plan), and the open points (a permission
   still to ask, an architecture not checked). The commit hook refuses a commit that leaves it unchanged.
-- **Everything in one commit (SET-13, GIT-08).** The archived files kept in Git (`git add` them explicitly; `.gitignore`
-  lets in only those), the generated documents, `records/`:
+- **Everything in one commit (SET-13, GIT-08).** With the generated documents and `records/`:
 
   ```text
   chore(setup): set up myprog from Aquarium v1.0.0
@@ -4613,7 +4497,7 @@ not "done" but "done except", and the user decides.
 
 Short and checkable: the program name and the version `0.0.0`; the blocks pruned and kept, in the user's words; the
 license and owner; the variant and where the toolchain and the images now live; the files of the deployment targets
-and how each was tested; what still needs the user's permission (the image mirrors, the toolchain upload, the GitHub
+and how each was tested; what still needs the user's permission (the GitHub
 description); what was not verified and why; the next step from the plan. Each statement rests on a command run in
 this step, never on what should have happened.
 
@@ -4640,6 +4524,84 @@ that an AI tool started there finds the project. Record the answer in `records/d
   user the content of `AGENTS.md` and the folder to save it in, or write it to a folder the VM shares with the Mac.
 - **The check:** list the signpost folder, and compare its paths with `pwd` and `wslpath -w "$PWD"`.
 - **Later:** a new name, path, distribution or AI tool renews the signpost. It is not in Git and holds no secrets.
+
+> **File:** `.agents/skills/aquarium-setup/references/guide-own-files.md`
+
+# Guide: where the build's files come from, and the files of the project itself
+
+A project builds with what Aquarium provides and copies none of it. It needs a place of its own only for files it brings
+itself: from an unreliable source, built by itself, or changed with a patch. The binding rules are SET-07 and SET-08 in
+[rules-setup-milestone.md](rules-setup-milestone.md) and REL-01 to REL-05 in `aquarium-release`; whether an agent may
+provide or change a package at all is STK-08 in `aquarium-packages`.
+
+## 1. Who provides what
+
+| Part | Comes from | The project does |
+| --- | --- | --- |
+| packages (PyPI, npm, Debian snapshot) and tools with a dependable source | their sources, by checksum | nothing (CTR-05) |
+| files that come with Aquarium and have no dependable source (the browser, the packages Aquarium provides itself, their licenses) | the release of Aquarium named in `[standards]` | nothing (SET-07) |
+| base image, uv, the database server | their official registries, by digest; Aquarium's copy as the safe source | nothing (SET-08) |
+| files the project adds itself without a dependable source, and packages it built or changed | the project | one place, §2 |
+
+## 2. One place for the project's own files
+
+| The project | Place | Command |
+| --- | --- | --- |
+| publishes releases | the attachments of each release `vX.Y.Z`, only its own files in them | `scripts/update_toolchain release vX.Y.Z --confirm`; for a new file before the next release `stage --confirm` |
+| on GitHub without releases, `[toolchain] own_files = "one"` | the release `toolchain`, always at the current state | `scripts/update_toolchain stage --confirm` |
+| on GitHub without releases, `own_files = "versions"` | one release `toolchain-vX.Y.Z` per version of the program | the same, after every new version too |
+| without GitHub | its Git | `git add --force toolchain/<folder>/<file>` |
+
+The user chooses between `"one"` and `"versions"` when the first own file comes (REL-03). A project that starts to
+publish releases changes by itself: the next release carries the files, and `stage` then removes the release
+`toolchain`.
+
+## 3. Adding a file of the project
+
+A file from the web that has no dependable source, once per architecture:
+
+```bash
+scripts/update_toolchain add --tool <name> --arch <arch> --license <SPDX> --version <v> --from release <url>
+```
+
+A Python package the project built or changed (STK-08: the unchanged source plus one patch file in
+`config/build/patches/`, built in a disposable container, version label `1.4.2+patched.1`):
+
+```bash
+scripts/update_toolchain add --kind wheel --tool <package> --arch any --reason "…" --file inbox/<wheel> <url of the original>
+scripts/update_toolchain add --kind license --tool <package> --arch any --file inbox/<package>-<version>.LICENSE <url of the original>
+```
+
+The first call removes the entries of an older version of the package. Then `[tool.uv.sources]` in `pyproject.toml`
+points to `toolchain/wheels/<wheel>`, `docs/build.md` gets the package's row, and `scripts/dev uv lock` follows.
+
+Then, with the user's yes (GIT-10):
+
+```bash
+scripts/update_toolchain stage                # shows what goes where, and what goes
+scripts/update_toolchain stage --confirm
+scripts/update_toolchain check-released       # the CI and every other computer can load every file
+```
+
+## 4. When the project is shared
+
+Say it before the first person outside gets the project, in plain words: their `docker build` loads your own files from
+your repository. Then check:
+
+- they can read the repository, and nobody deletes the releases with own files;
+- `own_files` is `"versions"`, or the project publishes releases: with `"one"` an older state others have stops building
+  as soon as a file is replaced;
+- the license of every own file allows passing it on (LIC-02);
+- `docs/installation.md` names the repository these files come from.
+
+## 5. Local first: the upload at the end
+
+Until the closing milestone the project's own files lie in the local Git. At the upload (FIN-10) `[toolchain]
+repository` becomes `<owner>/<repo>`, the files leave Git (`git rm --cached`), and after the push `stage --confirm` puts
+them into their release. A file above 100 MiB in the history rules out uploading the full history. A project without
+own files has nothing to do.
+
+There is no Git LFS: GitHub templates do not carry it, and releases make it unnecessary.
 
 ---
 
@@ -7494,7 +7456,7 @@ so a new machine starts from `AGENTS.md` (DOC-11), which therefore carries every
 | `scripts/finish secrets` (host) | the entries of `.secrets/` for the talk with the user |
 | `scripts/finish records --apply` | records out of Git for the GitHub variants |
 | `scripts/gates full`, `scripts/gates mutation` | the proof of step 5 |
-| `scripts/mirror_images --confirm`, `scripts/update_toolchain upload --confirm` (or `release vX.Y.Z --confirm` when the project publishes) | the upload of local first, with permission |
+| `scripts/update_toolchain stage --confirm` (`release vX.Y.Z --confirm` when the project publishes) | the upload of local first: the project's own files, with permission |
 
 ## 8. Rules of this area
 
@@ -7801,11 +7763,10 @@ is already out of Git otherwise).
    The version tags go up with the full history. With a fresh start the tag of the current version moves to the new
    first commit before the push (it was never pushed), and the older tags stay local with the archive branch. Pushing
    a tag publishes nothing (REL-07).
-2. Then, because they live in the new repository, the archived files outside the small zone move to the attachments of
-   the next release (while the project does not publish: its own `toolchain-<date>`) or, in the large zones, to their
-   source (SET-07, REL-03); the base image and uv are mirrored into the project's registry: `scripts/mirror_images
-   --confirm` points the mirrors at it, copies the images by digest and sets `[toolchain] images = "registry"` (SET-08).
-   The changed `targets.toml` is committed and pushed.
+2. `[toolchain] repository` names the new repository. Only if the project has archived files of its own (REL-03):
+   before the push they leave Git (`git rm --cached`), and after it `scripts/update_toolchain stage --confirm` puts them
+   into their release, or `release vX.Y.Z --confirm` into the project's first one. The files of Aquarium and the images
+   need nothing (SET-07, SET-08).
 3. From then on every further development also goes to the online repository (GIT-09), with branch protection
    (GIT-11).
 
@@ -8170,17 +8131,18 @@ git push origin vX.Y.Z
 The older tags stay local with the archive branch. `git checkout --orphan` keeps the working tree and the index;
 `git switch --orphan` would empty them.
 
-**2. The archived files and the images,** once the repository exists, because the release with the toolchain and the images
-live in it. Files outside the small zone and the images move to the project's own homes (SET-07, SET-08, REL-03):
+**2. The project's own files,** only if it has archived files of its own (REL-03); those of Aquarium and the images need
+nothing. Before the push, in the commit that is pushed: `[toolchain] repository = "<owner>/<repo>"` in
+`config/build/targets.toml` (always), the choice `own_files`, and the files out of Git with `git rm --cached
+toolchain/<folder>/<file>`. After the push:
 
 ```bash
-scripts/update_toolchain upload            # shows the release and its files
-scripts/update_toolchain upload --confirm  # creates the project's toolchain release, enters it in targets.toml
-scripts/mirror_images --confirm            # base image and uv into the project's registry, images = "registry"
+scripts/update_toolchain stage                # shows the release and its files
+scripts/update_toolchain stage --confirm      # makes the release and puts them into it
+scripts/update_toolchain check-released       # every other computer can load every file
 ```
 
-Then `scripts/gates check`, a commit of the changed `targets.toml` and `git push`. An interrupted upload continues on
-the next call.
+If the project is shared, say that the `docker build` of others loads these files from this repository (REL-03).
 
 **3. Afterward.** Branch protection (GIT-11, `aquarium-workflow` guide-git §3), the CI if the project has one, and
 from now on every further development works as in "full GitHub" (GIT-09): a branch per milestone, a pull request.

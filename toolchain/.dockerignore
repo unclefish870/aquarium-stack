@@ -1,5 +1,3 @@
-# The build never reads the source packages, the base image status or the images kept as files (the build takes those
-# as layouts of their own, SET-08); they stay out of the build context.
+# The build never reads the source packages and the base image status; they stay out of the build context.
 sources/
 .base-image/
-images/

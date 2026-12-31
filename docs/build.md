@@ -37,7 +37,7 @@ You never install anything for the program: no `pip install`, no system package,
 | sqlite-multiwriter, built in the stage `native` | its source archive (GitHub's archive of the tag) with [Aquarium's patch](#self-provided-packages), kept in the attachments of the release because the vendor publishes no checksum for it | version and address in `targets.toml` | the SHA-256 in `targets.toml`; at every start, the version of the extension and of SQLite against `[sqlite_multiwriter]` | <!-- aquarium:variant reef -->
 | scratchvfs, Aquarium's own SQLite extension, built in the stage `native` | `src/native/scratchvfs.c` of this repository, compiled against SQLite's own header | the repository | every compiler warning stops the build; every start loads it |
 | oasdiff (dev stage only) | the vendor's release | version and address in `targets.toml` | as gitleaks and syft | <!-- aquarium:block external-access -->
-| Base image and uv | `debian:13-slim` and `ghcr.io/astral-sh/uv`, mirrored | the digest in `targets.toml` and the Dockerfile | the digest |
+| Base image and uv | `debian:13-slim` and `ghcr.io/astral-sh/uv`; Aquarium keeps a copy of each | the digest in `targets.toml` and the Dockerfile | the digest |
 
 Everything is loaded in the `fetch` stage, the only stage with network. Every later stage builds with
 `--network=none` from what `fetch` loaded and checked, and the final stage only copies (CTR-04, CTR-05).
@@ -72,8 +72,8 @@ attachments of every release `vX.Y.Z` (REL-01):
 - **The source packages and SBOMs** of the images that are handed out, because distributing an image brings source
   obligations, whichever way a package entered it (REL-04).
 
-The base image and uv are copied by digest into the project's own registry (SET-08), so that a moved tag or a
-deleted image upstream changes nothing.
+The base image and uv are pinned by digest, so a moved tag changes nothing; Aquarium keeps a copy of both should one
+ever be deleted upstream (SET-08).
 
 ### Self-provided packages
 
@@ -171,9 +171,14 @@ it is first loaded. A file whose source address did not change must keep its che
   | `SHA256SUMS` | the SHA-256 of every attachment |
 
   The archives hold the files unchanged; `fetch` checks an archive against `SHA256SUMS` and every file against its
-  entry. A published release is never changed; a new toolchain comes with the next version. An entry that names a
-  `release` of its own is loaded from that release. A project on GitHub that does not publish keeps the files outside
-  the small zone in a release `toolchain-<date>` of its own (`upload`, SET-07).
+  entry. A published release is never changed; a new toolchain comes with the next version.
+- **Aquarium's releases are the safe source for a project built with it.** It loads the files that come with Aquarium
+  from the release of Aquarium named in `[standards]`, keeps no copy of them, and needs no toolchain release at all as
+  long as it uses only dependable packages besides (SET-07).
+- **A project's own files,** without a dependable source or changed by the project, lie in one place (REL-03): in the
+  attachments of each of its releases, or, while it publishes none, in the release `toolchain` that is always brought to
+  the current state, or in one `toolchain-vX.Y.Z` per version (`[toolchain] own_files`). Without GitHub they lie in its
+  Git. Whoever builds a shared project loads them from there, so these releases have to stay.
 - **The local cache `toolchain/`.** Git ignores it except its `README.md` and `.dockerignore`.
   `scripts/update_toolchain fetch` fills it from the releases, with `gh` (private repositories too) or `curl`, and loads
   a damaged file again. For the template that is the browser of this computer's architecture, about 120 MB, and the
@@ -227,19 +232,18 @@ Written by `scripts/update_toolchain`, read by the Dockerfile, the scripts and t
 | --- | --- |
 | `[standards]` | the Aquarium version the project is built with (REL-12) |
 | `[python]` | Python version, python-build-standalone build and flavor; the modules and paths the runtime image leaves out (`_dbm` with Berkeley DB under the Sleepycat license, the Tk stack; CTR-03) |
-| `[base_image]` | Debian release, codename, glibc, the digests, the mirror |
-| `[uv]` | the uv image, its version and digest, the mirror |
-| `[toolchain]` | the repository whose releases hold the toolchain; the architectures the project builds, the only ones whose files are loaded and for which `uv.lock` resolves; `images`, where the images of the build live: `"registry"` (the mirrors) or `"local"` (files in `toolchain/images/`, SET-08) |
+| `[base_image]` | Debian release, codename, glibc, the digests, `mirror`: Aquarium's copy |
+| `[uv]` | the uv image, its version and digest, `mirror`: Aquarium's copy |
+| `[toolchain]` | the repository whose releases hold the toolchain; the architectures the project builds, the only ones whose files are loaded and for which `uv.lock` resolves; `own_files`, the release for the project's own files while it publishes no version (REL-03) |
 | `[tools]` | versions of the bundled programs; the browser follows the Playwright pin of `uv.lock` |
 | `[sqlite_multiwriter]` | the version of the SQLite extension (with a label such as `+patched.1` the build applies the patch of that version), its license, and the SQLite version it was tested with; the start refuses any other pair | <!-- aquarium:variant reef -->
 | `[debian_packages]` | the snapshot time and the package groups: `runtime` for the final image, `native` for the compiler of the stage `native`, the others for the dev stage |
 | `[vendored.htmx]` | the file committed under `static/vendor/` with its checksum (UI-03) |
 | `[npm_sources]` | source archives of npm packages under a weak copyleft license, for the sources attachment of the release (REL-04) |
-| `[[file]]` | one entry per file: `name`, `kind`, `tool`, `arch`, `sha256`, `size`, `source`, `from`, `release` |
+| `[[file]]` | one entry per file: `name`, `kind`, `tool`, `arch`, `sha256`, `size`, `source`, `from`, for a self-provided package `reason` |
 
 `from` says where the build takes the file: `source` (from the vendor in `fetch`), `release` (from the toolchain,
-through the local cache) or `sources` (never; for the licenses). An entry without `release` comes from the attachments
-of the release vX.Y.Z of the version; `release` names a `toolchain-<date>` of a project that does not publish (REL-07).
+through the local cache) or `sources` (never; for the licenses).
 `update` keeps `from`, also for a new version of the same tool. A file the project adds itself, such as a program
 called through a tool adapter, gets an entry of its own tool through `scripts/update_toolchain add`; `update` leaves
 it unchanged. Such a program under a copyleft license needs its complete source of exactly the shipped version in the
@@ -248,17 +252,13 @@ and the program's `version`, and it goes into the sources attachment; without it
 keeps these entries too. Debian's package of a program brings its source. Other sections come before the `[[file]]`
 entries.
 
-## Size zones and files from their source
+## Archived files and files from their source
 
-Every file in `targets.toml` with a dependable source comes from it. A file without one is archived, and where depends
-on its size and on whether the project uses GitHub (REL-03). The zones apply per file and per architecture.
-
-| Zone | Size | With GitHub | Local only, and local first until the upload |
-| --- | --- | --- | --- |
-| Small | every archived file below 50 MiB and all of them below 100 MiB | directly in Git | local Git |
-| Medium | above the small zone, up to the threshold | the attachments of the project's release | local Git |
-| Large | a file of 500 MiB or more, or more than 2 GiB of archived files per architecture | the attachments of the release or from its source | local Git or from its source |
-| Very large | a file of 2 GiB or more | only from its source | from its source |
+Every file in `targets.toml` with a dependable source comes from it. A file without one is archived in one place,
+whatever its size (REL-03): GitHub limits neither the whole size of releases nor their downloads, in a private
+repository neither, while a Git repository should stay below 1 GB and takes no file above 100 MiB. Two limits stay. A file
+of 2 GiB or more comes only from its source, because GitHub takes no such file in a release. For one of 500 MiB or more
+the user may choose its source instead.
 
 **From its source** means: only in the `fetch` stage, always with SHA-256 and source in `targets.toml`, never at
 container start. If the source disappears, that version can no longer be rebuilt, though images already published
@@ -284,12 +284,12 @@ pinned GitHub Actions, grouped per ecosystem with a cooldown of 5 days; its secu
 applies the cooldown to version updates only. `scripts/setup apply` writes its settings to `.github/dependabot.yml`.
 With the GitHub CI, its pull requests build the dev image from their updated lock files in the CI cache; each is merged
 only after a green `scripts/gates verify`, in the CI or on the user's machine (REL-02). The base image and uv follow
-`config/build/targets.toml` through `scripts/update_toolchain` and `scripts/mirror_images`. The WebDAV and SFTP server
-of `tests/e2e/storage` (rclone) is pinned there too, but has no mirror and no kept file: Docker takes it from its
+`config/build/targets.toml`. The WebDAV and SFTP server
+of `tests/e2e/storage` (rclone) is pinned there too, but has no copy of Aquarium's: Docker takes it from its
 official image, and only the tests use it.
 <!-- aquarium:begin block external-db -->
 
-PostgreSQL follows the same file with a mirror of its own; MariaDB and MySQL are pinned there like rclone. <!-- aquarium:part database-servers -->
+PostgreSQL follows the same file, with a copy of Aquarium's like uv; MariaDB and MySQL are pinned there like rclone. <!-- aquarium:part database-servers -->
 <!-- aquarium:end block external-db -->
 
 **Skipping the 5-day wait for one package** (always for a security fix, which updates only that package and nothing
@@ -308,18 +308,15 @@ scripts/dev bash -c 'cd frontend && npm update <name> --package-lock-only --min-
 
 | Command | What it does |
 | --- | --- |
-| `scripts/update_toolchain fetch [--arch x86_64\|aarch64\|all] [--release-only]` | loads missing and damaged archived files into `toolchain/` (never from upstream sources; out of a release, only these files instead of the whole archive, wherever the server allows it): first from the published release of the version (`vX.Y.Z`), falling back to the newest published regular release for unchanged files when `vX.Y.Z` is not published yet, and for newly updated files ahead of the next release to the staged files (`stage`) and published pre-releases (`vX.Y.Z-rc.N`); `--release-only` (and a checkout on a published release tag) disables fallbacks |
+| `scripts/update_toolchain fetch [--arch x86_64\|aarch64\|all] [--release-only]` | loads missing and damaged archived files into `toolchain/` (never from upstream sources; out of a release, only these files instead of the whole archive, wherever the server allows it): the files of Aquarium from the release of Aquarium the project is built with, the project's own from its published release of the version (`vX.Y.Z`), then the newest published regular release for unchanged files, the staged files and the release `toolchain`, and published pre-releases (`vX.Y.Z-rc.N`); `--release-only` (and a checkout on a published release tag) disables these fallbacks |
 | `scripts/update_toolchain verify [--arch …]` | checks the SHA-256 of every file the build takes from `toolchain/` |
 | `scripts/update_toolchain check-released [--arch …]` | checks (read-only) that the CI and every other computer can load each `from = "release"` file in `targets.toml`, for all architectures: from a published release or pre-release, or from the staged files; exits 1 naming every file that has to be staged first |
-| `scripts/update_toolchain stage [--confirm]` | stages the `from = "release"` files that no release holds yet, so that the CI and other computers can load them before the release that will carry them: each goes into Git of `[toolchain] repository` as a commit of its own under `refs/toolchain/<SHA-256>`, in parts of 45 MB, where no branch and no tag leads and no clone loads it; removes the staged files a release holds by now; without `--confirm` it only shows both (GIT-10) |
+| `scripts/update_toolchain stage [--confirm]` | puts the `from = "release"` files no release holds yet where the CI and other computers can load them (REL-03). With published versions: into Git of `[toolchain] repository`, each as a commit of its own under `refs/toolchain/<SHA-256>`, in parts of 45 MB, where no branch and no tag leads and no clone loads it, until the next release carries them. Without published versions: into the release `toolchain`, brought to the current state, or `toolchain-vX.Y.Z` (`own_files`). Removes the staged files, and the whole release `toolchain`, once a published version holds them; without `--confirm` it only shows all this (GIT-10) |
 | `scripts/update_toolchain update` | after a new version in `[python]` or `[tools]`, a new Playwright in `uv.lock` or a new snapshot: loads and checks the new files, rewrites their entries in `targets.toml` and the source packages and SBOMs of the handed-out images, and writes the two license inventories per architecture (LIC-05): `config/build/debian_runtime.toml`, the Debian packages of the image with their licenses, and `config/build/bundled_runtime.toml`, what the runtime wheels and CPython compile in (the Rust crates from each wheel's SBOM, the libraries of a wheel without one from its `[[native_wheel]]` entry in `config/build/licenses.toml`, the libraries in CPython from python-build-standalone's full archive), each with the license files it ships with, equal texts kept once (a crate's from its archive on crates.io, checked against the index's checksum, or from its repository at the fixed commit; a crate of a wheel's own source distribution under the wheel's license files); stops at a compiled wheel without an SBOM or an entry for its version and at a component without a license text; reports a newer Python (QUA-01) |
 | `scripts/update_toolchain add --tool <name> --arch <arch> [--kind tool\|model] [--license <SPDX> --version <v>] [--sha256 <hex>] [--from source\|release] <url>` | adds a file the project brings itself, one call per architecture: loads it, checks it against the vendor's SHA-256 (recorded on first download without one) and writes its entry, from its source unless `--from release` archives it (REL-03); a program needs `--license` and `--version`, from which the license inventory lists it; the stage that needs the file then copies it from `/fetch` |
+| `scripts/update_toolchain add --kind wheel --tool <package> --arch <arch> --reason "…" [--file <path>] [--sha256 <hex>] <url>` | enters a Python package the project provides itself: one it built or changed with a patch (`--file`; the address names the original), or the unchanged wheel of the address; `--kind license` does the same for its license files; the entries of another version of the package go |
 | `scripts/update_toolchain add --kind source --tool <name> --arch any --version <v> [--sha256 <hex>] <url>` | adds the complete source archive of a program the project added, for exactly the version it ships (LIC-04): it goes into the sources attachment of every release, never into the image; the source of another version of the same program goes |
 | `scripts/update_toolchain release vX.Y.Z [--confirm]` | bundles the attachments of the release `vX.Y.Z` (the version of `pyproject.toml`) from `toolchain/`, the unchanged files from the newest published release; with `--confirm` attaches them to the draft the release workflow made and checks each (REL-07) |
-| `scripts/update_toolchain upload [--confirm]` | a project on GitHub that does not publish: uploads the files that are in no release yet into a `toolchain-<date>` of its own; without `--confirm` it only shows what it would upload; an interrupted upload continues on the next run |
-| `scripts/mirror_images [--confirm]` | copies the base image and uv by digest into the project's registry (SET-08); with `[toolchain] images = "local"` (the upload of local first, FIN-10) it first points the mirrors at the project's registry and then sets `"registry"` |
-| `scripts/mirror_images --save` | local only and local first: keeps each image as one `.tar` per architecture in `toolchain/images/`, with its own index digest (SET-08); `scripts/setup apply` runs it, and it runs again after a new base image or uv and on every other machine of the project, because the `.tar` files stay outside Git |
-| `scripts/mirror_images --load` | loads the kept images that Docker lacks and unpacks them as OCI layouts the build takes by the same digest (`toolchain/images/compose.<service>.yaml`); `scripts/update_toolchain fetch` runs it |
 
 After a new version in `targets.toml`:
 
@@ -337,8 +334,8 @@ scripts/update_toolchain release v1.4.0 --confirm  # only with the owner's permi
 `update` and the `fetch` stage repeat server errors and lost connections up to eight times; Debian source files fall
 back to the security archive and then to Debian's main archives under the same path. `scripts/update_toolchain fetch`
 never falls back to an upstream source for `from = "release"` files; before a release is published, `stage` provides
-newly updated archived files to CI and other computers through Git. No release is made for them: one always carries
-every attachment (REL-01), and a published one can never be completed later.
+newly updated archived files to CI and other computers. In a project with published versions no release is made for
+them: one always carries every attachment (REL-01), and a published one can never be completed later.
 
 ## Scripts for setup, building blocks, licenses and closing
 
@@ -419,13 +416,8 @@ weak copyleft license whose files the build uses gets its source archive in `[np
 ## The base image, uv, the sources and SBOM
 
 The base image is `debian:13-slim`, pinned by its index digest (CTR-02); uv comes from its official image, also by
-digest. A new project first uses the Aquarium copies and then its own, with the same digests
-(`scripts/mirror_images`, SET-08): with GitHub in its own registry, local only and local first as one `.tar` per image
-and architecture in `toolchain/images/`, outside Git (another machine keeps its own with `scripts/mirror_images --save`
-by the same digests). Before every build those are loaded into Docker and unpacked as OCI layouts,
-and the build takes the base image and uv from them under the exact name of the Dockerfile's `FROM`: BuildKit asks the
-registry for an image pinned by digest even when Docker holds it, so a loaded image alone would not keep the build
-offline. Distributing an image distributes every component of every layer, including GPL
+digest. Aquarium keeps a copy of each with the same digest (`mirror` in `targets.toml`), the safe source should an
+official registry ever lose one; a project makes no copy of its own (SET-08). Distributing an image distributes every component of every layer, including GPL
 components of the base. Every release therefore carries the source packages of the exact versions in the base image
 and of the Debian packages of the group `runtime`, and an SPDX SBOM of the base image per
 architecture (REL-04, LIC-05). This follows the usual interpretation of the license obligations and is not legal
@@ -435,8 +427,8 @@ advice.
 
 A program is delivered three ways: the Dockerfile in the repository, the image in `ghcr.io`, and an image archive
 `.tar` per release for offline installation (CTR-14). Images are multi-arch for the chosen architectures (CTR-06).
-The toolchain goes with every release as its attachments (REL-01); only the image mirrors and the `toolchain-<date>` of
-a project that does not publish are releases of their own, marked as not latest. Every publication needs the owner's
+The toolchain goes with every release as its attachments (REL-01); a project's carry only its own files (REL-03).
+Every publication needs the owner's
 permission (GIT-10).
 
 The release workflow runs its gates and builds on GitHub-hosted runners, or on runners of the project's own named by

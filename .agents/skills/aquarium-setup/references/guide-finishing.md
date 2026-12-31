@@ -10,7 +10,7 @@ one commit, an honest report. The binding rules are SET-01 to SET-13 in [rules-s
 3. The license, if it is not one of the five shipped texts (§4).
 4. The documents: skeleton, languages, README, `AGENTS.md`, `records/` (§5).
 5. The files of the deployment targets (§6).
-6. The archived files and the images of the variant ([guide-decoupling.md](guide-decoupling.md)).
+6. Nothing for the toolchain and the images: the project copies none ([guide-own-files.md](guide-own-files.md)).
 7. The checks, "Current state", the commit and the report (§7 to §9).
 8. In WSL or a Linux VM, the signpost on the host, if the user wants it (§10).
 
@@ -168,8 +168,7 @@ not "done" but "done except", and the user decides.
 - **"Current state" (GIT-12).** `apply` wrote a provisional section 9; before the commit it says what is done (the
   setup, with the pruned blocks in one line), what comes next (M1-S2 from the plan), and the open points (a permission
   still to ask, an architecture not checked). The commit hook refuses a commit that leaves it unchanged.
-- **Everything in one commit (SET-13, GIT-08).** The archived files kept in Git (`git add` them explicitly; `.gitignore`
-  lets in only those), the generated documents, `records/`:
+- **Everything in one commit (SET-13, GIT-08).** With the generated documents and `records/`:
 
   ```text
   chore(setup): set up myprog from Aquarium v1.0.0
@@ -184,7 +183,7 @@ not "done" but "done except", and the user decides.
 
 Short and checkable: the program name and the version `0.0.0`; the blocks pruned and kept, in the user's words; the
 license and owner; the variant and where the toolchain and the images now live; the files of the deployment targets
-and how each was tested; what still needs the user's permission (the image mirrors, the toolchain upload, the GitHub
+and how each was tested; what still needs the user's permission (the GitHub
 description); what was not verified and why; the next step from the plan. Each statement rests on a command run in
 this step, never on what should have happened.
 

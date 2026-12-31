@@ -360,7 +360,6 @@ def test_the_image_parts_of_check_run_every_step_of_image_gates_exactly_once(
     """REL-06: the parts of the image together run every check of image_gates once."""
     stubs = """
 room() { :; }
-scripts/mirror_images() { :; }
 docker() {
   if [[ ${1:-} == compose ]]; then echo app-image; else return 0; fi
 }

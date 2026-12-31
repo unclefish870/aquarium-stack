@@ -485,10 +485,11 @@ def _assert_metadata_and_notices(repo: Path) -> None:
     targets = tomllib.loads(
         (repo / "config" / "build" / "targets.toml").read_text(encoding="utf-8")
     )
+    template = tomllib.loads((ROOT / "config/build/targets.toml").read_text(encoding="utf-8"))
     assert targets["toolchain"]["repository"] == "janedoe/ledger-box"
     assert targets["toolchain"]["architectures"] == ["x86_64"]
-    assert targets["base_image"]["mirror"] == "ghcr.io/janedoe/ledger-box/debian"
-    assert targets["toolchain"]["images"] == "registry"  # SET-08: the mirrors of the project
+    # SET-08: the project keeps no copy of the images; those of Aquarium stay named.
+    assert targets["base_image"]["mirror"] == template["base_image"]["mirror"]
     assert targets["standards"]["license"] == "MIT"
     assert "Andreas Manz" in targets["standards"]["copyright"]
 
@@ -640,7 +641,6 @@ def test_apply_setup_configures_project_prunes_blocks_and_keeps_aquarium_notice(
     repo = _copy_repo(tmp_path / "my-app")
     subprocess.run(["git", "init", "-q"], cwd=repo, check=True)  # noqa: S607 - git from PATH
     (repo / "frontend" / "node_modules").symlink_to(ROOT / "frontend" / "node_modules")
-    small = _copy_archived(repo, small_only=True)
 
     config = setup_tool.SetupConfig(
         name="ledger-box",
@@ -694,9 +694,9 @@ def test_apply_setup_configures_project_prunes_blocks_and_keeps_aquarium_notice(
     assert "<!-- aquarium:begin rules-summary" in agents
     # QUA-14: the project tests with the package standard; the template itself with complete.
     assert 'package = "standard"' in (repo / "config/build/gates.toml").read_text(encoding="utf-8")
-    # With GitHub, the small zone goes into Git; the browsers go to the project's own release.
-    assert report.git_files == small
-    assert all(f"!/{path}" in (repo / ".gitignore").read_text(encoding="utf-8") for path in small)
+    # SET-07: the files of Aquarium stay in its releases; the project keeps no copy of them.
+    assert "!/toolchain/wheels/" not in (repo / ".gitignore").read_text(encoding="utf-8")
+    assert not any("upload" in step or "mirror" in step for step in report.next_actions)
     assert (repo / "docs" / "functional-spec.md").is_file()
     assert any("DOC-06" in step for step in report.next_actions)
     _assert_the_documents_speak_about_the_project(repo)
@@ -825,7 +825,7 @@ def test_the_dry_run_names_the_ci_whose_concurrency_the_setup_step_changes(
 
     def updated() -> list[str]:
         report = setup_tool._fill_dry_run_report(
-            tmp_path, config, setup_tool.SetupReport(), {}, regenerate=False
+            tmp_path, config, setup_tool.SetupReport(), regenerate=False
         )
         return report.updated_files
 
@@ -1071,7 +1071,7 @@ def test_a_setup_run_again_gives_the_project_its_files_from_the_first_run(tmp_pa
     manifest = tmp_path / prune.MANIFEST_PATH
     manifest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(ROOT / prune.MANIFEST_PATH, manifest)
-    assert setup_tool._write_project_section(tmp_path, starts, [])
+    assert setup_tool._write_project_section(tmp_path, starts)
     owners = prune.load_manifest(tmp_path)
     for rel in ("docs/ui.md", "docs/glossary.md", ".github/dependabot.yml"):
         assert prune.file_owner(owners, rel) == "project", rel
@@ -1141,7 +1141,7 @@ def test_a_setup_run_again_completes_the_map_with_the_documents_of_the_first_run
 
     def dry_run_updates() -> list[str]:
         report = setup_tool._fill_dry_run_report(
-            tmp_path, config, setup_tool.SetupReport(), {}, regenerate=False
+            tmp_path, config, setup_tool.SetupReport(), regenerate=False
         )
         return report.updated_files
 
@@ -1156,60 +1156,28 @@ def test_a_setup_run_again_completes_the_map_with_the_documents_of_the_first_run
     assert str(setup_tool.MAP_PATH) not in dry_run_updates()
 
 
-def _copy_archived(repo: Path, *, small_only: bool) -> list[str]:
-    """Copies the archived toolchain files the setup keeps in Git; returns their paths."""
-    targets = tomllib.loads((ROOT / "config/build/targets.toml").read_text(encoding="utf-8"))
-    paths = []
-    for entry in setup_tool._archived_files(targets):
-        if small_only and int(str(entry["size"])) >= setup_tool.SMALL_FILE:
-            continue
-        rel = f"toolchain/{setup_tool.TOOLCHAIN_FOLDERS[str(entry['kind'])]}/{entry['name']}"
-        if not (ROOT / rel).is_file():
-            pytest.skip(f"needs the local toolchain ({rel})")
-        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
-        (repo / rel).symlink_to(ROOT / rel)
-        paths.append(rel)
-    return sorted(paths)
-
-
-def test_local_only_keeps_every_archived_file_in_git_and_names_no_repository(
+def test_local_only_names_no_repository_and_copies_nothing_of_aquarium(
     tmp_path: Path,
 ) -> None:
-    """SET-07, SET-10, A8/A9: no release of the template, no address of the template."""
+    """SET-07, SET-10: the files of Aquarium stay in its releases; no address of the template."""
     repo = tmp_path / "proj"
-    for rel in ("config/build/targets.toml", "pyproject.toml", "Dockerfile", ".gitignore"):
+    rel_targets = "config/build/targets.toml"
+    for rel in (rel_targets, "pyproject.toml", "Dockerfile"):
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, repo / rel)
-    archived = _copy_archived(repo, small_only=False)
     config = setup_tool.SetupConfig(
         name="ledger", description="A ledger.", owner="Jane Doe", git_variant="local-only"
     )
     config.validate()
-    assert setup_tool._decouple_targets(repo, config) == archived
+    setup_tool._decouple_targets(repo, config)
     setup_tool._update_pyproject(repo, config)
     setup_tool._update_dockerfile_labels(repo, config)
 
-    targets_text = (repo / "config/build/targets.toml").read_text(encoding="utf-8")
-    assert 'release = "toolchain-' not in targets_text
-    targets = tomllib.loads(targets_text)
+    targets = tomllib.loads((repo / rel_targets).read_text(encoding="utf-8"))
     assert targets["toolchain"]["repository"] == "local/ledger"
-    # SET-08: the images live as files; the mirrors stay the template's until an upload.
-    assert targets["toolchain"]["images"] == "local"
-    steps = setup_tool._next_actions(repo, config, setup_tool.SetupReport(), [])
-    assert any("scripts/mirror_images --save" in step for step in steps)
-    ignore = (repo / ".gitignore").read_text(encoding="utf-8")
-    assert all(f"!/{path}" in ignore for path in archived)
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)  # noqa: S607 - git from PATH
-    command = ["git", "check-ignore", "--no-index", *archived, "toolchain/python/x.tar.gz"]
-    ignored = subprocess.run(  # noqa: S603 - a fixed command line of the test
-        command,
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    # Only the file that is not archived stays ignored.
-    assert ignored.stdout.split() == ["toolchain/python/x.tar.gz"]
+    template = tomllib.loads((ROOT / rel_targets).read_text(encoding="utf-8"))
+    assert targets["file"] == template["file"]
+    assert targets["base_image"] == template["base_image"]  # SET-08: no copy of the images
     assert (
         "urls"
         not in tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))["project"]
@@ -1217,9 +1185,6 @@ def test_local_only_keeps_every_archived_file_in_git_and_names_no_repository(
     dockerfile = (repo / "Dockerfile").read_text(encoding="utf-8")
     assert "aquarium-stack" not in dockerfile
     assert 'org.opencontainers.image.source=""' in dockerfile
-    # A second run writes the same block once.
-    setup_tool._track_in_git(repo, archived)
-    assert (repo / ".gitignore").read_text(encoding="utf-8").count("written by scripts/setup") == 1
 
 
 def test_complete_records_includes_conversion_templates_when_requested(tmp_path: Path) -> None:
@@ -1408,7 +1373,7 @@ def test_the_dry_run_names_the_files_it_would_remove_and_removes_none(tmp_path: 
     )
 
     report = setup_tool._fill_dry_run_report(
-        tmp_path, config, setup_tool.SetupReport(), {}, regenerate=False
+        tmp_path, config, setup_tool.SetupReport(), regenerate=False
     )
 
     assert sorted(report.removed_files) == [
