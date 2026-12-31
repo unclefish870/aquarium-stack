@@ -151,17 +151,19 @@ How to find a license, the entries and what the audit's messages mean: [guide-li
 
 - **Whose update (REL-02):** the border is Aquarium's template. An update that works as it is, or needs adapting only in
   the project's own code, the agent always makes itself, without an issue. One that needs adapting in the template, and
-  every update of Aquarium's own packages, the files of its toolchain and Playwright, only Aquarium makes: look for an
+  every update of Aquarium's own packages (the files of its toolchain with `from = "release"`, and Playwright), only
+  Aquarium makes: look for an
   issue, open one with the user's consent if there is none, and wait; never look at the makers of Aquarium's own packages
   for newer versions. Only a security gap the agent closes at once itself there too, for the time being, with an issue;
-  Aquarium's fix replaces it. For packages the project added itself it is alone responsible, without an issue.
+  Aquarium's fix replaces it. For packages the project added itself it is alone responsible, without an issue. All
+  of this it does silently and speaks up only when a case is there.
 - **When:** a Dependabot pull request, an advisory of pip-audit or `npm audit`, the user's wish, a newer Python before a
   release (QUA-01), a standards update that asks for it. Never "everything to the newest" on the agent's own initiative.
 - **How:** one package, or one group that belongs together (`@codemirror/*`, Vitest with its coverage), at a time:
   read its changelog and migration notes, update with the package manager (`uv lock --upgrade-package <name>`,
   `npm install --save-exact <name>@<version>`), fix what breaks without loosening a check, run the tests the package
   touches and `scripts/gates fast`, report old and new version and what changed.
-- **A major version of a tool of the package** changes the rules of use the skills describe. When it needs adapting in
+- **A major version of a tool of the package** often changes the rules of use the skills describe. When it needs adapting in
   the template, it comes with a standards update; otherwise, and for a package the project added, it goes with the
   user's decision and a milestone of its own.
 - **A security advisory:** a fixed version the lock can take is updated at once, of any severity, past the waiting
@@ -247,7 +249,8 @@ QUA-01 (in `aquarium-code-quality`); SEC-02, SEC-13 (in `aquarium-security`); UI
 - Custom code for a general task without a proven limit of STK-08 and its ADR; "fewer lines", "fewer dependencies" or
   "custom code would be just as good" as the reason.
 - A change inside a package, a package from an unofficial source, an unmaintained or a self-provided one, done or
-  suggested without the user's own instruction (STK-08); with it, never edits in an installed package, a copy of its
+  suggested without the user's own instruction (STK-08), except for a temporary security fix of a package Aquarium
+  provides (REL-02); with it, never edits in an installed package, a copy of its
   code in the program, or a patch without its ADR.
 - Replacing an Aquarium part (base, building block, Aquarium Core) with another package (STK-05).
 - `pip`, a hand-edited lock file, a range instead of an exact pin, a package younger than 5 days without a recorded

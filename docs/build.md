@@ -77,7 +77,8 @@ ever be deleted upstream (SET-08).
 
 ### Self-provided packages
 
-In a program, an agent adds a package here only on the user's own instruction for that one package (STK-08, REL-03). The
+In a program, an agent adds a package here only on the user's own instruction for that one package (STK-08, REL-03),
+except for a temporary security fix of one that Aquarium provides (REL-02). The
 grounds below are those by which Aquarium provides one itself.
 
 By exception to installing from PyPI or npm, a package may be archived unmodified in the attachments of the release
@@ -291,9 +292,12 @@ no copy of Aquarium's: Docker takes it from its official image, and only the tes
 
 Aquarium updates what comes with it, tested together, and a project takes that with the standards update. In between,
 a project makes every update itself that needs no adapting in Aquarium's template, also when its own code has to follow.
-What needs adapting in the template, and Aquarium's own packages, wait for Aquarium; only a security gap is closed at
+What needs adapting in the template, and Aquarium's own packages (the files of its toolchain with `from = "release"`,
+and Playwright), wait for Aquarium; only a security gap is closed at
 once in the project too, until Aquarium's fix replaces that. For the packages it added, a project is alone responsible
 (REL-02).
+
+Everyone looks after their own project, and the project's agent helps: it checks for known gaps and closes them.
 <!-- aquarium:begin block external-db -->
 
 PostgreSQL follows the same file, with a copy of Aquarium's like uv; MariaDB and MySQL are pinned there like rclone. <!-- aquarium:part database-servers -->

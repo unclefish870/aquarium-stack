@@ -24,7 +24,7 @@ own.
 ## What happens next
 
 1. You get a confirmation that the report arrived, as soon as the maintainers can.
-2. The maintainers assess the report within 7 days and talk it through with you in the private advisory, with
+2. The maintainers assess the report as soon as they can and talk it through with you in the private advisory, with
    questions where something is unclear.
 3. The fix is prepared in private, together with a test that shows the bug and fails without the fix.
 4. The next release brings the fix and its notes, without waiting for other changes, and the advisory is published,
@@ -43,6 +43,9 @@ of the foundation comes as steps under "Code changes" in the release, and the pr
 | before v1.0.0 | no: unreleased development versions |
 
 A fix always comes as a new release on top of the latest one; older releases do not receive backports.
+
+The maintainers do their best to close gaps quickly. The AI agent of a project also knows how to fix its own project
+right away, without waiting for a release.
 
 ## What belongs here
 

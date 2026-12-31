@@ -63,8 +63,9 @@ round in the skill `aquarium-planning`.
    tool for the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages
    before custom code: a finished, maintained package from an official source is made to fit even at effort, and
    changed inside only when the user asks for it; custom code only under a proven limit. Updates that need
-   adapting in Aquarium's template, and those of its own packages, are Aquarium's, by an issue; the agent makes all
-   others itself, and there only a security fix, for the time being. (STK-01–STK-08, REL-02)
+   adapting in Aquarium's template, and those of its own packages, are Aquarium's, by an issue; there the agent makes
+   only a security fix, at once and for the time being. All other updates it makes itself, silently. (STK-01–STK-08,
+   REL-02)
 5. Ask by the kind of question: recommend on expert questions, present preferences as equal options, help find out
    facts; never ask twice. At most three questions per round, an answer in the user's own words always possible.
    (PRI-09, PLN-07)

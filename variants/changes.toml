@@ -88,8 +88,15 @@ files = ["compose.database.yaml"]
 issue = 197
 variants = ["cove", "reef"]
 files = [
+    ".agents/skills/aquarium-closing/references/**", ".agents/skills/aquarium-debugging/SKILL.md",
     ".agents/skills/aquarium-main/SKILL.md", ".agents/skills/aquarium-main/assets/templates/dependabot.yml",
-    ".agents/skills/aquarium-packages/SKILL.md", ".agents/skills/aquarium-packages/references/guide-updates.md",
+    ".agents/skills/aquarium-packages/SKILL.md", ".agents/skills/aquarium-packages/references/**",
     ".agents/skills/aquarium-release/SKILL.md", ".agents/skills/aquarium-release/references/guide-standards.md",
-    ".agents/skills/aquarium-release/references/rules-release.md", "AGENTS.md", "docs/build.md",
+    ".agents/skills/aquarium-release/references/rules-release.md",
+    ".agents/skills/aquarium-review/references/rules-review.md", "AGENTS.md", "docs/build.md",
 ]
+
+[[change]]  # the same for the pair of extension and SQLite
+issue = 197
+variants = ["reef"]
+files = [".agents/skills/aquarium-reef/SKILL.md"]

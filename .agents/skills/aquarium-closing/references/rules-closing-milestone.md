@@ -280,7 +280,8 @@ between milestones.
 - `AGENTS.md` updated: project decisions, deviations, project rules, current state,
 - `CHANGELOG.md` complete with the closing milestone's version, in every documentation language (DOC-06, REL-08).
 
-After the done message the agent asks the feedback question (REV-05).
+The done message ends with one short offer: to check the program for known security gaps regularly and to close them,
+since its security is in the user's hands (REL-02). After it the agent asks the feedback question (REV-05).
 
 **Why.** The final report is what the user reads to accept the program; `AGENTS.md` is what the next agent reads to
 continue it. Both must describe the finished state.

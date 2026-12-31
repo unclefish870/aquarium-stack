@@ -141,7 +141,10 @@ the review of the whole project without a blocking finding.
 Not run: ARM64 (no ARM64 machine).
 Your decisions: M4-S2-AC3 (NAS backup) is tested by you on the NAS.
 Final report: records/reports/final-report-2026-12-15.md. To install: docs/installation.md.
+You look after the security of your program, and I help: shall I check regularly for known gaps and close them?
 ```
+
+The offer stays that one sentence, without details about packages or Aquarium; what a yes means is in REL-02.
 
 Then, and only then, the feedback question (§7). The program can keep growing: every wish later starts an extension
 cycle (PLN-18), with the update check first and this checklist again at its end.

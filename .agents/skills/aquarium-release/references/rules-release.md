@@ -65,8 +65,18 @@ them becoming safer.
 
 ## REL-02 Updates: lock files, Dependabot and `update_toolchain`
 
-**Rule.** Aquarium is the source of updates for everything that comes with it: it updates these packages together,
-tests them together and releases them; a project takes them with the standards update (REL-12).
+**Rule.** Aquarium updates what comes with it together, tests it together and releases it; a project takes that with the
+standards update (REL-12). In between, updates go on, and who makes one is decided as follows.
+
+**Why the parts are kept apart.** The user is responsible for the project and its security, not Aquarium, which decides
+alone when it adapts its template and may hold a version back on purpose, without a date. So an ordinary update waits
+for Aquarium only when it needs adapting in the template, however long that takes; a security gap never waits.
+
+**The agent carries this out silently.** It does not explain the division to the user and does not recite it. It speaks
+up only when a case is there: in a sentence or two, what waits or what was closed. All it says about it unasked is one
+short offer in the done message (FIN-12): to check the program for known security gaps regularly and to close them. With
+the user's yes, noted in "Project rules" of `AGENTS.md`, it runs the two audits (`scripts/python_audit.py`,
+`scripts/vue.py audit`) with the update check at the start of a session (REL-13).
 
 **The border is Aquarium's template.** For every update one question decides: does anything of the template have to be
 adapted for it? The template is Aquarium Core and its building blocks (`config/build/blocks.toml` names their files), the
@@ -76,9 +86,9 @@ what the generators write from it, is no adaptation.
 | The update | Who makes it |
 | --- | --- |
 | works as it is, or needs adapting only in the project's own code | always the agent of the project, a new major version too, without an issue |
-| needs adapting in the template | Aquarium. The agent leaves the version where it is, sees to the issue and waits |
+| needs adapting in the template | Aquarium. The agent leaves the version where it is, sees to the issue and waits, also when Aquarium holds the update back |
 | concerns Aquarium's own packages: the files of its toolchain (every entry `from = "release"` that came with Aquarium, self-provided or patched), and Playwright, whose version brings the browser | only Aquarium, their only source. The agent never looks at their makers for a newer version, and never updates, rebuilds or replaces them |
-| closes a security gap, and one of the two rows above applies | the agent at once, but only for the time being: it adapts the template or Aquarium's package itself. It sees to the issue, and Aquarium's fix then replaces its own |
+| closes a security gap, and one of the two rows above applies | the agent at once, without waiting for Aquarium, but only for the time being: it adapts the template or Aquarium's package itself. It sees to the issue, and Aquarium's fix then replaces its own |
 | concerns a package or file the project added itself | the agent alone, every update and every fix, never an issue at Aquarium |
 
 Whether the template has to be adapted shows when the update is tried: what turns red, and where the change would be.
@@ -87,7 +97,8 @@ Whether the template has to be adapted shows when the update is tried: what turn
 check`), then the issues, open and closed (`gh issue list -R unclefish870/aquarium-stack --state all --search
 "<package>"`, or the same search on the page). If there is one, it notes the link in `AGENTS.md` "Current state" and
 opens no second one. Otherwise it opens one, with the package, both versions, the advisory and what broke, without
-anything about the project and only with the user's consent (REV-05).
+anything about the project and only with the user's consent (REV-05). A gap that is not public yet goes to Aquarium as a
+private report instead ("Report a vulnerability" on the repository's Security tab), never into an issue.
 
 **The temporary fix** is the smallest one that closes the gap, in a commit of its own that names the advisory and the
 issue, and "Current state" lists it as an open point until it is gone. A changed package of Aquarium lies like a
@@ -110,8 +121,8 @@ project without GitHub has none. A security fix does not wait (CTR-05): when the
 alert names an advisory for a package in a lock file, the agent updates that package at once to the smallest version
 that fixes it, in a change of its own without other updates, and names the advisory in the commit message. Dependabot's
 security updates are not under the cooldown either: GitHub applies it to version updates only. The base image, uv and
-the database servers are not Dependabot's: their digests live in `config/build/targets.toml` and come with a standards
-update; the pre-commit hooks are the dev image's own tools (`repo: local`). Its settings leave out Playwright, which is
+the database servers are not Dependabot's: their digests live in `config/build/targets.toml`, come with every standards
+update, and are updated in between like the tools; the pre-commit hooks are the dev image's own tools (`repo: local`). Its settings leave out Playwright, which is
 Aquarium's to update. Dependabot pull requests receive a read-only token and change only the lock or pinning files; with
 the GitHub CI they build the dev image from those files in the CI cache without pushing an image. A Dependabot pull
 request is merged only after a green `scripts/gates verify` (not on `check` alone), in the CI or, without GitHub CI, on
@@ -119,13 +130,12 @@ the user's machine on its branch. One that is Aquarium's by the table above is n
 reason and the issue, and closes it with the user's yes.
 
 Python, the tools, the browser and the Debian snapshot are versions in `config/build/targets.toml`. After one of them
-changes, `scripts/update_toolchain update` loads the new files,
-checks them against the vendor's checksums and rewrites their entries and the source packages that go into the
+changes, `scripts/update_toolchain update` loads the new files, checks them against the vendor's checksums and rewrites their entries and the source packages that go into the
 release's `…-sources.tar` (REL-04). Running `scripts/update_toolchain check-released` afterward verifies whether the CI
 and other machines can load every `from = "release"` file; what they cannot load, `scripts/update_toolchain stage
 --confirm` puts where REL-03 says, with the owner's permission (GIT-10). Every run also checks whether the newest Python
-version has become possible (QUA-01). In a project the entries of Aquarium's files change only with
-the standards updates (REL-12).
+version has become possible (QUA-01). In a project Aquarium's `from = "release"`
+entries change only with the standards updates (REL-12), except for a temporary security fix.
 
 A file the project brings itself, such as a program behind a tool adapter (PRI-12, SEC-02) or a model file, is added
 with `scripts/update_toolchain add`, one call per architecture: it loads the file from its https source, checks it
@@ -136,18 +146,21 @@ original>`, each license file the same way with `--kind license`. `update` leave
 entry's `from`.
 
 **Why.** The parts of Aquarium fit each other because they were tested together, and its own packages carry changes and
-code around them that a newer original does not know. A project that adapts the template itself does work
-Aquarium does once for everyone, and drifts away from the next standards update. An issue helps every other project too.
-Lock files turn every update into a reviewable change that builds at once, and the waiting time and the
-cooldown give others time to find a compromised release. Python and the tools change rarely and have no lock file of
-their own, so `targets.toml` keeps their checksums.
+code around them that a newer original does not know. A project that adapts the template itself does work Aquarium does
+once for everyone, and drifts away from the next standards update. An issue helps every other project too. Aquarium can
+have good reasons to wait with a new version, for example a package that does not follow yet, and it cannot answer for
+closing every gap in every project at once. Whoever runs a program answers for it, so the project must be able to act
+the moment a gap is known. Lock files turn every update into a reviewable change that builds at once, and the waiting
+time and the cooldown give others time to find a compromised release. Python and the tools change rarely and have no
+lock file of their own, so `targets.toml` keeps their checksums.
 
 **Rejected alternatives.** "A toolchain release for every package update": Dependabot's pull requests would stay red
 until someone uploaded it, and projects would update less often. "Edit a lock file by hand": its checksums would no
 longer come from the registry. "Every project updates everything itself": each one meets the same breaks alone.
-"Projects
-update nothing": a security fix would wait for a release of Aquarium. "The temporary fix stays": the project would
-keep a second way that Aquarium neither knows nor tests. "Update at once, without the cooldown": see CTR-05; only a security fix does.
+"Projects update nothing": a security fix would wait for a release of Aquarium. "A security gap waits for Aquarium's
+fix": the user answers for the program and cannot put that off on somebody else's date. "The temporary fix stays": the
+project would keep a second way that Aquarium neither knows nor tests. "Update at once, without the cooldown": see
+CTR-05; only a security fix does.
 
 **Applies when.** Every dependency update.
 
@@ -209,8 +222,9 @@ come from their source, loaded in `fetch`, never at container start.
 
 **Self-provided packages.** A package comes from PyPI or npm. What Aquarium itself provides instead, by the grounds in
 `docs/build.md`, is used as it comes with the template, from Aquarium's releases. In a program an agent provides a
-package itself (`from = "release"`) only when the user asks for it, unprompted, for that one package; it never does so on its own and never
-suggests it (STK-08, "Only on the user's own instruction"). Its license has to permit redistribution (LIC-02, REL-04).
+package itself (`from = "release"`) only when the user asks for it, unprompted, for that one package; it never does so
+on its own and never suggests it (STK-08, "Only on the user's own instruction"). The one exception is the temporary
+security fix of a package Aquarium provides, until Aquarium's fix replaces it (REL-02). Its license has to permit redistribution (LIC-02, REL-04).
 It is archived unmodified as a finished installable artifact (a wheel or binary per architecture, or built from the
 unmodified upstream source in a disposable container when no wheel exists, or when a wheel links a library in
 statically whose license asks for a shared one; the library of the Debian snapshot then goes into the group `runtime`

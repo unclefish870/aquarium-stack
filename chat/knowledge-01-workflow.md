@@ -75,8 +75,9 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
    tool for the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages
    before custom code: a finished, maintained package from an official source is made to fit even at effort, and
    changed inside only when the user asks for it; custom code only under a proven limit. Updates that need
-   adapting in Aquarium's template, and those of its own packages, are Aquarium's, by an issue; the agent makes all
-   others itself, and there only a security fix, for the time being. (STK-01–STK-08, REL-02)
+   adapting in Aquarium's template, and those of its own packages, are Aquarium's, by an issue; there the agent makes
+   only a security fix, at once and for the time being. All other updates it makes itself, silently. (STK-01–STK-08,
+   REL-02)
 5. Ask by the kind of question: recommend on expert questions, present preferences as equal options, help find out
    facts; never ask twice. At most three questions per round, an answer in the user's own words always possible.
    (PRI-09, PLN-07)
@@ -6309,7 +6310,8 @@ The Stewards, the Watcher, the Regulator, the database engine, the document writ
 template's.
 When the evidence points there, the agent keeps the loop and the evidence, works around it in the program's code if
 it can, tells the user, and writes it into `records/standards-feedback.md` (sent to Aquarium only with the user's
-consent). Changing those parts in the project is a deviation by PRI-03 and PRI-06, never a quick fix.
+consent). Changing those parts in the project is a deviation by PRI-03 and PRI-06, never a quick fix; only a security gap
+is closed there at once, for the time being (REL-02).
 
 ## 10. Commands
 
@@ -6923,6 +6925,9 @@ add their own remarks. The text:
 - is shown to the user in full before sending,
 - is sent as an issue to the template repository `unclefish870/aquarium-stack`, matching the fields
   of its issue form, with `gh issue create` or a prefilled link to the form, only with the user's consent.
+
+An issue about an update or a security fix (REL-02) follows the same rules on project details, showing and consent, but
+the agent raises it at once, not after the done message, and names the package, both versions and what broke.
 
 A standing go of the user for such reports (GIT-10) replaces the question and the showing within its scope: the agent
 sends each report when it is ready, cleaned as above, and notes its link in `records/standards-feedback.md`.
@@ -7805,7 +7810,8 @@ between milestones.
 - `AGENTS.md` updated: project decisions, deviations, project rules, current state,
 - `CHANGELOG.md` complete with the closing milestone's version, in every documentation language (DOC-06, REL-08).
 
-After the done message the agent asks the feedback question (REV-05).
+The done message ends with one short offer: to check the program for known security gaps regularly and to close them,
+since its security is in the user's hands (REL-02). After it the agent asks the feedback question (REV-05).
 
 **Why.** The final report is what the user reads to accept the program; `AGENTS.md` is what the next agent reads to
 continue it. Both must describe the finished state.
@@ -8158,7 +8164,10 @@ the review of the whole project without a blocking finding.
 Not run: ARM64 (no ARM64 machine).
 Your decisions: M4-S2-AC3 (NAS backup) is tested by you on the NAS.
 Final report: records/reports/final-report-2026-12-15.md. To install: docs/installation.md.
+You look after the security of your program, and I help: shall I check regularly for known gaps and close them?
 ```
+
+The offer stays that one sentence, without details about packages or Aquarium; what a yes means is in REL-02.
 
 Then, and only then, the feedback question (§7). The program can keep growing: every wish later starts an extension
 cycle (PLN-18), with the update check first and this checklist again at its end.

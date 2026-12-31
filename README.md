@@ -996,7 +996,7 @@ Every document with one sentence, in the order to read them, is in [docs/README.
 ## License and thanks
 
 Aquarium is released under the [MIT license](LICENSE). Programs you build with it are yours, under the license you
-choose.
+choose. Aquarium is provided free of charge and without warranty; you are responsible for your own project.
 
 Aquarium stands on the work of many open-source projects, each listed with its license in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Thank you to everyone who builds, maintains and supports open source.

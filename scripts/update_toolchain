@@ -180,12 +180,12 @@ host_arch() {
   esac
 }
 
-# The architecture whose archive a file for every architecture is taken from: this computer's when the project has it.
-any_arch() {
-  local host list
-  host=$(host_arch) || return 1
+# The architecture whose archive a file for every architecture is taken from: the wanted one when the project has it.
+any_arch() {  # $1 = x86_64, aarch64 or all (this computer's)
+  local wanted=$1 list
+  if [[ $wanted == all ]]; then wanted=$(host_arch) || return 1; fi
   list=$(architectures)
-  if [[ -z $list ]] || grep -qxF "$host" <<<"$list"; then echo "$host"; else head -n 1 <<<"$list"; fi
+  if [[ -z $list ]] || grep -qxF "$wanted" <<<"$list"; then echo "$wanted"; else head -n 1 <<<"$list"; fi
 }
 
 sha256_of() {
@@ -210,6 +210,7 @@ BUNDLE_NAME=""
 STAGED_REFS=refs/toolchain
 ONE_RELEASE=toolchain
 OWN_RELEASE=""
+OWN_THERE=0
 TOOLCHAIN_RELEASE_ONLY=${TOOLCHAIN_RELEASE_ONLY:-0}
 FAILED_BUNDLES=""
 FAILED_SUMS=""
@@ -656,8 +657,9 @@ load_own_assets() {
   local err
   [[ -n $OWN_RELEASE && -z ${OWN_ASSETS+set} ]] && gh_ready || return 0
   err=$(mktemp) || return 1
-  if ! OWN_ASSETS=$(gh release view "$OWN_RELEASE" -R "$REPOSITORY" --json assets --jq '.assets[].name' 2>"$err") \
-    && ! grep -qiE 'not found|HTTP 404' "$err"; then
+  if OWN_ASSETS=$(gh release view "$OWN_RELEASE" -R "$REPOSITORY" --json assets --jq '.assets[].name' 2>"$err"); then
+    OWN_THERE=1
+  elif ! grep -qiE 'not found|HTTP 404' "$err"; then
     echo "update_toolchain: cannot read the release $OWN_RELEASE of $REPOSITORY: $(cat "$err")" >&2
     rm -f "$err"
     unset OWN_ASSETS
@@ -684,17 +686,33 @@ from_own_release() {  # $1 = SHA-256, $2 = name, $3 = target file
   [[ -n $OWN_RELEASE ]] && download_once "$OWN_RELEASE" "$(own_asset "$1" "$2")" "$3"
 }
 
+# Prints config/build/targets.toml of every branch, here and on GitHub. The project's own Git is only read.
+branch_targets() {
+  local refs live sha ref
+  refs=$(git for-each-ref --format='%(refname)' refs/heads 2>/dev/null) || return 1
+  live=$(staged_git ls-remote --heads "$(staged_url)" 2>/dev/null) || return 1
+  git init -q --bare "$WORK/branches" || return 1
+  while read -r ref; do
+    [[ -n $ref ]] || continue
+    git show "$ref:$TARGETS" 2>/dev/null || true  # a branch without the file needs nothing
+  done <<<"$refs"
+  while read -r sha ref; do
+    [[ -n $sha ]] || continue
+    if git cat-file -e "$sha^{commit}" 2>/dev/null; then
+      git show "$sha:$TARGETS" 2>/dev/null || true
+    else
+      staged_git --git-dir "$WORK/branches" fetch -q --depth 1 "$(staged_url)" "$ref" </dev/null 2>/dev/null || return 1
+      git --git-dir "$WORK/branches" show "FETCH_HEAD:$TARGETS" 2>/dev/null || true
+    fi
+  done <<<"$live"
+}
+
 # Prints the asset starts (see own_asset) of the files a branch names and no release holds: another branch may still
 # need a file this one replaced or does not know yet.
 needed_by_branches() {  # $1 = released index file
-  local ref refs sha
-  # What GitHub has by now counts too.
-  [[ -z $(git remote 2>/dev/null) ]] || GIT_TERMINAL_PROMPT=0 git fetch -q --all </dev/null 2>/dev/null || return 1
-  refs=$(git for-each-ref --format='%(refname)' refs/heads refs/remotes 2>/dev/null) || return 1
-  while read -r ref; do
-    [[ -n $ref ]] || continue
-    git show "$ref:config/build/targets.toml" 2>/dev/null || true  # a branch without the file needs nothing
-  done <<<"$refs" | { grep -oE '[0-9a-f]{64}' || true; } | sort -u | while read -r sha; do
+  local sha
+  branch_targets >"$WORK/named" || return 1
+  { grep -oE '[0-9a-f]{64}' "$WORK/named" || true; } | sort -u | while read -r sha; do
     grep -q " $sha\$" "$1" || echo "${sha:0:16}-"
   done
 }
@@ -703,7 +721,11 @@ needed_by_branches() {  # $1 = released index file
 # the files no entry names any more, on no branch either. A release of one version keeps what it has.
 outdated_assets() {  # $1 = released index file
   local name kind sha size arch needed current=""
-  [[ $OWN_RELEASE == "$ONE_RELEASE" && -n ${OWN_ASSETS:-} ]] || return 0
+  [[ $OWN_RELEASE == "$ONE_RELEASE" && $OWN_THERE == 1 ]] || return 0
+  if [[ -z $OWN_ASSETS ]]; then  # an empty one goes as well once there are versions
+    ! has_versions || echo "$OWN_RELEASE"
+    return 0
+  fi
   needed=$(needed_by_branches "$1") || {
     echo "update_toolchain: the branches cannot be read, so nothing is removed from $OWN_RELEASE" >&2
     return 0
@@ -793,7 +815,7 @@ fetch() {  # $1 = architecture, $2 = release (default) or sources
       echo "update_toolchain: $file is damaged, loading it again" >&2
     fi
     mkdir -p "$(dirname "$file")"
-    [[ $arch != any ]] || arch=$([[ $1 == all ]] && any_arch || echo "$1")
+    [[ $arch != any ]] || arch=$(any_arch "$1")
     # A failed load is counted and the next file loaded, also under set -e: the status is caught, never raised.
     status=0
     if ! as_aquarium take_from_aquarium built "$name" "$kind" "$arch" "$sha" "$size" "$file.part"; then

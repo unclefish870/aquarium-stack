@@ -1018,7 +1018,7 @@ Die Dokumentation ist auf Englisch. Jedes Dokument mit einem Satz, in der Reihen
 ## Lizenz und Dank
 
 Aquarium steht unter der [MIT-Lizenz](LICENSE). Programme, die du damit baust, gehören dir, unter der Lizenz, die du
-wählst.
+wählst. Aquarium wird kostenlos und ohne Gewähr bereitgestellt; für dein eigenes Projekt bist du selbst verantwortlich.
 
 Aquarium baut auf der Arbeit vieler Open-Source-Projekte auf, jedes mit seiner Lizenz in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Danke an alle, die Open Source bauen, pflegen und unterstützen. Ohne

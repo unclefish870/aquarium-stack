@@ -41,7 +41,7 @@ Three things matter most:
   it meanwhile; never through TinyDB itself (DAT-07).
 - **What must hold for every worker** is in the database or in Halo 2, which takes JSON and raw numbers only.
 - **The pair of extension and SQLite is fixed** in `config/build/targets.toml`; another SQLite stops the start. It
-  changes only with a standards update that tested it (`aquarium-packages`).
+  changes only with a standards update that tested it, except for a temporary security fix (`aquarium-packages`).
 
 ## 3. When it is not enough
 

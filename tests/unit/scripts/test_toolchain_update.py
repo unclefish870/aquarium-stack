@@ -1902,7 +1902,10 @@ def test_staging_stops_at_errors_and_at_a_damaged_file(tmp_path: Path) -> None:
     """REL-01: what cannot be asked is an error, never "every file is missing"."""
     tool = _archived("mw-0.7.0.tar.gz", "tool", b"extension-0.7.0-guard")
     project, tools, _ = _setup_shell_project(
-        tmp_path, project_version="1.3.0", entries=[tool], releases={}
+        tmp_path,
+        project_version="1.3.0",
+        entries=[tool],
+        releases={"v1.2.0": {"isLatest": True, "assets": {}}},
     )
     for command in ("check-released", "stage"):
         failed = _run_ut(project, tools, command, extra_env={"GH_FAKE_FAIL": "1"})
@@ -2141,9 +2144,10 @@ def test_a_project_without_versions_has_a_release_for_its_own_files(
 
 
 @pytest.mark.texts
+@pytest.mark.parametrize("elsewhere", [False, True])
 @pytest.mark.parametrize("published", [False, True])
 def test_a_file_another_branch_needs_stays_in_the_release_toolchain(
-    tmp_path: Path, *, published: bool
+    tmp_path: Path, *, published: bool, elsewhere: bool
 ) -> None:
     """REL-03: a branch with a newer file must not break the build of the others."""
     old = _archived("mw-0.6.0.tar.gz", "tool", b"extension-0.6.0")
@@ -2164,6 +2168,10 @@ def test_a_file_another_branch_needs_stays_in_the_release_toolchain(
     _git(project, "add", str(targets))
     _git(project, "commit", "-q", "-m", "chore: start")
     _git(project, "switch", "-q", "-c", "feature")
+    if elsewhere:  # the branch is on GitHub only, and this clone never saw it
+        _git(project, "push", "-q", str(tmp_path / "remote.git"), "HEAD:refs/heads/theirs")
+        shutil.rmtree(project / ".git")
+        _git(project, "init", "-q")
     targets.write_text(HEAD + _block(**NEW_TOOL), encoding="utf-8")
     done = _run_ut(project, tools, "stage", "--confirm")
     assert done.returncode == 0, done.stderr
@@ -2331,9 +2339,56 @@ def test_a_project_without_github_keeps_its_files_in_git(tmp_path: Path) -> None
     _git(project, "init", "-q")
     _git(project, "add", "--force", str(tool))
     # Nothing asks GitHub for a repository that does not exist: every answer would be an error.
-    assert (
-        _run_ut(project, tools, "check-released", extra_env={"GH_FAKE_FAIL": "1"}).returncode == 0
+    checked = _run_ut(project, tools, "check-released", extra_env={"GH_FAKE_FAIL": "1"})
+    assert checked.returncode == 0, checked.stderr
+    calls = tmp_path / "gh_store/calls.log"
+    calls.unlink(missing_ok=True)
+    tool.unlink()
+    assert _run_ut(project, tools, "fetch", "--arch", "x86_64").returncode == 1
+    asked = calls.read_text(encoding="utf-8") if calls.is_file() else ""
+    assert "local/ledger" not in asked
+
+
+@pytest.mark.texts
+@pytest.mark.parametrize("wanted", ["x86_64", "aarch64", "all"])
+def test_a_file_for_every_architecture_comes_from_the_archive_the_project_has(
+    tmp_path: Path, wanted: str
+) -> None:
+    """REL-01: a project for one architecture has no archive for this computer's, if it differs."""
+    archive = tmp_path / "aquarium-v1.3.0-toolchain-arm64.tar"
+    _, sha = _make_tar(archive, {f"tools/{NEW_TOOL['name']}": b"extension-0.7.0~rc1"})
+    assets = {
+        archive.name: archive.read_bytes(),
+        "SHA256SUMS": f"{sha}  {archive.name}\n".encode(),
+    }
+    project, tools, _ = _setup_shell_project(
+        tmp_path,
+        project_version="1.3.0",
+        entries=[NEW_TOOL],
+        releases={"v1.3.0": {"isLatest": True, "assets": assets}},
     )
+    targets = project / "config/build/targets.toml"
+    text = targets.read_text(encoding="utf-8")
+    only = 'repository = "owner/repo"\narchitectures = ["aarch64"]\n'
+    targets.write_text(text.replace('repository = "owner/repo"\n', only), encoding="utf-8")
+    done = _run_ut(project, tools, "fetch", "--arch", wanted)
+    assert done.returncode == 0, done.stderr
+
+
+@pytest.mark.texts
+def test_an_empty_release_toolchain_goes_once_there_are_versions(tmp_path: Path) -> None:
+    project, tools, state_file = _setup_shell_project(
+        tmp_path,
+        project_version="1.0.0",
+        entries=[],
+        releases={
+            "toolchain": {"assets": {}, "isPrerelease": True},
+            "v1.0.0": {"isLatest": True, "assets": {}},
+        },
+    )
+    done = _run_ut(project, tools, "stage", "--confirm")
+    assert done.returncode == 0, done.stderr
+    assert list(json.loads(state_file.read_text(encoding="utf-8"))) == ["v1.0.0"]
 
 
 @pytest.mark.texts

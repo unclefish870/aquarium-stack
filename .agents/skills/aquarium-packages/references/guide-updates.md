@@ -14,9 +14,14 @@ building blocks, the gates, the skills) have to be adapted for the update, beyon
 | --- | --- |
 | works as it is, or needs adapting only in the project's own code | always the agent, major versions too, without an issue |
 | needs adapting in the template | Aquarium: issue, wait |
-| concerns Aquarium's own packages, the files of its toolchain, Playwright | Aquarium only; the agent does not look at their makers for newer versions |
+| concerns Aquarium's own packages: the files of its toolchain with `from = "release"`, and Playwright | Aquarium only; the agent does not look at their makers for newer versions |
 | closes a security gap in one of the two rows above | the agent at once, for the time being, in the template too; issue; Aquarium's fix then replaces it |
 | concerns packages the project added itself | the agent, everything, never an issue at Aquarium |
+
+Aquarium may hold an update back on purpose and names no date: one that needs adapting in the template waits, a security
+gap never does, since the user is responsible for the project's security. An issue that says why Aquarium waits is an
+answer; the agent does not adapt the template on its own to get around it. All of this it does silently, and speaks up in
+a sentence or two only when a case is there (REL-02).
 
 Before an issue the agent looks whether there is one already; opening one needs the user's consent (REV-05):
 
@@ -114,8 +119,8 @@ holds the version, `min-release-age` applies only to the next install.
   silence it to get the update through.
 - When it needs adapting in the template, or cannot be fixed in reasonable effort, the update is reverted (`git
   checkout -- uv.lock pyproject.toml` or `frontend/package.json frontend/package-lock.json`, then `scripts/dev`
-  rebuilds) and reported with the reason; for a package that came with Aquarium an issue follows (§1). A security fix is
-  not reverted (§7).
+  rebuilds) and reported with the reason. Only when it needed adapting in the template does an issue follow (§1). A
+  security fix is not reverted (§7).
 
 **The report** to the user, also when the update stopped: package, old and new version, what the notes said that
 matters here, what changed in the code, which checks ran with their result against the baseline, what is still red
@@ -184,7 +189,7 @@ update`. A Node.js major usually needs adapting in the template (§1). The brows
 `config/build/debian_runtime.toml`.
 
 **The base image and uv** come by digest from their official registries (SET-08); a new digest goes into
-`targets.toml` and the Dockerfile.
+`targets.toml` and the Dockerfile, like a new version of a tool.
 
 After any of these: `scripts/gates verify` on the host (the change reaches the image, so it builds it), and for a new
 archived file of the project's own `scripts/update_toolchain stage`, only with the user's permission (REL-03, GIT-10). A

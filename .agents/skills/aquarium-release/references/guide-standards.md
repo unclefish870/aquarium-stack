@@ -65,6 +65,12 @@ The agent recommends the update and asks; the user decides (REL-12). In the work
 
 ## 3. Applying it
 
+**Temporary security fixes go first (REL-02).** The open points in `AGENTS.md` "Current state" name them with their
+issue. The changelog of the new version or the closed issue says whether it brings the fix. If it does, the agent takes
+the temporary commit back with `git revert` before `apply`, so that Aquarium's state comes without a conflict and
+replaces it completely. After the code changes (§5) the open point goes, and `scripts/update_toolchain stage --confirm`
+removes a file that was put online for it, with the user's yes (GIT-10). A fix the version does not bring stays.
+
 After the user's yes, where the milestone's work goes (`main`, or with GitHub the milestone branch), with a clean
 working tree:
 
@@ -127,11 +133,6 @@ The update never touches code, so a fix to the code of Aquarium Core reaches the
 version that fixes or changes it, a PATCH or MINOR one too, lists them under `### Code changes` in its changelog
 entry, each with the files, the change and how to check it.
 
-- **Temporary security fixes go first (REL-02).** The open points in `AGENTS.md` "Current state" name them with their
-  issue. For each one the new version brings the fix of (its changelog or the closed issue says so), the agent takes the
-  commit back with `git revert` before the update, so that Aquarium's state comes without a conflict and replaces it
-  completely; then the open point goes, and `scripts/update_toolchain stage` removes a file that lay ready for it. A fix
-  the version does not bring stays and is kept in the merge.
 - **Whom a step concerns** stands at its start in brackets: `[all]`, or the variant (`[Reef]`, `[Cove, Atoll]`). The
   update prints only the steps for the variant of this project.
 - **Most steps are one merge.** This command writes Aquarium's code of the old and of the new version into an empty

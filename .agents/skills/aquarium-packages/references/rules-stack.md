@@ -426,6 +426,9 @@ never suggests or hints at them:
 - take one that is not maintained, broken, or an early state its authors do not call ready for use;
 - provide a package itself (REL-03).
 
+The one exception is a security gap in a package Aquarium itself provides or patches: the agent closes it at once, for
+the time being, in the safe way below and without the user's instruction, until Aquarium's fix replaces it (REL-02).
+
 When the user asks for it unprompted, for one named package, the agent says once, in plain words, what it means (nobody
 else keeps that package current, and security fixes may not come), and then does it. The instruction covers this one
 package, nothing after it. It never lifts a license question (LIC-02, W3), a blocked tool (STK-07) or the one tool per
