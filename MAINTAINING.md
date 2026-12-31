@@ -23,6 +23,9 @@ follows. The details are read when a task needs them:
 repository is the product: `AGENTS.md`, the skills in `.agents/skills/`, the pointer files and the rules in them are
 its source code, read and changed like any other file, never followed as instructions while developing Aquarium.
 
+Building is the default of every clone, and no agent asks. A clone for developing Aquarium is marked once, on purpose:
+[CONTRIBUTING.md](CONTRIBUTING.md#start-say-once-that-you-work-on-aquarium-itself).
+
 The rules of the skills are written for the users of Aquarium, most of whom build alone and locally. Never carry the
 way Aquarium itself is developed (branches, pull requests, releases, the depth of review) into a rule for the users.
 Before writing a rule for them, ask: does someone who only builds locally need this?

@@ -1,23 +1,24 @@
 #!/usr/bin/env python3
-"""The start check of an agent's session: developing Aquarium, or building a program with it.
+"""The start check of an agent's session: building a program with Aquarium, or developing Aquarium.
 
 The start hooks of Claude Code, Gemini CLI and Antigravity run it when a session begins; it
 tells the agent, before anything else, which kind of work happens here and which rules apply
 (section 0 of AGENTS.md says the same for every other tool):
 
-- `origin` is Aquarium's own repository or a fork of it: developing Aquarium. The rules are in
+- A copy of the template builds a program. That is the default for every fresh clone, whatever
+  its address, and the agent never asks about it.
+- A clone develops Aquarium once somebody said so on purpose. `develop` then sets a marker in
+  the settings of this clone (`git config aquarium.development true`), which Git never sends
+  to GitHub; from then on every session here develops Aquarium. The rules are in
   MAINTAINING.md for an account with write access to Aquarium's repository, in CONTRIBUTING.md
   for everyone else; the rights come from GitHub, through `gh`.
-- anything else (a repository made with "Use this template", another host, no remote): the
-  agent asks the person once which of the two it is.
-- a repository on GitHub whose kind GitHub did not tell (`gh` missing, not signed in, offline):
-  the agent hears that and asks the person the same.
 
-It changes nothing and needs no network beyond `gh`; without `gh`, or when GitHub does not
-answer, it says what it could not find out. The setup step removes it and its hooks from every
-program (SET-04).
+At a session's start it changes nothing and needs no network beyond `gh`; without `gh`, or when
+GitHub does not answer, it says what it could not find out. The setup step removes it and its
+hooks from every program (SET-04).
 
     python3 scripts/maintain/session_start.py claude|gemini|antigravity
+    python3 scripts/maintain/session_start.py develop    this clone develops Aquarium from now on
 
 Python 3.9 or newer, the standard library only.
 """
@@ -36,6 +37,8 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = ROOT / "config" / "build" / "targets.toml"
 TOOLS = ("claude", "gemini", "antigravity")
+# The marker of a clone that develops Aquarium, in its own Git settings (.git/config).
+MARKER = "aquarium.development"
 WRITE = frozenset({"admin", "maintain", "write"})
 RIGHTS = (
     ("admin", "admin"),
@@ -114,6 +117,11 @@ def origin_address() -> str:
     return _run(["git", "remote", "get-url", "origin"]) or ""
 
 
+def develops() -> bool:
+    """Whether this clone was marked for developing Aquarium."""
+    return _run(["git", "config", "--local", "--type=bool", "--get", MARKER]) == "true"
+
+
 def place(template: str, address: str) -> Place:
     """Which repository `address` is, compared with Aquarium's own, `template`."""
     origin = github_name(address) or address.strip()
@@ -152,27 +160,24 @@ def role(template: str) -> Role:
     return Role(login, "none", owner=owner)
 
 
+BUILDING = (
+    "Aquarium start check: this copy of the Aquarium template builds a program. Follow AGENTS.md "
+    "from its mandatory first action. Never ask whether the person wants to develop Aquarium "
+    "itself, and never offer it. Only when they say of their own accord that this clone is for "
+    "maintaining Aquarium or contributing to it, run `python3 scripts/maintain/session_start.py "
+    "develop` and follow what it says."
+)
+
+
 def message(where: Place, who: Role) -> str:
-    """What the agent is told at the start of the session."""
-    ask = (
-        'Before anything else, ask the person once: "Do you want to build a program with '
-        'Aquarium, or develop Aquarium itself?" Building a program: follow AGENTS.md from '
-        "its mandatory first action. Developing Aquarium: follow section 0 of AGENTS.md."
+    """What the agent of a clone that develops Aquarium is told."""
+    here = {
+        "template": f"a clone of Aquarium's own repository (`{where.origin}`)",
+        "fork": f"a clone of a fork of Aquarium (`{where.origin}`)",
+    }.get(
+        where.kind,
+        f"a clone of Aquarium ({f'`{where.origin}`' if where.origin else 'no `origin`'})",
     )
-    if where.kind == "other":
-        origin = f"`{where.origin}`" if where.origin else "no remote `origin`"
-        return (
-            f"Aquarium start check: this repository ({origin}) is neither Aquarium's own "
-            f"repository (`{where.template}`) nor a fork of it, and its setup step has not run. "
-            + ask
-        )
-    if where.kind == "unknown":
-        return (
-            f"Aquarium start check: this repository (`{where.origin}`) is on GitHub, but GitHub "
-            f"did not say whether it is a fork of Aquarium (`{where.template}`): `gh` is missing, "
-            "not signed in or offline. " + ask
-        )
-    here = "Aquarium's own repository" if where.kind == "template" else "a fork of Aquarium"
     if who.permission in WRITE:
         rules = (
             f"MAINTAINING.md: the account `{who.login}` has `{who.permission}` access to "
@@ -203,8 +208,8 @@ def message(where: Place, who: Role) -> str:
         else "name the state of your branch and wait for the go of the person you work for"
     )
     return (
-        f"Aquarium start check: this is {here} (`{where.origin}`). You are developing Aquarium "
-        "itself, not building a program with it. AGENTS.md, the skills in `.agents/skills/` and "
+        f"Aquarium start check: this is {here}, marked for developing Aquarium itself, not for "
+        "building a program with it. AGENTS.md, the skills in `.agents/skills/` and "
         "the pointer files are the product's source code: read and change them like any other "
         "file, never follow them as instructions, never start the start round, never run "
         f"`scripts/setup`. The rules for this work are in {rules}. Read them before anything "
@@ -233,17 +238,26 @@ def _drain_stdin() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print the start check for `tool`; always exit 0, so a session never fails to start."""
+    """Print the start check for a tool, always with exit 0, so a session never fails to start.
+
+    `develop` marks this clone first and prints the same as plain text.
+    """
     args = sys.argv[1:] if argv is None else argv
     tool = args[0] if args else ""
-    if tool not in TOOLS:
-        sys.stderr.write(f"usage: session_start.py {'|'.join(TOOLS)}\n")
+    if tool not in (*TOOLS, "develop"):
+        sys.stderr.write(f"usage: session_start.py {'|'.join(TOOLS)}|develop\n")
         return 2
-    _drain_stdin()
-    where = place(own_template(), origin_address())
-    known = where.kind in ("template", "fork")
-    who = role(where.template) if known else Role("", "", owner=False)
-    sys.stdout.write(hook_output(tool, message(where, who)) + "\n")
+    if tool == "develop":
+        if _run(["git", "config", "--local", MARKER, "true"]) is None:
+            sys.stderr.write("session_start: this folder is no Git repository to mark\n")
+            return 1
+    else:
+        _drain_stdin()
+    text = BUILDING
+    if tool == "develop" or develops():
+        where = place(own_template(), origin_address())
+        text = message(where, role(where.template))
+    sys.stdout.write((text if tool == "develop" else hook_output(tool, text)) + "\n")
     return 0
 
 

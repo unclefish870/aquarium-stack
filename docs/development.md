@@ -94,9 +94,9 @@ Compose refuses without an extra permission, so `scripts/dev --prepare` builds i
   image without fetching or building, and skips silently without such a `python3`, when Docker is unavailable, when
   the dev image has not been built yet or when Docker does not answer within 20 seconds (a container that ran out of
   time is removed). Remaining lint findings are reported back to the agent so it fixes them before moving on.
-- **Start hook.** In Aquarium's own repository and its forks, `scripts/maintain/session_start.py` tells the agent at <!-- aquarium:template -->
-  the start of a session whether it develops Aquarium or builds a program with it, and which rules apply (section 0 <!-- aquarium:template -->
-  of `AGENTS.md`); the setup step removes it with its hooks. <!-- aquarium:template -->
+- **Start hook.** `scripts/maintain/session_start.py` tells the agent at the start of a session that this copy builds <!-- aquarium:template -->
+  a program, or, in a clone marked for it, that it develops Aquarium, and which rules apply (section 0 of `AGENTS.md`, <!-- aquarium:template -->
+  `CONTRIBUTING.md`, "Start"); the setup step removes it with its hooks. <!-- aquarium:template -->
 - **Locks.** In Aquarium's own repository, a push, a new pull request and a run by hand go through only when their <!-- aquarium:template -->
   state is green here (`scripts/maintain/check_push.py`, run by the `pre-push` hook), and the commands of an agent that <!-- aquarium:template -->
   go past the checks are refused (`scripts/maintain/guard_command.py`): `MAINTAINING.md`, "Locks". The setup step <!-- aquarium:template -->

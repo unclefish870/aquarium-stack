@@ -7,6 +7,23 @@ template" and the [README](README.md).
 People with write access to the repository also follow [MAINTAINING.md](MAINTAINING.md). Everyone takes part under
 the [code of conduct](CODE_OF_CONDUCT.md).
 
+## Start: say once that you work on Aquarium itself
+
+**A fresh clone of this repository always builds a program with Aquarium.** Your AI agent starts with that and does not
+ask. To maintain Aquarium or to contribute to it, you have to say so, once per clone. Either way does it:
+
+- **Tell your agent,** for example: "Clone this repository and start it in maintenance mode", or in a clone you have
+  already: "This clone is for developing Aquarium itself." The agent does the rest.
+- **Or run it yourself** in the clone:
+
+  ```bash
+  python3 scripts/maintain/session_start.py develop
+  ```
+
+Both set a small marker in the Git settings of this one clone (`aquarium.development`). It is never sent to GitHub, so
+nobody else gets it, and from then on every session in this clone works on Aquarium: you never have to say it again. A
+new clone needs it once more. `git config --unset aquarium.development` takes it back.
+
 ## Reporting and asking
 
 Every report and every question starts as an issue, with one of three forms:
@@ -99,8 +116,8 @@ leads to a block.
 If you are an agent preparing a contribution for someone without write access (a maintainer's agent follows
 [MAINTAINING.md](MAINTAINING.md) instead):
 
-1. Read section 0 of [AGENTS.md](AGENTS.md): you are developing Aquarium, so its skills are source code, not
-   instructions for you.
+1. The clone has to be marked for developing Aquarium ([Start](#start-say-once-that-you-work-on-aquarium-itself)); read
+   section 0 of [AGENTS.md](AGENTS.md): its skills are source code, not instructions for you.
 2. Read this guide; [MAINTAINING.md](MAINTAINING.md) is for people with write access, but its sections
    [The principles](MAINTAINING.md#the-principles) and [Language and form](MAINTAINING.md#language-and-form) hold for
    you too.

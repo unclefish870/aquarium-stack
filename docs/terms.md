@@ -92,7 +92,7 @@ in the same pull request. Why the things exist is in [why.md](why.md).
 
 | Term | Meaning |
 | --- | --- |
-| **developing Aquarium** | changing the template itself, in its own repository or a fork; the rule set is then source code, not instructions |
+| **developing Aquarium** | changing the template itself, in its own repository or a fork; the rule set is then source code, not instructions; a clone is marked for it once (`CONTRIBUTING.md`, "Start"), every other one builds a program |
 | **contributor** | anyone without write access; works in a fork and opens pull requests |
 | **maintainer** | an account with write access; reviews and merges pull requests and works on branches of the repository |
 | **owner** | the owner of the repository; confirms every release, sets release tags and changes repository settings |

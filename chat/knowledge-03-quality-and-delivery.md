@@ -10864,8 +10864,8 @@ scripts/update_standards decline 1.3.0
 
 ## 7. What is not part of it
 
-- Packages, Python, Node.js and the toolchain entries of `targets.toml` are not changed by a standards update. Newer
-  Aquarium entries for them are offered at package updates (REL-02, `aquarium-packages`).
+- `apply` itself changes no package, no Python or Node.js and no toolchain entry of `targets.toml`; they come with the
+  code changes of the version (§5). Other versions are package updates (REL-02, `aquarium-packages`).
 - The skills are never edited in the project: their `SHA256SUMS` would break and the next update would fail. A rule
   the user wants loosened goes the way of PRI-06; an improvement for everyone goes to the feedback channel (REV-05).
 
