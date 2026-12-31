@@ -43,3 +43,16 @@ files = [
     ".agents/skills/aquarium-main/SKILL.md", ".agents/skills/aquarium-testing/SKILL.md",
     ".agents/skills/aquarium-testing/references/rules-testing.md", "AGENTS.md",
 ]
+
+[[change]]  # the package check before 1.6.1
+issue = 188
+variants = ["cove", "reef"]
+files = [
+    "THIRD_PARTY_NOTICES.md", "config/build/audit_exceptions.toml", "docs/security.md", "frontend/package-lock.json",
+    "frontend/package.json", "pyproject.toml", "scripts/setup.py", "uv.lock",
+]
+
+[[change]]  # the version of sse-starlette in the reference data
+issue = 188
+variants = ["reef"]
+files = ["reference/seed/reference.tinydb"]

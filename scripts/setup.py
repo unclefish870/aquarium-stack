@@ -209,7 +209,7 @@ def _language_info() -> dict[str, dict[str, object]]:
     """
     from django.conf.locale import LANG_INFO  # noqa: PLC0415 - in the dev container, where setup runs
 
-    return {code: info for code, info in LANG_INFO.items() if "name_local" in info}
+    return {code: dict(info) for code, info in LANG_INFO.items() if "name_local" in info}
 
 
 def known_language(code: str) -> bool:

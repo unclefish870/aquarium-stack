@@ -43,6 +43,22 @@ searches with the project's own patterns; nothing of it is in the image or the b
 review = 2027-03-01
 
 [[exception]]
+id = "GHSA-ph72-6qx5-m2gq"
+package = "glob"
+reason = """includeChildMatches: false hides or shows the wrong files when a directory name holds glob characters, fixed
+only in 15.0.5, a major version that none of the depending packages accepts. Only in development and build:
+@vue/test-utils → js-beautify and workbox-build never set that option; nothing of it is in the image or the browser."""
+review = 2027-03-01
+
+[[exception]]
+id = "GHSA-w4g8-mp59-hhc3"
+package = "glob"
+reason = """An ignore object with its own childrenIgnored() is passed over for literal paths, fixed only in 15.0.14, a
+major version that none of the depending packages accepts. Only in development and build: @vue/test-utils →
+js-beautify and workbox-build give their ignores as plain patterns; nothing of it is in the image or the browser."""
+review = 2027-03-01
+
+[[exception]]
 id = "GHSA-4mjr-xmp4-gh2g"
 package = "qs"
 reason = """Denial of service through an attacker-controlled isBuffer, fixed only above 6.16.0, while typed-rest-client pins qs to 6.15.1. Only in development:
