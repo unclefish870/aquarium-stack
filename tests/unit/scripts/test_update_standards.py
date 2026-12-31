@@ -720,6 +720,8 @@ def test_the_code_of_an_update_merges_with_the_project_s_own_changes(tmp_path: P
     ):
         _write(root, "pyproject.toml", pinned.format(name, version, pins))
         _write(root, "docs/cli.md", f"written for {name} {version}\n")
+        _write(root, "toolchain/README.md", f"pins {pins}\n")
+        _write(root, "toolchain/wheels/a.whl", f"loaded for {name}\n")
     prune.prune_repository(
         project, prune.Selection(blocks=frozenset({"alpha"}), pointers=frozenset({"gemini"}))
     )
@@ -744,6 +746,9 @@ def test_the_code_of_an_update_merges_with_the_project_s_own_changes(tmp_path: P
     merged = (project / "pyproject.toml").read_text(encoding="utf-8")
     assert merged == pinned.format("mine", "0.4.0", "2")
     assert (project / "docs/cli.md").read_text(encoding="utf-8") == "written for mine 0.4.0\n"
+    # Of the toolchain only its texts: the files in it are loaded, never merged.
+    assert (project / "toolchain/README.md").read_text(encoding="utf-8") == "pins 2\n"
+    assert "toolchain/wheels/a.whl" not in names
     with pytest.raises(ValueError, match="is not empty"):
         std.lay_out_code(project, old, new, laid_out)
 

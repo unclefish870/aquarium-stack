@@ -29,8 +29,9 @@
 
 <p align="center">
   Your AI agent builds the program. Aquarium brings the tested 24/7 core and the rules to build on it: strict rules,
-  plan before code, and real quality gates. Powered by Django, Granian, Vue, and Tabler, it ships with a built-in CLI,
-  HTTP API, MCP (Reef, Atoll), background jobs, and backups, while giving you full freedom for your custom logic.
+  plan before code, and real quality gates. Powered by Django, Granian, Vue, Tabler and many more, it ships with a
+  built-in CLI, HTTP API, MCP (Reef, Atoll), background jobs, and backups, while giving you full freedom for your custom
+  logic.
 </p>
 
 <p align="center">

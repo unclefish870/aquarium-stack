@@ -890,8 +890,8 @@
     "why": "Cove beside Reef: the state before its first release"
   },
   "the variant's skill": {
-    "cove": "d789a7c9572e3b588f0277135e1b17693ef10f019eeb37fb89f63f694b9816f0",
-    "reef": "df9f97e3498516b42905ab43294c6a39f58fc912d912db5cdaa6927334c1fc76",
-    "why": "changed in reef, and no twin came apart"
+    "cove": "b78466ff04c887dd7d83962b2155edeacadd05881ebb311a0c7fd38c370e66a9",
+    "reef": "b3f98db09cd9ff68e6e5abbc6c6e998135044e4f48faf145813ba9a4ac6ec626",
+    "why": "changed in every variant"
   }
 }

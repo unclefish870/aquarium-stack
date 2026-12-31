@@ -1028,7 +1028,11 @@ check_released() {  # $1 = arch (default: all)
   local total missing name size arch
   WORK=$(mktemp -d)
   trap 'rm -rf "${WORK:-}"' EXIT
-  collect_released_index "$WORK/index" || return 1
+  # Only for files of its own does a project need releases of its own, so Aquarium's release is asked first.
+  as_aquarium aquarium_files built >"$WORK/index" || true
+  if [[ -n $(unreleased_entries "$1" "$WORK/index") ]]; then
+    collect_released_index "$WORK/index" || return 1
+  fi
   unavailable_entries "$1" "$WORK/index" >"$WORK/missing" || return 1
   while read -r name _ _ size arch; do
     echo "update_toolchain: in no release and not staged: $name ($arch, $((size / 1000000)) MB)" >&2
