@@ -2,6 +2,96 @@
 
 All notable changes to Aquarium are documented in this file.
 
+## [1.6.1] - 2026-12-31
+
+### Highlights
+
+Aquarium is now the one safe source of what comes with it: a project loads the toolchain and the images from Aquarium's
+releases and copies nothing any more. This update moves existing projects over completely, so take every version one
+after the other and skip none.
+
+### Added
+
+- **One place for a project's own files:** only a file without a dependable source, or a package the project built or
+  patched itself, needs one. It lies in the project's releases, or, while it publishes none, in one release `toolchain`
+  that is always current, or one per version, as the user chooses. When the project starts to publish, it moves by
+  itself (REL-03). A project without such files has no toolchain release at all (#195).
+- **`scripts/update_toolchain add --file`** enters a package the project built itself (#195).
+
+### Changed
+
+- **The toolchain and the images come from Aquarium** (REL-01, SET-07, SET-08): `scripts/setup` copies nothing any more,
+  and `scripts/mirror_images`, `scripts/update_toolchain upload` and `--decouple-repo` are gone (#195).
+- **The container images of Aquarium have new names:** `ghcr.io/unclefish870/aquarium-stack/debian`, `…/uv` and
+  `…/postgres`. Their digests are the same.
+- **Whose update a package is** (REL-02): the border is Aquarium's template. An update that needs no adapting there the
+  agent of the project always makes itself. The others, and those of Aquarium's own packages, come from Aquarium. Only a
+  security gap is closed at once in the project, until Aquarium's fix replaces that. When a program is done, the agent
+  offers to check it for known security gaps regularly and to close them (#197).
+- **A security gap that is already public** goes to Aquarium by an issue form of its own and comes before all other
+  work. The release page names every issue a release fixed. By that number the agent finds Aquarium's fix, takes it in
+  place of its own and checks that the gap is really closed (REL-02, #197).
+- **The skill `aquarium-stack` is named `aquarium-packages`.** The rules in it keep their IDs (#187).
+- **Every fresh clone starts with building a program.** Working on Aquarium itself is said once per clone
+  (`CONTRIBUTING.md`, #196).
+- **Whoever shares a project** hears from the agent that the `docker build` of others loads the project's own files from
+  its repository (#195).
+- **The gates put the files of the tests into memory** while there is enough of it, and on the disk
+  otherwise (#184, #193).
+- **Packages:** `sse-starlette` 4.0.2 (Reef); for development `django-stubs` 6.1.4, `types-pyyaml` 6.0.12.20261226 and
+  `vite-plugin-checker` 1.2.0 (#188).
+
+### Fixed
+
+- **A command that only reads** may have every reading verb and still answer `GET`; a project no longer has to change a
+  test of Aquarium Core for it (#197).
+- **Documents and skills** say again what the program does, among them the recommendation of a variant and the
+  instructions for the installation (#182, #187, #193).
+
+### Code changes
+
+Carry these steps out in a project built with 1.6.0. **Never skip a version:** a project built with an older one takes
+every version before this one first, one whole update after the other, the oldest first, since only the way from the
+version directly before is tried. The files come from the tag `v1.6.1` of the template. The update of the rules and
+steps 1 to 7 are one commit, `fix(core): update to Aquarium 1.6.1`: the older code does not know the new name of the
+skill `aquarium-stack`, so the rules alone never turn green. **The update is done only when step 8 is.**
+
+1. [all] **The project's own files first,** while their old places exist: `scripts/update_toolchain fetch --arch all`
+   with the script the project still has. In `config/build/targets.toml` note every `from = "release"` entry that
+   Aquarium does not have: only these are the project's own.
+2. [all] **Everything else, in one merge.** Lay out the code of both versions as the project has it, with an empty
+   folder beside the project: `scripts/update_standards code --old 1.6.0 --target ../aquarium-code`. Stage what the
+   update of the rules changed, `git add --all`, and let Git merge the difference: `git fetch ../aquarium-code`, then
+   `git cherry-pick --no-commit FETCH_HEAD`. Where both sides changed a file, show the user both and keep the project's
+   change. In `config/build/targets.toml` take Aquarium's side and keep of the project only `[toolchain] repository` and
+   `architectures`, and the entries of its own files. The lock files are taken from Aquarium and fitted to the project,
+   as section 5 of `.agents/skills/aquarium-release/references/guide-standards.md` says.
+3. [all] **The new names:** search the project's own files for `aquarium-stack/` and `aquarium-stack` as the name of the
+   skill, which is `aquarium-packages` now. Images of Aquarium that its own files, scripts or deployment name are now
+   `ghcr.io/unclefish870/aquarium-stack/debian`, `…/uv` and `…/postgres`, with the same digests.
+4. [all] **Nothing of Aquarium's toolchain stays in the project.** In `config/build/targets.toml` no line `release =
+   "toolchain-…"` and no `images = …` in `[toolchain]` is left. Aquarium's files leave Git (`git rm --cached
+   toolchain/<folder>/<file>`), and so do their lines in `.gitignore` and in `config/build/blocks.toml`. Delete the
+   folder `toolchain/images/`. Search the project's documents, `AGENTS.md` and `records/plan.md` for `mirror_images`,
+   `upload`, `decoupl` and `toolchain-`, and bring them to the new way; decisions in `records/decisions.md` and ADRs
+   stay and get a new entry that replaces them.
+5. [all] **Only with own files from step 1:** ask the user whether there is one release that is always current
+   (`own_files = "one"`) or one per version (`"versions"`); a project that publishes is asked nothing. Then
+   `scripts/update_toolchain stage`, and with the user's yes `stage --confirm`. Without GitHub they stay in Git.
+   Everything is in: `.agents/skills/aquarium-setup/references/guide-own-files.md`.
+6. [all] **What is written from them:** `scripts/update_toolchain fetch --arch all`, `scripts/licenses generate`,
+   `scripts/dev python scripts/generate_docs.py`, and `scripts/dev bash -c 'ruff check --fix-only --select I src tests
+   scripts && ruff format src tests scripts'`. Then `scripts/update_toolchain check-released` is green.
+7. [all] `scripts/gates full`, then the commit with "Current state" (GIT-12). Databases, documents, backups and settings
+   stay as they are.
+8. [all] **The old copies go, completely.** Once the commit is pushed and builds without them, list for the user every
+   release `toolchain-<date>` and `toolchain-<date>-sources` of the project (`gh release list`) and every copy of the
+   base image, uv and PostgreSQL in its registry. Say that this cannot be undone, and that a version of the program from
+   before this update is built with the new `scripts/update_toolchain`, which finds its files in Aquarium's releases.
+   With the user's yes delete them all, each release with its tag: `gh release delete <tag> --cleanup-tag --yes`. The
+   releases `vX.Y.Z` of the program stay. At the end `gh release list` shows no release `toolchain-<date>` any more. A
+   project without GitHub has nothing to do here.
+
 ## [1.6.0] - 2026-12-30
 
 ### Highlights
