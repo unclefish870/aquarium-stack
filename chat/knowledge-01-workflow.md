@@ -74,7 +74,9 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
 4. The package: for every purpose exactly one tool from `aquarium-packages`, used by its rule of use; never a second
    tool for the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages
    before custom code: a finished, maintained package from an official source is made to fit even at effort, and
-   changed inside only when the user asks for it; custom code only under a proven limit. (STK-01–STK-08)
+   changed inside only when the user asks for it; custom code only under a proven limit. Aquarium is the
+   source of its updates: the agent updates what runs without rebuilding; the rest is Aquarium's, by an issue, and a
+   security fix of it only temporary. (STK-01–STK-08, REL-02)
 5. Ask by the kind of question: recommend on expert questions, present preferences as equal options, help find out
    facts; never ask twice. At most three questions per round, an answer in the user's own words always possible.
    (PRI-09, PLN-07)

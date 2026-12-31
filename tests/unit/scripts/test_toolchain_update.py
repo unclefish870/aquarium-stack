@@ -1995,6 +1995,13 @@ def _tags(tmp_path: Path, *tags: str) -> None:
         subprocess.run([*git, *args], cwd=repository, env=env, check=True)  # noqa: S603
 
 
+def _git(project: Path, *args: str) -> None:
+    """One Git command in the project."""
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(project), "GIT_CONFIG_NOSYSTEM": "1"}
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    subprocess.run([*git, *args], cwd=project, env=env, check=True)  # noqa: S603
+
+
 @pytest.mark.texts
 def test_fetch_loads_every_file_it_can_and_counts_the_ones_it_cannot(tmp_path: Path) -> None:
     """A file that is missing in the release is counted; under set -e it ended the loading."""
@@ -2075,6 +2082,7 @@ def test_a_project_without_versions_has_a_release_for_its_own_files(
     project, tools, state_file = _setup_shell_project(
         tmp_path, project_version="0.3.0", entries=[NEW_TOOL], releases={}
     )
+    _git(project, "init", "-q")
     tool = project / "toolchain/tools/mw-0.7.0~rc1.tar.gz"
     tool.parent.mkdir(parents=True)
     other = _archived("mw-0.7.0~rc1.tar.gz", "tool", b"built again")
@@ -2109,6 +2117,38 @@ def test_a_project_without_versions_has_a_release_for_its_own_files(
 
 
 @pytest.mark.texts
+@pytest.mark.parametrize("published", [False, True])
+def test_a_file_another_branch_needs_stays_in_the_release_toolchain(
+    tmp_path: Path, *, published: bool
+) -> None:
+    """REL-03: a branch with a newer file must not break the build of the others."""
+    old = _archived("mw-0.6.0.tar.gz", "tool", b"extension-0.6.0")
+    gone = _archived("mw-0.5.0.tar.gz", "tool", b"extension-0.5.0")
+    held = {
+        _own_asset(old): b"extension-0.6.0",
+        _own_asset(gone): b"extension-0.5.0",
+        _own_asset(NEW_TOOL): b"extension-0.7.0~rc1",
+    }
+    releases: dict[str, dict[str, object]] = {"toolchain": {"assets": held, "isPrerelease": True}}
+    if published:
+        releases["v1.0.0"] = {"isLatest": True, "assets": _listed("v1.0.0", NEW_TOOL)}
+    project, tools, state_file = _setup_shell_project(
+        tmp_path, project_version="1.0.0", entries=[old], releases=releases
+    )
+    targets = project / "config/build/targets.toml"
+    _git(project, "init", "-q")
+    _git(project, "add", str(targets))
+    _git(project, "commit", "-q", "-m", "chore: start")
+    _git(project, "switch", "-q", "-c", "feature")
+    targets.write_text(HEAD + _block(**NEW_TOOL), encoding="utf-8")
+    done = _run_ut(project, tools, "stage", "--confirm")
+    assert done.returncode == 0, done.stderr
+    state = json.loads(state_file.read_text(encoding="utf-8"))
+    stays = [_own_asset(old), _own_asset(NEW_TOOL)]
+    assert list(state["toolchain"]["assets"]) == (list(held) if published else stays)
+
+
+@pytest.mark.texts
 def test_the_release_toolchain_goes_once_a_version_holds_its_files(tmp_path: Path) -> None:
     """REL-03: a project that starts to publish has its files in its versions, like Aquarium."""
     own = {"assets": {_own_asset(NEW_TOOL): b"extension-0.7.0~rc1"}, "isPrerelease": True}
@@ -2118,6 +2158,7 @@ def test_the_release_toolchain_goes_once_a_version_holds_its_files(tmp_path: Pat
         entries=[NEW_TOOL],
         releases={"toolchain": own, "v1.0.0": {"isLatest": True, "assets": {}}},
     )
+    _git(project, "init", "-q")
     # The published version does not hold the file yet: nothing goes.
     assert "nothing to remove" in _run_ut(project, tools, "stage").stderr
     state = json.loads(state_file.read_text(encoding="utf-8"))

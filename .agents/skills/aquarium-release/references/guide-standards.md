@@ -127,6 +127,11 @@ The update never touches code, so a fix to the code of Aquarium Core reaches the
 version that fixes or changes it, a PATCH or MINOR one too, lists them under `### Code changes` in its changelog
 entry, each with the files, the change and how to check it.
 
+- **Temporary security fixes go first (REL-02).** The open points in `AGENTS.md` "Current state" name them with their
+  issue. For each one the new version brings the fix of (its changelog or the closed issue says so), the agent takes the
+  commit back with `git revert` before the update, so that Aquarium's state comes without a conflict and replaces it
+  completely; then the open point goes, and `scripts/update_toolchain stage` removes a file that lay ready for it. A fix
+  the version does not bring stays and is kept in the merge.
 - **Whom a step concerns** stands at its start in brackets: `[all]`, or the variant (`[Reef]`, `[Cove, Atoll]`). The
   update prints only the steps for the variant of this project.
 - **Most steps are one merge.** This command writes Aquarium's code of the old and of the new version into an empty
@@ -152,7 +157,8 @@ entry, each with the files, the change and how to check it.
   scripts/dev python scripts/generate_docs.py
   ```
 
-  A package only the project brings keeps its version. Where `git diff HEAD -- uv.lock frontend/package-lock.json` shows
+  A package only the project brings keeps its version, and so does one that came with Aquarium and that the project
+  itself has updated further than the new version did (REL-02). Where `git diff HEAD -- uv.lock frontend/package-lock.json` shows
   another one after the two locks, it is set back before the notices are written: `uv lock --upgrade-package
   <name>==<version>`; for npm `npm install --package-lock-only <name>@<version>`, which also writes the package into
   `frontend/package.json`. If it was not there before, that entry is taken out again and the lock command above runs once

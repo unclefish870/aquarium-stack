@@ -654,19 +654,38 @@ from_own_release() {  # $1 = SHA-256, $2 = name, $3 = target file
   [[ -n $OWN_RELEASE ]] && download_once "$OWN_RELEASE" "$(own_asset "$1" "$2")" "$3"
 }
 
+# Prints the asset starts (see own_asset) of the files a branch names and no release holds: another branch may still
+# need a file this one replaced or does not know yet.
+needed_by_branches() {  # $1 = released index file
+  local ref refs sha
+  refs=$(git for-each-ref --format='%(refname)' refs/heads refs/remotes 2>/dev/null) || return 1
+  while read -r ref; do
+    git show "$ref:config/build/targets.toml" 2>/dev/null || true  # a branch without the file needs nothing
+  done <<<"$refs" | { grep -oE '[0-9a-f]{64}' || true; } | sort -u | while read -r sha; do
+    grep -q " $sha\$" "$1" || echo "${sha:0:16}-"
+  done
+}
+
 # Prints what goes from the release `toolchain`: every file once a published version holds all of the project's, else
-# the files no entry names any more. A release of one version keeps what it has.
+# the files no entry names any more, on no branch either. A release of one version keeps what it has.
 outdated_assets() {  # $1 = released index file
-  local name kind sha size arch current=""
+  local name kind sha size arch needed current=""
   [[ $OWN_RELEASE == "$ONE_RELEASE" && -n $OWN_ASSETS ]] || return 0
+  needed=$(needed_by_branches "$1") || {
+    echo "update_toolchain: the branches cannot be read, so nothing is removed from $OWN_RELEASE" >&2
+    return 0
+  }
+  needed=$(cut -c1-17 <<<"$OWN_ASSETS" | grep -xF -f <(printf '%s\n' "${needed:--}")) || true
   if ! has_versions; then
     while read -r name kind sha size arch; do
       current+=$(own_asset "$sha" "$name")$'\n'
     done < <(selected all release)
-  elif [[ -n $(unreleased_entries all "$1") ]]; then
+  elif [[ -n $needed || -n $(unreleased_entries all "$1") ]]; then
     return 0
   fi
-  grep -vxF -f <(printf '%s' "$current") <<<"$OWN_ASSETS" || true
+  while read -r name; do
+    grep -qxF -- "$name" <<<"$current" || grep -qxF -- "${name:0:17}" <<<"$needed" || echo "$name"
+  done <<<"$OWN_ASSETS"
 }
 
 # Whether the project has a published version, whose next one carries its files; Aquarium itself always counts as one.

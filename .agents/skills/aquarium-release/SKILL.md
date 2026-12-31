@@ -219,7 +219,7 @@ not exist.
 | Rule | In one sentence |
 | --- | --- |
 | REL-01 | Every release carries its toolchain: only files without a dependable source, as delivered, never changed |
-| REL-02 | Packages through the package managers and lock files; Dependabot; `update_toolchain` for the rest |
+| REL-02 | Whose update it is: the agent what runs without rebuilding, Aquarium the rest, a security fix temporarily; packages through the package managers and lock files; Dependabot; `update_toolchain` for the rest |
 | REL-03 | Every file from its source or an archive; the size zones of archived files; self-provided packages |
 | REL-04 | Mirrors of the base image and uv; the Debian sources of the handed-out images and SBOMs in the release |
 | REL-05 | Old releases stay; deleting up to a version only after the keep/delete question and a yes |

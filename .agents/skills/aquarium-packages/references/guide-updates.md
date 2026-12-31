@@ -5,14 +5,31 @@ and without loosening a check. The binding rules are REL-02 and REL-03 (in `aqua
 `aquarium-container`), QUA-01 (in `aquarium-code-quality`), SEC-13 (in `aquarium-security`) and LIC-05
 ([rules-licensing.md](rules-licensing.md)). Standards updates of the skills themselves are REL-12 (`aquarium-release`).
 
-## 1. When, and how much
+## 1. Whose update, when, and how much
+
+**First: whose update is it (REL-02)?** Aquarium is the source of updates for what comes with it.
+
+| Update | Who |
+| --- | --- |
+| runs without rebuilding anything | the agent, without an issue |
+| needs rebuilding (a major version of a package tool, a change in Aquarium Core, versions that exclude each other) | Aquarium: issue, wait |
+| Aquarium's own packages, the files of its toolchain, Playwright | Aquarium only; the agent does not look at their makers for newer versions |
+| a security fix for one of the two rows above | the agent at once, for the time being; issue; Aquarium's fix then replaces it |
+| packages the project added itself | the agent, everything, never an issue at Aquarium |
+
+Before an issue the agent looks whether there is one already; opening one needs the user's consent (REV-05):
+
+```bash
+scripts/update_standards check
+gh issue list -R unclefish870/aquarium-stack --state all --search "<package>"
+```
 
 | Trigger | What the agent does |
 | --- | --- |
-| a Dependabot pull request | checks it like an update it makes itself (§4) and reports; the pull request builds as it is |
+| a Dependabot pull request | checks whose update it is, then checks it like an update it makes itself (§4) and reports; the pull request builds as it is |
 | pip-audit or `npm audit` reports an advisory | §7, at once |
 | the user asks for updates | lists what is newer (`uv tree --outdated --depth 1`, `npm outdated`), proposes an order, updates package by package |
-| before a release | the newest Python patch (QUA-01); the advisories; the self-provided packages reviewed (§6) |
+| before a release | the newest Python patch (QUA-01); the advisories; the packages the project provides itself reviewed (§8) |
 | a standards update asks for a version | the version its migration notes name, as a milestone of its own (REL-12) |
 
 Never "everything to the newest" in one command (`uv lock --upgrade`, `npm update`, `npm-check-updates -u`): a
@@ -22,8 +39,9 @@ that is released together and only works together (`@codemirror/*`, Vitest with 
 
 **A major version** (`2.x` → `3.0`) is read like a migration: its notes name what was removed and renamed. For a tool
 of the package (Django, Vue, Tabler with Bootstrap, BootstrapVueNext, Pinia Colada, TypeScript, Granian …) the rules
-of use and the traps of the skills describe the version the template ships; a new major changes them, so it goes with
-the user's decision and as a milestone of its own, never inside another step.
+of use and the traps of the skills describe the version the template ships; a new major changes them, so it comes with a
+standards update. For a package the project added it goes with the user's decision and as a milestone of its own, never
+inside another step.
 
 **The tested combinations** of the template decide where a package tool stays behind: VueUse only in the major that
 BootstrapVueNext accepts, TypeScript only as far as vue-tsc and typescript-eslint follow (§5), Bootstrap only in the
@@ -93,8 +111,10 @@ holds the version, `min-release-age` applies only to the next install.
 - A stricter checker that finds a real bug in the program's code (an always-true condition, an unreachable branch,
   a wrong type): fix it when the intent is clear, otherwise report it to the user with the place and the reason; never
   silence it to get the update through.
-- When it cannot be fixed in reasonable effort, the update is reverted (`git checkout -- uv.lock pyproject.toml` or
-  `frontend/package.json frontend/package-lock.json`, then `scripts/dev` rebuilds) and reported with the reason.
+- When it needs a change in Aquarium Core, or cannot be fixed in reasonable effort, the update is reverted (`git
+  checkout -- uv.lock pyproject.toml` or `frontend/package.json frontend/package-lock.json`, then `scripts/dev`
+  rebuilds) and reported with the reason; for a package that came with Aquarium an issue follows (§1). A security fix is
+  not reverted (§7).
 
 **The report** to the user, also when the update stopped: package, old and new version, what the notes said that
 matters here, what changed in the code, which checks ran with their result against the baseline, what is still red
@@ -143,10 +163,8 @@ them keeps the previous Python (W5, the user decides).
 of the bundled Python: `[sqlite_multiwriter] sqlite` in `targets.toml`. Every start compares it with
 `sqlite3.sqlite_version` and refuses to start on a difference (`platform/database_engine.py`). A new Python build that
 brings another SQLite therefore stops the program; there is no fallback to plain SQLite. Stay on the build whose
-SQLite matches, or take the pair from a standards update that tested it. Changing `sqlite` or the extension's
-`version` in a project is a change of the data's core: only with the user's yes and a green `scripts/gates full`. A
-version with a label such as `+patched.1` is built with the patch of its name in `config/build/patches/`: for a newer
-one, check first whether it still needs the patch (the exit condition in `docs/build.md`, STK-08).
+SQLite matches: the pair of `sqlite` and the extension's `version` comes only from a standards update that tested it
+(REL-02), except for a temporary security fix (§7) with a green `scripts/gates full`.
 <!-- aquarium:end variant reef -->
 <!-- aquarium:begin variant cove -->
 **The SQLite inside Python.** The program's databases run on the SQLite of the bundled Python, whatever its version from
@@ -156,9 +174,9 @@ run `scripts/gates full`. The stage `native` compiles scratchvfs against the hea
 stays older than that SQLite; SQLite keeps its interface for extensions compatible.
 <!-- aquarium:end variant cove -->
 
-**Node.js, actionlint, gitleaks, syft, zizmor, oasdiff, the browser.** The version in `[tools]` (the browser follows the Playwright pin in
-`uv.lock`), then `scripts/update_toolchain update`. A Node.js major also raises what the npm packages may require;
-read their `engines` before.
+**Node.js, actionlint, gitleaks, syft, zizmor, oasdiff.** The version in `[tools]`, then `scripts/update_toolchain
+update`. A Node.js major comes with a standards update. So does the browser, which follows the Playwright pin in
+`uv.lock` (REL-02).
 
 **The Debian snapshot.** A newer `snapshot` in `[debian_packages]` brings the security fixes of Debian's packages;
 `scripts/update_toolchain update` resolves the groups again and rewrites the license inventory
@@ -168,7 +186,7 @@ read their `engines` before.
 `targets.toml` and the Dockerfile.
 
 After any of these: `scripts/gates verify` on the host (the change reaches the image, so it builds it), and for a new
-archived file `scripts/update_toolchain stage`, only with the user's permission (REL-03, GIT-10). A
+archived file of the project's own `scripts/update_toolchain stage`, only with the user's permission (REL-03, GIT-10). A
 compiled wheel that `update` stops at needs its `[[native_wheel]]` entry for the new version
 ([guide-licenses.md](guide-licenses.md) §4).
 
@@ -178,7 +196,8 @@ compiled wheel that `update` stops at needs its `[[native_wheel]]` entry for the
 | --- | --- |
 | a fixed version exists that the pins allow | update that one package now, of any severity, without other updates; past the waiting time with the one-time switch when the fix is younger than 5 days; the advisory's ID in the commit message |
 | the fixed version is in a transitive package | `uv lock --upgrade-package <transitive>`; for npm `npm update <transitive> --package-lock-only` when the depending packages already accept the fix, otherwise update the direct package that pulls it in to a version that accepts it |
-| only a new major of the direct package has the fix | the user decides (§1, major versions); until then the exception path if it qualifies |
+| only a new major of the direct package has the fix, or the fix needs a change in Aquarium Core | the agent fixes it at once all the same. For a package that came with Aquarium only for the time being: a commit of its own that names the advisory and the issue, an open point in `AGENTS.md`; Aquarium's fix replaces it (§1) |
+| the package is one of Aquarium's own, or Playwright | a newer release of Aquarium that has the fix; without one the same temporary fix with an issue. A changed package lies like a file of the project's own for that time (`guide-own-files.md` in `aquarium-setup`) |
 | no fixed version, or none the depending packages accept | the exception path of SEC-13 (`config/build/audit_exceptions.toml`, a row in `docs/security.md`, a review date; for Python a `guard` test that proves the affected path is never taken) |
 
 Never npm `overrides` to force a version under a tool, and never `--audit-level` lowered: both hide the finding
@@ -186,10 +205,11 @@ instead of answering it.
 
 ## 8. The self-provided packages and the skills
 
-- **Self-provided packages** (`[tool.uv.sources]`, the table in `docs/build.md`): every update round checks the exit
-  condition of each; when it is met, the package returns to its registry with the user's yes, and the archive entry,
-  the source and the table row go. A package the program changed or provides itself from an earlier time stays: the
-  agent names it and proposes the way back (STK-08).
+- **Self-provided packages** (`[tool.uv.sources]`, the table in `docs/build.md`): those of Aquarium are reviewed and
+  updated by Aquarium only, except for a temporary security fix (§7). For those of the project every update round checks the exit condition; when it is met,
+  the package returns to its registry with the user's yes, and the archive entry, the source and the table row go. A
+  package the program changed or provides itself from an earlier time stays: the agent names it and proposes the way
+  back (STK-08).
 - **The traps in the skills** name what an agent may know from older versions. When an update makes one of them wrong,
   the skill is not edited in the project (it is template-owned and replaced by every standards update): the finding
   goes into `records/standards-feedback.md`, sent to Aquarium only with the user's consent (`aquarium-main`).

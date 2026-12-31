@@ -18,6 +18,8 @@ updates:
     cooldown:
       default-days: 5
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: playwright  # brings the browser of the toolchain, which Aquarium updates (REL-02)
     groups:
       python-runtime:
         dependency-type: production

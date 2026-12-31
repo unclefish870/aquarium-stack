@@ -55,9 +55,9 @@
     "why": "changed in reef, and no twin came apart"
   },
   ".agents/skills/aquarium-packages/references/guide-updates.md": {
-    "reef": "e8e5f8f7c574169e810cb8f58f05704c995f1bc1947e71e796310853513a6342",
     "cove": "d07c08e94a5f958cc3360fd3692ef6e4bf5938e0d260ae764b42e2c213247a96",
-    "why": "changed in every variant"
+    "reef": "28ddd7c949b9da8c4f6562698ed9823c4fd46648b8486914b606c8eb7c8e34db",
+    "why": "changed in reef, and no twin came apart"
   },
   ".agents/skills/aquarium-packages/references/rules-stack.md": {
     "reef": "54d40676e747be778dd9a6c82eb38609b174c6d803887bbabd1efd5535ddf0f8",

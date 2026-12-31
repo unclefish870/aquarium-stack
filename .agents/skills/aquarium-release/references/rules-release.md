@@ -65,8 +65,32 @@ them becoming safer.
 
 ## REL-02 Updates: lock files, Dependabot and `update_toolchain`
 
-**Rule.** Packages are added, updated and removed in the dev container with their package managers, never by editing a
-lock file:
+**Rule.** Aquarium is the source of updates for everything that comes with it: it updates these packages together,
+tests them together and releases them; a project takes them with the standards update (REL-12). What the agent of a
+project does itself in between:
+
+| What | The agent of the project |
+| --- | --- |
+| a package, a tool or Python that came with Aquarium, when the new version runs without rebuilding: no change in Aquarium Core, every check stays green | updates it itself, without an issue |
+| the same, when something has to be rebuilt for it: a new major version of a package tool, a change in Aquarium Core, versions that exclude each other | does not update it: Aquarium rebuilds. An issue at Aquarium, then waiting |
+| Aquarium's own packages: the files of its toolchain (every entry `from = "release"` that came with Aquarium, self-provided or patched), and Playwright, whose version brings the browser | never looks at their makers for a newer version and never updates, rebuilds or replaces them: Aquarium is their only source |
+| security: an advisory for one of the two rows above | fixes it at once itself, also when that means rebuilding, but only for the time being; an issue at Aquarium, whose fix then replaces it |
+| a package or file the project added itself | is alone responsible for it, every update and every fix; never an issue at Aquarium |
+
+**The issue.** The agent first looks whether Aquarium knows it already: a newer release (`scripts/update_standards
+check`), then the issues, open and closed (`gh issue list -R unclefish870/aquarium-stack --state all --search
+"<package>"`, or the same search on the page). If there is one, it notes the link in `AGENTS.md` "Current state" and
+opens no second one. Otherwise it opens one, with the package, both versions, the advisory and what broke, without
+anything about the project and only with the user's consent (REV-05).
+
+**The temporary fix** is the smallest one that closes the gap, in a commit of its own that names the advisory and the
+issue, and "Current state" lists it as an open point until it is gone. A changed package of Aquarium lies like a
+file of the project's own (REL-03) for that time. As soon as a release of Aquarium brings the fix, the agent takes the
+temporary commit back (`git revert`) and applies the standards update, so that Aquarium's state replaces it completely;
+nothing of it stays.
+When no fixed version exists, or none the depending packages accept, SEC-13 says what to do.
+
+Packages are added, updated and removed in the dev container with their package managers, never by editing a lock file:
 
 | Packages | Commands | Lock file |
 | --- | --- | --- |
@@ -82,35 +106,43 @@ alert names an advisory for a package in a lock file, the agent updates that pac
 that fixes it, in a change of its own without other updates, and names the advisory in the commit message. Dependabot's
 security updates are not under the cooldown either: GitHub applies it to version updates only. The base image, uv and
 the database servers are not Dependabot's: their digests live in `config/build/targets.toml` and come with a standards
-update; the pre-commit hooks are the dev image's own tools (`repo:
-local`). Dependabot pull requests receive a read-only token and change only the lock or pinning files; with the GitHub
-CI they build the dev image from those files in the CI cache without pushing an image. A Dependabot pull request is
-merged only after a green `scripts/gates verify` (not on `check` alone), in the CI or, without GitHub CI, on the user's
-machine on its branch, and for major updates after reviewing breaking changes.
+update; the pre-commit hooks are the dev image's own tools (`repo: local`). Its settings leave out Playwright, which is
+Aquarium's to update. Dependabot pull requests receive a read-only token and change only the lock or pinning files; with
+the GitHub CI they build the dev image from those files in the CI cache without pushing an image. A Dependabot pull
+request is merged only after a green `scripts/gates verify` (not on `check` alone), in the CI or, without GitHub CI, on
+the user's machine on its branch. One that is Aquarium's by the table above is not made to fit: the agent names the
+reason and the issue, and closes it with the user's yes.
 
 Python, the tools, the browser and the Debian snapshot are versions in `config/build/targets.toml`. After one of them
-changes (a new Playwright in `uv.lock` brings a new browser), `scripts/update_toolchain update` loads the new files,
+changes, `scripts/update_toolchain update` loads the new files,
 checks them against the vendor's checksums and rewrites their entries and the source packages that go into the
 release's `…-sources.tar` (REL-04). Running `scripts/update_toolchain check-released` afterward verifies whether the CI
 and other machines can load every `from = "release"` file; what they cannot load, `scripts/update_toolchain stage
 --confirm` puts where REL-03 says, with the owner's permission (GIT-10). Every run also checks whether the newest Python
-version has become possible (QUA-01). In a project the entries of Aquarium's files follow the standards updates
-(REL-12): a version Aquarium does not carry becomes a file of the project's own.
+version has become possible (QUA-01). In a project the entries of Aquarium's files change only with
+the standards updates (REL-12).
 
 A file the project brings itself, such as a program behind a tool adapter (PRI-12, SEC-02) or a model file, is added
 with `scripts/update_toolchain add`, one call per architecture: it loads the file from its https source, checks it
 against the vendor's SHA-256 (recorded on first download when the vendor publishes none, which the agent says) and
-writes its entry with the project's own tool name and the `from` that REL-03 decides. A package or program the project built or
-changed itself is entered from its file: `add --kind wheel --file <path> --reason "…" <address of the original>`, each
-license file the same way with `--kind license`. `update` leaves such entries unchanged and keeps every entry's `from`.
+writes its entry with the project's own tool name and the `from` that REL-03 decides. A package or program the project
+built or changed itself is entered from its file: `add --kind wheel --file <path> --reason "…" <address of the
+original>`, each license file the same way with `--kind license`. `update` leaves such entries unchanged and keeps every
+entry's `from`.
 
-**Why.** Lock files turn every update into a reviewable change that builds at once, and the waiting time and the
+**Why.** The parts of Aquarium fit each other because they were tested together, and its own packages carry changes and
+code around them that a newer original does not know. A project that rebuilds itself around a new version does work
+Aquarium does once for everyone, and drifts away from the next standards update. An issue helps every other project too.
+Lock files turn every update into a reviewable change that builds at once, and the waiting time and the
 cooldown give others time to find a compromised release. Python and the tools change rarely and have no lock file of
 their own, so `targets.toml` keeps their checksums.
 
 **Rejected alternatives.** "A toolchain release for every package update": Dependabot's pull requests would stay red
 until someone uploaded it, and projects would update less often. "Edit a lock file by hand": its checksums would no
-longer come from the registry. "Update at once, without the cooldown": see CTR-05; only a security fix does.
+longer come from the registry. "Every project updates everything itself": each one meets the same breaks alone.
+"Projects
+update nothing": a security fix would wait for a release of Aquarium. "The temporary fix stays": the project would
+keep a second way that Aquarium neither knows nor tests. "Update at once, without the cooldown": see CTR-05; only a security fix does.
 
 **Applies when.** Every dependency update.
 
@@ -146,6 +178,7 @@ repository should stay below 1 GB and takes no file above 100 MiB. That is why t
   each means: with `"one"` there is a single release, and an older state of the program can no longer be built once a
   file it needs was replaced; with `"versions"` every version stays buildable, and each has a release. In autonomous
   mode it is `"one"`, or `"versions"` once the project is shared. After a new version, `"versions"` needs `stage` again.
+  `stage` removes a file from the release `toolchain` only when no branch names it any more.
 - **When the project starts to publish releases,** nothing has to be chosen again: its releases carry the files from
   then on, and `stage` removes the release `toolchain` as soon as a published version holds every file. Releases
   `toolchain-vX.Y.Z` stay for the versions that need them (REL-05).
@@ -170,8 +203,8 @@ is unchanged (LIC-02).
 come from their source, loaded in `fetch`, never at container start.
 
 **Self-provided packages.** A package comes from PyPI or npm. What Aquarium itself provides instead, by the grounds in
-`docs/build.md`, is used as it comes with the template, from Aquarium's releases. In a program an agent provides a package itself (`from =
-"release"`) only when the user asks for it, unprompted, for that one package; it never does so on its own and never
+`docs/build.md`, is used as it comes with the template, from Aquarium's releases. In a program an agent provides a
+package itself (`from = "release"`) only when the user asks for it, unprompted, for that one package; it never does so on its own and never
 suggests it (STK-08, "Only on the user's own instruction"). Its license has to permit redistribution (LIC-02, REL-04).
 It is archived unmodified as a finished installable artifact (a wheel or binary per architecture, or built from the
 unmodified upstream source in a disposable container when no wheel exists, or when a wheel links a library in
@@ -183,8 +216,9 @@ change beside the license, a test that fails without it and an ADR. Its `[[file]
 SHA-256 and `reason`, `[tool.uv.sources]` (with a comment in `pyproject.toml`) points exclusively to the local
 toolchain path with no fallback to the registry, `docs/build.md` lists every self-provided package with its fixed
 fields including an exit condition, and a structural test keeps `targets.toml`, `pyproject.toml` and `docs/build.md` in
-agreement. Security audits (`pip-audit`, `npm audit`) still check the package by name and version, and every package
-update reviews whether an exception can return to its registry.
+agreement. Security audits (`pip-audit`, `npm audit`) still check the package by name and version. Every package update
+reviews whether a package the project provides itself can return to its registry; those of Aquarium are reviewed by
+Aquarium (REL-02).
 
 **Why.** A dependable source already keeps every version; archiving it again costs storage and a release for every
 update. A source that may vanish needs an archive. One place for all of a project's own files, in the same form as

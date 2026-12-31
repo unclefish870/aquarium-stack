@@ -72,9 +72,24 @@ files = [
 issue = 195
 variants = ["cove", "reef"]
 files = [
-    ".agents/skills/**", ".claude/skills/**", ".gitignore", "AGENTS.md", "chat/**", "compose.database.yaml",
-    "config/build/blocks.toml", "config/build/targets.toml", "docs/build.md", "docs/development.md",
-    "docs/installation.md", "pyproject.toml", "scripts/agent_format.py", "scripts/dev", "scripts/gates",
-    "scripts/mirror_images", "scripts/setup", "scripts/setup.py", "scripts/toolchain.py", "scripts/update_toolchain",
-    "tests/unit/entrypoints/web/test_api_calls.py", "tests/unit/scripts/**", "toolchain/**",
+    ".agents/skills/**", ".claude/skills/**", ".gitignore", "AGENTS.md", "config/build/blocks.toml",
+    "config/build/targets.toml", "docs/build.md", "docs/development.md", "docs/installation.md",
+    "pyproject.toml", "scripts/agent_format.py", "scripts/dev", "scripts/gates", "scripts/mirror_images",
+    "scripts/setup", "scripts/setup.py", "scripts/toolchain.py", "scripts/update_toolchain",
+    "tests/unit/entrypoints/web/test_api_calls.py", "tests/unit/scripts/**",
+]
+
+[[change]]  # its comment names the images of Aquarium
+issue = 195
+variants = ["reef"]
+files = ["compose.database.yaml"]
+
+[[change]]  # Aquarium is the source of a project's updates
+issue = 197
+variants = ["cove", "reef"]
+files = [
+    ".agents/skills/aquarium-main/SKILL.md", ".agents/skills/aquarium-main/assets/templates/dependabot.yml",
+    ".agents/skills/aquarium-packages/SKILL.md", ".agents/skills/aquarium-packages/references/guide-updates.md",
+    ".agents/skills/aquarium-release/SKILL.md", ".agents/skills/aquarium-release/references/guide-standards.md",
+    ".agents/skills/aquarium-release/references/rules-release.md", "AGENTS.md", "docs/build.md",
 ]

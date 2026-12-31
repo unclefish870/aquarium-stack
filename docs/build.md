@@ -92,8 +92,10 @@ is built from the unchanged source plus one patch file in `config/build/patches/
 version label of its own (`1.4.2+patched.1`), and listed here with the change as its reason. The build takes each entry
 only from the local toolchain, a Python package through `[tool.uv.sources]` with no fallback to the registry.
 `pip-audit` still checks every Python package by name and version. Nothing checks the SQLite extension this way, so
-every update of it starts with the changelog of its authors. Every package update reviews whether an exception can
-return to its registry or to its unchanged archive; a structural test keeps `config/build/targets.toml`,
+every update of it starts with the changelog of its authors. Aquarium reviews its exceptions with every package check
+and updates them; a project takes them with a standards update and never from their makers, except for a temporary security fix
+(REL-02). A project's own
+exceptions are its own to review: with every package update, whether they can return to their registry. A structural test keeps `config/build/targets.toml`,
 `pyproject.toml`, the patches and this table in agreement.
 
 | Package | Origin & SHA-256 | Reason | License | Glue / wrapper | Date | Exit condition |
@@ -284,9 +286,13 @@ pinned GitHub Actions, grouped per ecosystem with a cooldown of 5 days; its secu
 applies the cooldown to version updates only. `scripts/setup apply` writes its settings to `.github/dependabot.yml`.
 With the GitHub CI, its pull requests build the dev image from their updated lock files in the CI cache; each is merged
 only after a green `scripts/gates verify`, in the CI or on the user's machine (REL-02). The base image and uv follow
-`config/build/targets.toml`. The WebDAV and SFTP server
-of `tests/e2e/storage` (rclone) is pinned there too, but has no copy of Aquarium's: Docker takes it from its
-official image, and only the tests use it.
+`config/build/targets.toml`. The WebDAV and SFTP server of `tests/e2e/storage` (rclone) is pinned there too, but has
+no copy of Aquarium's: Docker takes it from its official image, and only the tests use it.
+
+Aquarium updates what comes with it, tested together, and a project takes that with the standards update. In between,
+a project updates by itself whatever runs without rebuilding. What needs rebuilding, and Aquarium's own packages, wait
+for Aquarium; only a security fix is made at once in the project and replaced by Aquarium's later. For the packages it
+added, a project is alone responsible (REL-02).
 <!-- aquarium:begin block external-db -->
 
 PostgreSQL follows the same file, with a copy of Aquarium's like uv; MariaDB and MySQL are pinned there like rclone. <!-- aquarium:part database-servers -->

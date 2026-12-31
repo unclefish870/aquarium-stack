@@ -149,17 +149,23 @@ How to find a license, the entries and what the audit's messages mean: [guide-li
 
 ## 6. Updating
 
+- **Whose update (REL-02):** Aquarium is the source of updates for what comes with it. The agent does every update that
+  runs without rebuilding, without an issue. What needs rebuilding, and Aquarium's own packages, the files of its
+  toolchain and Playwright, only Aquarium updates: look for an issue, open one with the user's consent if there is none,
+  and wait; never look at the makers of Aquarium's own packages for newer versions. A security fix the agent makes at
+  once in every case; there it is temporary, with an issue, and Aquarium's fix replaces it. For packages the project
+  added itself it is alone responsible, without an issue.
 - **When:** a Dependabot pull request, an advisory of pip-audit or `npm audit`, the user's wish, a newer Python before a
   release (QUA-01), a standards update that asks for it. Never "everything to the newest" on the agent's own initiative.
 - **How:** one package, or one group that belongs together (`@codemirror/*`, Vitest with its coverage), at a time:
   read its changelog and migration notes, update with the package manager (`uv lock --upgrade-package <name>`,
   `npm install --save-exact <name>@<version>`), fix what breaks without loosening a check, run the tests the package
   touches and `scripts/gates fast`, report old and new version and what changed.
-- **A major version of a tool of the package** changes the rules of use the skills describe; it goes with the user's
-  decision and a milestone of its own.
+- **A major version of a tool of the package** changes the rules of use the skills describe; it comes with a standards
+  update. One of a package the project added goes with the user's decision and a milestone of its own.
 - **A security advisory:** a fixed version the lock can take is updated at once, of any severity, past the waiting
   time if needed; without one, the exception path of SEC-13 (`aquarium-security`).
-- **Python, Node.js, the tools, the browser, the Debian snapshot:** the version in `config/build/targets.toml`, then
+- **Python, Node.js, the tools, the Debian snapshot:** the version in `config/build/targets.toml`, then
   `scripts/update_toolchain update`, which loads and checks the files and rewrites their entries and the license
   inventories (REL-02); new archived files are uploaded only with the user's permission (GIT-10).
 
