@@ -76,7 +76,7 @@ the dev container it runs the command directly.
 | --- | --- |
 | `git`, the Git hooks (they call `scripts/dev pre-commit`) | `pytest`, `ruff`, `mypy`, `uv`, `npm`, Vitest, Biome, Playwright, `pre-commit` |
 | `scripts/gates` (it starts the code gates in the dev container and the image gates itself) | `scripts/vue.py`, `scripts/licenses`, the Python parts of every script |
-| `scripts/update_toolchain`, `scripts/mirror_images`, `scripts/doctor` | `python3 -m app <command>` against the empty `/config` |
+| `scripts/update_toolchain`, `scripts/doctor` | `python3 -m app <command>` against the empty `/config` |
 | `docker compose up` for the program | |
 | `scripts/finish secrets` (it must see `.secrets/`) | |
 

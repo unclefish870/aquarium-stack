@@ -237,11 +237,10 @@ is already out of Git otherwise).
    The version tags go up with the full history. With a fresh start the tag of the current version moves to the new
    first commit before the push (it was never pushed), and the older tags stay local with the archive branch. Pushing
    a tag publishes nothing (REL-07).
-2. Then, because they live in the new repository, the archived files outside the small zone move to the attachments of
-   the next release (while the project does not publish: its own `toolchain-<date>`) or, in the large zones, to their
-   source (SET-07, REL-03); the base image and uv are mirrored into the project's registry: `scripts/mirror_images
-   --confirm` points the mirrors at it, copies the images by digest and sets `[toolchain] images = "registry"` (SET-08).
-   The changed `targets.toml` is committed and pushed.
+2. `[toolchain] repository` names the new repository. Only if the project has archived files of its own (REL-03):
+   before the push they leave Git (`git rm --cached`), and after it `scripts/update_toolchain stage --confirm` puts them
+   into their release, or `release vX.Y.Z --confirm` into the project's first one. The files of Aquarium and the images
+   need nothing (SET-07, SET-08).
 3. From then on every further development also goes to the online repository (GIT-09), with branch protection
    (GIT-11).
 
@@ -281,7 +280,8 @@ between milestones.
 - `AGENTS.md` updated: project decisions, deviations, project rules, current state,
 - `CHANGELOG.md` complete with the closing milestone's version, in every documentation language (DOC-06, REL-08).
 
-After the done message the agent asks the feedback question (REV-05).
+The done message ends with one short offer: to check the program for known security gaps regularly and to close them,
+since its security is in the user's hands (REL-02). After it the agent asks the feedback question (REV-05).
 
 **Why.** The final report is what the user reads to accept the program; `AGENTS.md` is what the next agent reads to
 continue it. Both must describe the finished state.

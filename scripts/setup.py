@@ -13,7 +13,7 @@ Supports two subcommands:
   - sets program name, the version `0.0.0` (REL-08), description, license, owner,
     repository URL and architectures across `pyproject.toml`, `Dockerfile` and `targets.toml`,
     and the description as `program.description` in the English texts (SET-09, SET-10),
-  - decouples `[toolchain]` and image mirrors in `config/build/targets.toml` (SET-07, SET-08),
+  - names the project in `[toolchain]` of `config/build/targets.toml` (SET-07),
   - writes the user's `LICENSE` while keeping the Aquarium template in `[standards]` and
     `THIRD_PARTY_NOTICES.md` (LIC-01, SET-09): one of the shipped texts, or any other license
     from the text the user put into `inbox/` (`--license-file`),
@@ -43,20 +43,6 @@ import chat_package
 import licenses as license_tool
 import prune
 
-# Size zone "small" of REL-03 and the toolchain folder of each kind of file (scripts/toolchain.py).
-SMALL_FILE = 50 * 2**20
-SMALL_TOTAL = 100 * 2**20
-TOOLCHAIN_FOLDERS: dict[str, str] = {
-    "python": "python",
-    "tool": "tools",
-    "browser": "browsers",
-    "model": "models",
-    "wheel": "wheels",
-    "license": "wheels",
-    "source": "sources",
-    "sbom": "sources",
-}
-_GIT_FILES_HEAD = "# Archived files kept in Git (SET-07, REL-03), written by scripts/setup apply"
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES_DIR = Path(".agents/skills/aquarium-main/assets/templates")
 TARGETS_PATH = Path("config/build/targets.toml")
@@ -193,7 +179,6 @@ _LICENSE_WORDS: tuple[tuple[str, str], ...] = (
 
 _NAME_PATTERN = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
 _GITHUB_REPO = re.compile(r"github\.com[:/]([A-Za-z0-9-]+/[A-Za-z0-9._-]+?)(?:\.git)?/?$")
-_REPO_SLUG = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 _ANY_URL = re.compile(r"(?:https?://|git@)\S+")
 GIT_VARIANTS = ("local-only", "local-first", "github")
 _TABLE_ROW = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*([^|]*)\|\s*([^|]*)\|")
@@ -247,7 +232,6 @@ class SetupConfig:
     license_file: str = ""
     year: int = 2026
     repository: str = ""
-    decouple_repo: str = ""
     git_variant: str = "github"
     architectures: tuple[str, ...] = ("x86_64", "aarch64")
     doc_languages: tuple[str, ...] = ("en",)
@@ -280,8 +264,6 @@ class SetupConfig:
         """Returns the GitHub `owner/repo` of the project, or an empty string for local only."""
         if self.git_variant == "local-only":
             return ""
-        if self.decouple_repo:
-            return self.decouple_repo.strip("/")
         match = _GITHUB_REPO.search(self.repository)
         return match.group(1) if match else ""
 
@@ -358,16 +340,13 @@ class SetupConfig:
             raise ValueError(
                 "a pre-release is published, and this project does not publish (PLN-19)"
             )
-        if self.decouple_repo and not _REPO_SLUG.fullmatch(self.decouple_repo.strip("/")):
-            raise ValueError(f"--decouple-repo {self.decouple_repo!r} is not <owner>/<repository>")
         if self.git_variant == "local-only":
-            if self.repository or self.decouple_repo:
+            if self.repository:
                 raise ValueError("local only has no repository; drop --repository (GIT-09)")
         elif self.repository and not _GITHUB_REPO.search(self.repository):
             raise ValueError(
-                f"{self.repository} is not a GitHub repository; the releases with the toolchain "
-                "and the image mirrors need one (SET-07, SET-08); another host is local only "
-                "(GIT-09)"
+                f"{self.repository} is not a GitHub repository; the releases and the staged files "
+                "of the project need one (REL-01, REL-03); another host is local only (GIT-09)"
             )
         elif not self.resolved_repo_slug():
             raise ValueError(
@@ -384,7 +363,6 @@ class SetupReport:
     pruned_languages: list[str] = field(default_factory=list)
     pruned_pointers: list[str] = field(default_factory=list)
     orphans: list[str] = field(default_factory=list)
-    git_files: list[str] = field(default_factory=list)
     updated_files: list[str] = field(default_factory=list)
     created_files: list[str] = field(default_factory=list)
     next_actions: list[str] = field(default_factory=list)
@@ -822,86 +800,19 @@ def _update_dockerfile_labels(root: Path, config: SetupConfig) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def _archived_files(targets: dict[str, object]) -> list[dict[str, object]]:
-    """The archived files of targets.toml: those the build takes from a release (REL-03)."""
-    files = targets.get("file", [])
-    if not isinstance(files, list):
-        return []
-    return [entry for entry in files if entry.get("from") == "release"]
+def _point_toolchain(root: Path, config: SetupConfig) -> None:
+    """Points `[toolchain]` in targets.toml at the project (SET-07, SET-08).
 
-
-def _in_small_zone(archived: list[dict[str, object]]) -> bool:
-    """Whether every archived file is below 50 MiB and all together below 100 MiB (REL-03)."""
-    sizes = [int(str(entry["size"])) for entry in archived]
-    return all(size < SMALL_FILE for size in sizes) and sum(sizes) < SMALL_TOTAL
-
-
-def _keep_in_git(root: Path, config: SetupConfig, targets: dict[str, object]) -> list[str]:
-    """The archived files that go into the project's Git repository (SET-07, REL-03).
-
-    Local only and local first keep every one there; with GitHub, the small zone goes into Git and
-    the rest into the project's own toolchain release at the upload.
-    """
-    archived = _archived_files(targets)
-    small = [entry for entry in archived if int(str(entry["size"])) < SMALL_FILE]
-    in_zone = small if _in_small_zone(small) else []
-    chosen = archived if config.git_variant != "github" else in_zone
-    paths = []
-    for entry in chosen:
-        path = f"toolchain/{TOOLCHAIN_FOLDERS[str(entry['kind'])]}/{entry['name']}"
-        if not (root / path).is_file():
-            raise ValueError(f"{path} is missing; run scripts/update_toolchain fetch (SET-07)")
-        paths.append(path)
-    return sorted(paths)
-
-
-def _track_in_git(root: Path, paths: list[str]) -> None:
-    """Lets these toolchain files into Git; `.gitignore` keeps the rest of `toolchain/` out."""
-    path = root / ".gitignore"
-    text = path.read_text(encoding="utf-8")
-    text = re.sub(rf"(?ms)^{re.escape(_GIT_FILES_HEAD)}\n.*?(?=^$|\Z)\n?", "", text)
-    if paths:
-        lines = [_GIT_FILES_HEAD]
-        for folder in sorted({str(Path(p).parent) for p in paths}):
-            lines += [f"!/{folder}/", f"/{folder}/*"]
-        lines += [f"!/{p}" for p in paths]
-        text = text.rstrip("\n") + "\n\n" + "\n".join(lines) + "\n"
-    path.write_text(text, encoding="utf-8")
-
-
-def _decouple_targets(root: Path, config: SetupConfig) -> list[str]:
-    """Decouples toolchain repository, mirrors and archived files in targets.toml (SET-07/08).
-
-    Returns the archived files now kept in Git. No entry keeps a release of the template (its
-    entries name none since v1.0.0; an older template's `release = "toolchain-…"` is removed); the
-    files not kept in Git go into the project's own release with `scripts/update_toolchain
-    upload`. The image mirrors move to the project's registry for full GitHub only; local only
-    and local first keep the images as files instead (`[toolchain] images = "local"`, kept by
-    scripts/mirror_images --save) until their upload moves them to the registry (SET-08, FIN-10).
+    `repository` is where the archived files the project adds itself live. The files that come
+    with Aquarium stay in its releases, and the copies of the images in its registry: the project
+    takes them from there and keeps none.
     """
     path = root / TARGETS_PATH
     text = path.read_text(encoding="utf-8")
     text = _replace_toml_list(text, "toolchain", "architectures", list(config.architectures))
     slug = config.resolved_repo_slug()
     text = _replace_toml_string(text, "toolchain", "repository", slug or f"local/{config.name}")
-    images = "registry" if config.git_variant == "github" else "local"
-    text = _replace_toml_string(text, "toolchain", "images", images)
-    if config.git_variant == "github":
-        text = _replace_toml_string(text, "base_image", "mirror", f"ghcr.io/{slug}/debian")
-        text = _replace_toml_string(text, "uv", "mirror", f"ghcr.io/{slug}/uv")
-        # aquarium:begin block external-db
-        # aquarium:begin part database-servers
-        if "[postgres]" in text:
-            text = _replace_toml_string(text, "postgres", "mirror", f"ghcr.io/{slug}/postgres")
-        # aquarium:end part database-servers
-        # aquarium:end block external-db
-    in_git = _keep_in_git(root, config, tomllib.loads(text))
-    # A release of the template is not the project's: no entry keeps one (SET-07). The template's
-    # entries name none since v1.0.0; this removes the field an older template still wrote.
-    text = re.sub(r'^release\s*=\s*"toolchain-[^"]*"\n', "", text, flags=re.MULTILINE)
     path.write_text(text, encoding="utf-8")
-    _track_in_git(root, in_git)
-    return in_git
 
 
 def _set_gates(root: Path, config: SetupConfig) -> None:
@@ -1590,7 +1501,7 @@ def _update_agents_md(root: Path, config: SetupConfig) -> None:
         "<!-- project-owned -->\n"
         "- Milestone: M1\n"
         "- Step: M1-S1 (setup)\n"
-        "- Done: setup helper applied (blocks pruned, metadata/license set, targets decoupled)\n"
+        "- Done: setup helper applied (blocks pruned, metadata/license/toolchain set)\n"
         "- Next: draw ASCII banner in `src/app/banner.txt`, write `deploy/` files, run gates\n"
         "- Open points: -\n"
     )
@@ -1632,7 +1543,7 @@ def _complete_records(root: Path, *, include_conversion: bool = False) -> list[s
     return created
 
 
-def _write_project_section(root: Path, created: list[str], git_files: list[str]) -> bool:
+def _write_project_section(root: Path, created: list[str]) -> bool:
     """Writes `[project]` in config/build/blocks.toml for project-owned files (BLK-03, QUA-14)."""
     manifest_file = root / prune.MANIFEST_PATH
     if not manifest_file.is_file():
@@ -1655,7 +1566,6 @@ def _write_project_section(root: Path, created: list[str], git_files: list[str])
         if rel.startswith("records/"):
             continue
         candidates.add("docs/adr/**" if rel.startswith("docs/adr/") else rel)
-    candidates.update(git_files)
     project_files = sorted(
         entry
         for entry in candidates
@@ -1705,7 +1615,6 @@ def _fill_dry_run_report(
     root: Path,
     config: SetupConfig,
     report: SetupReport,
-    targets: dict[str, object],
     *,
     regenerate: bool,
 ) -> SetupReport:
@@ -1734,9 +1643,6 @@ def _fill_dry_run_report(
             report.updated_files.append(str(CI_PATH))
     if config.git_variant != "local-only" and not (root / DEPENDABOT_PATH).is_file():
         report.created_files.append(str(DEPENDABOT_PATH))
-    report.git_files = _keep_in_git(root, config, targets)
-    if report.git_files:
-        report.updated_files.append(".gitignore")
     report.created_files.extend(
         rel
         for rel in [*_DOC_SKELETONS, "docs/glossary.md"]
@@ -1813,17 +1719,16 @@ def apply_setup(
         pruned_languages=sorted(selection.languages),
         pruned_pointers=sorted(selection.pointers),
     )
-    targets = tomllib.loads((root / TARGETS_PATH).read_text(encoding="utf-8"))
     _chosen_variant(root, config)  # refuses a plan that names none of several, before any change
     if dry_run:
-        return _fill_dry_run_report(root, config, report, targets, regenerate=regenerate)
+        return _fill_dry_run_report(root, config, report, regenerate=regenerate)
 
     _keep_the_chosen(root, config, report, relock=relock)
     _update_pyproject(root, config)
     if relock:
         _relock_python(root)
     _update_dockerfile_labels(root, config)
-    report.git_files = _decouple_targets(root, config)
+    _point_toolchain(root, config)
     for write in (
         _write_license, _write_project_readme, _update_agents_md, _set_gates,
         _write_program_description,
@@ -1837,8 +1742,6 @@ def apply_setup(
     report.removed_files.extend(removed)
     report.updated_files.extend(unlinked)
     report.created_files.extend(_write_dependabot(root, config))
-    if report.git_files:
-        report.updated_files.append(".gitignore")
     created = _ensure_doc_skeleton(root, config)
     report.created_files.extend(created)
     if _complete_map(root, config):
@@ -1852,7 +1755,7 @@ def apply_setup(
         report.updated_files.extend(
             [str(license_tool.NOTICES_PATH), str(license_tool.REFERENCE_PATH)]
         )
-    if _write_project_section(root, _project_starts(root, config), report.git_files):
+    if _write_project_section(root, _project_starts(root, config)):
         report.updated_files.append(str(prune.MANIFEST_PATH))
     report.updated_files = list(dict.fromkeys(report.updated_files))
     if not report.orphans:
@@ -1929,24 +1832,6 @@ def _next_actions(
         "Write the skeleton's documents and deploy/<target>/ for the targets (SET-06, SET-11).",
         "Run scripts/generate_docs.py and scripts/gates verify before committing M1-S1 (SET-13).",
     ]
-    if report.git_files:
-        actions.append(
-            "Commit the archived files kept in Git with the setup (SET-07): "
-            + ", ".join(report.git_files)
-        )
-    if config.git_variant == "github":
-        actions.append(
-            "With the user's permission: scripts/mirror_images --confirm and "
-            "scripts/update_toolchain upload --confirm (SET-07, SET-08)."
-        )
-    else:
-        actions.append(
-            'The images live as files ([toolchain] images = "local"): scripts/setup apply keeps '
-            "them on the host with scripts/mirror_images --save, once per image and architecture "
-            "in toolchain/images/; run it yourself if apply ran inside the dev container, and "
-            "again after a new base image or uv (SET-08). At the upload of local first, "
-            "scripts/mirror_images --confirm moves them to the project's registry (FIN-10)."
-        )
     if config.start_kind in {"convert", "extend"}:
         actions.append(
             "Complete records/conversion/ inventory and deviation report before coding (CNV-06)."
@@ -2099,7 +1984,7 @@ def _git_choice(args: argparse.Namespace, plan: dict[str, str]) -> tuple[str, st
         variant = "local-only"
     elif args.local_first:
         variant = "local-first"
-    elif args.repository or args.decouple_repo:
+    elif args.repository:
         variant = variant if variant in ("local-first", "github") else "github"
     if not variant:
         raise ValueError(
@@ -2198,7 +2083,6 @@ def _config_from_args(args: argparse.Namespace, root: Path = ROOT) -> SetupConfi
         license_file=args.license_file or "",
         year=args.year,
         repository=repository,
-        decouple_repo=args.decouple_repo or "",
         git_variant=git_variant,
         architectures=architectures,
         doc_languages=doc_languages,
@@ -2267,7 +2151,6 @@ def _add_apply_arguments(parser: argparse.ArgumentParser) -> None:
         help="the language of the conversation, e.g. en (PLN-02)",
     )
     parser.add_argument("--repository", default=None, help="project repository URL")
-    parser.add_argument("--decouple-repo", default=None, help="GitHub owner/repo for decoupling")
     variant = parser.add_mutually_exclusive_group()
     variant.add_argument("--local-only", action="store_true", help="Git variant local only")
     variant.add_argument("--local-first", action="store_true", help="local first, then GitHub")
@@ -2358,7 +2241,6 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
             f"{', '.join(report.created_files) or 'nothing'}",
             f"  {'would remove' if args.dry_run else 'removed'}: "
             f"{', '.join(report.removed_files) or 'nothing'}",
-            f"  archived files in Git: {', '.join(report.git_files) or 'none'}",
             f"  Aquarium Core state: {core_state}",
         ]
         lines += [f"  leftover: {orphan}" for orphan in report.orphans]

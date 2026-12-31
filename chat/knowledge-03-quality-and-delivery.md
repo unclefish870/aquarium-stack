@@ -3584,7 +3584,7 @@ Every section of `docs/security.md` is a kind of input with its dangers, and a t
 ---
 
 # Skill: aquarium-container
-> **When to use:** The image and environment of an Aquarium program: Docker on each host, the multi-stage Dockerfile (only fetch has network), adding a Debian package, tool or model file, the toolchain and mirrored base image, compose.yaml and its run settings (variables, secrets, volumes, user IDs, hardening), the dev container and scripts/dev, deployment files (Unraid, TrueNAS SCALE, Synology, Portainer, CasaOS, Docker Compose) and their start test, multi-arch images, delivery. Use when: changing the Dockerfile, .dockerignore, a Compose file, .devcontainer/ or config/build/targets.toml; adding anything the image must contain; adding a variable, a secret, a port or a mounted folder; writing or changing a file in deploy/; the build, dev container or container start fails; helping a user set up Docker on Windows, macOS or Linux. Not for: run time, logs, health, capacity, doctor (aquarium-operations), choosing a tool (aquarium-packages), where data lives in /config and /data (aquarium-data), publishing (aquarium-release).
+> **When to use:** The image and environment of an Aquarium program: Docker on each host, the multi-stage Dockerfile (only fetch has network), adding a Debian package, tool or model file, the toolchain and the base image, compose.yaml and its run settings (variables, secrets, volumes, user IDs, hardening), the dev container and scripts/dev, deployment files (Unraid, TrueNAS SCALE, Synology, Portainer, CasaOS, Docker Compose) and their start test, multi-arch images, delivery. Use when: changing the Dockerfile, .dockerignore, a Compose file, .devcontainer/ or config/build/targets.toml; adding anything the image must contain; adding a variable, a secret, a port or a mounted folder; writing or changing a file in deploy/; the build, dev container or container start fails; helping a user set up Docker on Windows, macOS or Linux. Not for: run time, logs, health, capacity, doctor (aquarium-operations), choosing a tool (aquarium-packages), where data lives in /config and /data (aquarium-data), publishing (aquarium-release).
 > **Files:** `SKILL.md`, `references/rules-container.md`, `references/guide-deploy.md`, `references/guide-dev.md`, `references/guide-image.md`, `references/guide-reference.md`, `references/guide-run.md`
 
 > **File:** `.agents/skills/aquarium-container/SKILL.md`
@@ -3629,12 +3629,12 @@ package or tool to take, and its license, in `aquarium-packages`.
 | --- | --- | --- |
 | `Dockerfile` | the stages `uv`, `toolchain`, `fetch`, `system`, `native`, `deps`, `frontend`, `build`, `dev`, `runtime` | the agent, rarely; a new tool or file gets its own lines (§4) |
 | `.dockerignore` | an allow list: `*` first, then only what the Dockerfile copies or mounts | the agent, when the Dockerfile takes a new path (a test checks both agree) |
-| `config/build/targets.toml` | base image, uv, Python, tools, Debian snapshot and groups, every archived file with SHA-256 | `scripts/update_toolchain`, `scripts/mirror_images`; by hand only a version or a group |
+| `config/build/targets.toml` | base image, uv, Python, tools, Debian snapshot and groups, every archived file with SHA-256 | `scripts/update_toolchain`; by hand only a version or a group |
 | `compose.yaml` | the program as it runs on a target: one service `app` with the hardening | the agent with every run setting (§5) |
 | `compose.dev.yaml`, `.devcontainer/` | the dev container: the stage `dev`, the source at `/app`, the host user's ID | rarely |
 | `compose.database.yaml` | with the block `external-db`: the password as a Docker secret, PostgreSQL, MariaDB and MySQL in the profiles `postgres`, `mariadb` and `mysql` | the agent, with the block |
 | `config/build/environment.toml`, `.env.example` | every value a user may put into `.env`, with its help, type and default | the agent, with every new variable (a test compares them with `compose.yaml`) |
-| `toolchain/` | the local cache of archived files (browser, source archives, kept images); ignored by Git but its `README.md` and `.dockerignore` | `scripts/update_toolchain fetch`, which `scripts/dev` runs |
+| `toolchain/` | the local cache of archived files (browser, source archives); ignored by Git but its `README.md` and `.dockerignore` | `scripts/update_toolchain fetch`, which `scripts/dev` runs |
 | `deploy/<target>/` | one file per deployment target the user chose (SET-06) | the agent, in the setup step and with every run setting (§7) |
 
 ## 3. The stages
@@ -3673,7 +3673,7 @@ Reading, changing and checking the Dockerfile: [guide-image.md](references/guide
 | a library or program from Debian | its name in the group `runtime` of `[debian_packages]`, or a new group for the dev stage; `scripts/update_toolchain update` | `system` (and so every stage), or `dev` only |
 | a program from its vendor | `scripts/update_toolchain add --tool <name> --arch <arch> --license <SPDX> --version <v> <url>` once per architecture (`--arch any` for one file; from its source by default), then a `RUN --network=none` in `build` that unpacks it from `/fetch/tools/` to `/opt/aquarium/bin/`, its license to `/opt/aquarium/licenses/<name>/`; the license inventory lists it from its entry | the image, called by its absolute path through the tool runner |
 | a model file | as a program, with `--kind model`; it arrives in `/fetch/models/` | `build`, read-only under `/opt/aquarium` |
-| a file without a dependable source | `--from release`; archived by the size zones (REL-03) | through the build context `toolchain` |
+| a file without a dependable source | `--from release`; then `stage` (REL-03) | through the build context `toolchain` |
 
 Then: build (`scripts/dev true` builds the dev stage; the image through `docker compose build` or the image gates),
 check that the program finds it, write its wrapper and its row in `docs/security.md` (`aquarium-security`), and its
@@ -3712,7 +3712,7 @@ Walk-through of `compose.yaml`, adding each kind, volumes and owners, troublesho
   it loads missing toolchain files, rebuilds the stage `dev` when its inputs changed and activates the Git hooks.
   Inside the dev container it runs the command directly.
 - **On the host:** `scripts/gates` (it starts the code gates in the dev container and runs the image gates with the
-  host's Docker), `scripts/update_toolchain`, `scripts/mirror_images`, `scripts/doctor`, `scripts/finish secrets`, Git.
+  host's Docker), `scripts/update_toolchain`, `scripts/doctor`, `scripts/finish secrets`, Git.
   **In the dev container:** Python, uv, npm, pytest, ruff, mypy, Vitest, Biome, gitleaks, Playwright.
 - **No Docker socket in the dev container**, never; `.secrets/` is covered by an empty `tmpfs` there (SEC-06).
 - **The interface with hot reload:** `scripts/dev scripts/vue.py dev`, on `127.0.0.1:5173` only.
@@ -3768,8 +3768,7 @@ on the system (CTR-14). Publishing needs the user's yes every time (GIT-10); the
 | `docker compose logs -f app`, `docker compose ps` | the log; the state and health |
 | `docker compose -f <file> config --quiet` | validates a Compose file without printing its values |
 | `docker history <image>`, `docker image inspect <image>` | layers and sizes; user, labels, health check |
-| `scripts/update_toolchain fetch\|verify\|update\|add\|upload` | the archived files; after a new version; a new tool; the upload (only with permission) |
-| `scripts/mirror_images --save\|--load\|--confirm` | base image and uv as files or in the project's registry (SET-08) |
+| `scripts/update_toolchain fetch\|verify\|update\|add\|stage` | the archived files; after a new version; a new tool; the project's own files into their release (only with permission) |
 | `scripts/gates check`, `verify`, `full` | the code gates, and on the host the image gates |
 | `scripts/doctor` | checks the host before the first start (`aquarium-operations`) |
 
@@ -3778,7 +3777,7 @@ on the system (CTR-14). Publishing needs the user's yes every time (GIT-10); the
 | Rule | In one sentence |
 | --- | --- |
 | CTR-01 | A Linux environment with Docker: Linux as it is, WSL2 on Windows, a Linux VM on macOS, presented as equals |
-| CTR-02 | Every stage on `debian:13-slim` by digest; uv from its image by digest; the project's own mirrors |
+| CTR-02 | Every stage on `debian:13-slim` by digest; uv from its image by digest |
 | CTR-03 | Python from python-build-standalone, checked; the runtime leaves out `_dbm` and Tk |
 | CTR-04 | The fixed stages; only `fetch` has network; the final stage only copies; no pip, uv, compiler or curl in the image |
 | CTR-05 | Install only what is pinned and checked, after 5 days of waiting; no fallback source; Debian groups |
@@ -3920,8 +3919,7 @@ are written for Docker.
 **Rule.** Every stage of the Dockerfile builds on the official `debian:13-slim` image, pinned by digest in
 `config/build/targets.toml`. What the slim image lacks and the program needs (for example the CA certificates) comes as
 Debian packages from a fixed Debian snapshot (CTR-05). uv, which installs the Python packages, comes from its official
-image, also by digest (`[uv]` in `targets.toml`). A new project first uses the Aquarium mirrors and then its own copies
-(SET-08). This is an owner decision.
+image, also by digest (`[uv]` in `targets.toml`). A project makes no copy of these images (SET-08). This is an owner decision.
 
 **Why.** A small, very stable base with long security support, the base of most official language images, supported
 by Playwright for the browser tests. Python does not come from the distribution (CTR-03), so the base only has to
@@ -3995,7 +3993,7 @@ in something unchecked would multiply.
 | Debian packages | the Debian snapshot archive (main and security) at the point in time of `[debian_packages]` in `targets.toml` | apt with Debian's signed package index; installed later with `dpkg`, without network |
 | Python, Node.js and the tools | the vendor's release | version, address and SHA-256 per architecture in `targets.toml` |
 | Files without a dependable source, such as the Playwright browser and self-provided packages (REL-03) | the attachments of the release (REL-01) | SHA-256 in `targets.toml` |
-| Base image and uv | their official images, mirrored (SET-08) | digest (CTR-02) |
+| Base image and uv | their official images (SET-08) | digest (CTR-02) |
 
 - **Waiting time.** A package that is added or updated takes only versions published at least 5 days earlier:
   `exclude-newer = "5 days"` in `[tool.uv]` of `pyproject.toml` and `min-release-age=5` in `frontend/.npmrc`. The lock
@@ -4674,7 +4672,7 @@ the dev container it runs the command directly.
 | --- | --- |
 | `git`, the Git hooks (they call `scripts/dev pre-commit`) | `pytest`, `ruff`, `mypy`, `uv`, `npm`, Vitest, Biome, Playwright, `pre-commit` |
 | `scripts/gates` (it starts the code gates in the dev container and the image gates itself) | `scripts/vue.py`, `scripts/licenses`, the Python parts of every script |
-| `scripts/update_toolchain`, `scripts/mirror_images`, `scripts/doctor` | `python3 -m app <command>` against the empty `/config` |
+| `scripts/update_toolchain`, `scripts/doctor` | `python3 -m app <command>` against the empty `/config` |
 | `docker compose up` for the program | |
 | `scripts/finish secrets` (it must see `.secrets/`) | |
 
@@ -4874,9 +4872,8 @@ Never a download at the program's start, never a model hub's client in the progr
   `scripts/doctor` warns while it is missing, and `docs/installation.md` "Disk space and Docker's build cache" shows
   the entry. `docker system df` shows the size; `docker builder prune` and `docker image prune` cost a long rebuild
   and need the user's yes (`aquarium-security` §9).
-- **Offline:** BuildKit asks the registry for an image pinned by digest even when Docker holds it. With the images
-  kept as files (`[toolchain] images = "local"`), `scripts/mirror_images --load` unpacks them as layouts the build
-  takes by the same names; `scripts/dev` and the image gates do it themselves.
+- **Offline:** BuildKit asks the registry for an image pinned by digest even when Docker holds it, so a build needs the
+  network until its stages are in the cache.
 
 ## 6. When the build fails
 
@@ -4885,7 +4882,7 @@ Never a download at the program's start, never a model hub's client in the progr
 | `fetch: the Debian snapshot … cannot be reached` | snapshot.debian.org down or slow; it has no fallback by design | wait and build again; never another source |
 | `sha256sum: WARNING`, `fetch: … checksum` | a file changed at its source, or a download broke | load again; if the vendor replaced the file, the entry is wrong: find out why before changing the checksum |
 | `fetch: no Python archive for <arch>` | `[toolchain] architectures` has an architecture without its entries | `scripts/update_toolchain update` |
-| a missing or damaged file of `toolchain/` | the cache is incomplete, or another machine has not uploaded yet | `scripts/update_toolchain fetch`; for files in no release yet, `update` loads them |
+| a missing or damaged file of `toolchain/` | the cache is incomplete, or a new file of the project was not staged yet | `scripts/update_toolchain fetch`; for a file in no release yet, `scripts/update_toolchain stage` where the file is (REL-03) |
 | `native: <extension>.so needs <library>` | the extension links more than the C library | the source or the build flags changed; stop and report |
 | `native` stops at a warning in `src/native/scratchvfs.c` | a newer compiler or SQLite header finds something in Aquarium's own extension, which builds with `-Werror` | Aquarium Core: stop and report |
 | `ConfigError` `scratch_extension_missing` or `scratch_extension_not_loaded` in `build` | scratchvfs did not reach `/opt/aquarium/lib/`, or it does not load into the bundled SQLite | the stage `native` or the copy into the image changed; stop and report |
@@ -6780,17 +6777,26 @@ How to find a license, the entries and what the audit's messages mean: [guide-li
 
 ## 6. Updating
 
+- **Whose update (REL-02):** the border is Aquarium's template. An update that works as it is, or needs adapting only in
+  the project's own code, the agent always makes itself, without an issue. One that needs adapting in the template, and
+  every update of Aquarium's own packages (the files of its toolchain with `from = "release"`, and Playwright), only
+  Aquarium makes: look for an
+  issue, open one with the user's consent if there is none, and wait; never look at the makers of Aquarium's own packages
+  for newer versions. Only a security gap the agent closes at once itself there too, for the time being, with an issue;
+  Aquarium's fix replaces it. For packages the project added itself it is alone responsible, without an issue. All
+  of this it does silently and speaks up only when a case is there.
 - **When:** a Dependabot pull request, an advisory of pip-audit or `npm audit`, the user's wish, a newer Python before a
   release (QUA-01), a standards update that asks for it. Never "everything to the newest" on the agent's own initiative.
 - **How:** one package, or one group that belongs together (`@codemirror/*`, Vitest with its coverage), at a time:
   read its changelog and migration notes, update with the package manager (`uv lock --upgrade-package <name>`,
   `npm install --save-exact <name>@<version>`), fix what breaks without loosening a check, run the tests the package
   touches and `scripts/gates fast`, report old and new version and what changed.
-- **A major version of a tool of the package** changes the rules of use the skills describe; it goes with the user's
-  decision and a milestone of its own.
+- **A major version of a tool of the package** often changes the rules of use the skills describe. When it needs adapting in
+  the template, it comes with a standards update; otherwise, and for a package the project added, it goes with the
+  user's decision and a milestone of its own.
 - **A security advisory:** a fixed version the lock can take is updated at once, of any severity, past the waiting
   time if needed; without one, the exception path of SEC-13 (`aquarium-security`).
-- **Python, Node.js, the tools, the browser, the Debian snapshot:** the version in `config/build/targets.toml`, then
+- **Python, Node.js, the tools, the Debian snapshot:** the version in `config/build/targets.toml`, then
   `scripts/update_toolchain update`, which loads and checks the files and rewrites their entries and the license
   inventories (REL-02); new archived files are uploaded only with the user's permission (GIT-10).
 
@@ -6809,7 +6815,8 @@ The procedure with the checks before and after, TypeScript and Python updates, D
 | `scripts/dev uv tree --invert --package <name>`, `scripts/dev bash -c 'cd frontend && npm ls <name>'` | who pulls a package in |
 | `scripts/licenses generate`, `scripts/licenses audit` | writes the notices and the list of "About"; checks every license |
 | `scripts/dev python3 scripts/python_audit.py`, `scripts/dev python3 scripts/vue.py audit` | pip-audit and the npm audit, as in `verify` and `full` |
-| `scripts/update_toolchain update`, `scripts/update_toolchain release vX.Y.Z` | after a new version in `targets.toml`; the toolchain goes with the next release, attached only with permission |
+| `scripts/update_toolchain update` | after a new version in `targets.toml` |
+| `scripts/update_toolchain add`, `scripts/update_toolchain stage [--confirm]` | a file or package the project provides itself; into its release, with permission (REL-03) |
 | `scripts/prune --restore <block>` | brings a pruned building block back |
 | `scripts/gates fast`, `scripts/gates verify` | deptry, the blocked tools and the block lists in `fast`; the audits in `verify` (and `full`) |
 
@@ -6870,7 +6877,8 @@ QUA-01 (in `aquarium-code-quality`); SEC-02, SEC-13 (in `aquarium-security`); UI
 - Custom code for a general task without a proven limit of STK-08 and its ADR; "fewer lines", "fewer dependencies" or
   "custom code would be just as good" as the reason.
 - A change inside a package, a package from an unofficial source, an unmaintained or a self-provided one, done or
-  suggested without the user's own instruction (STK-08); with it, never edits in an installed package, a copy of its
+  suggested without the user's own instruction (STK-08), except for a temporary security fix of a package Aquarium
+  provides (REL-02); with it, never edits in an installed package, a copy of its
   code in the program, or a patch without its ADR.
 - Replacing an Aquarium part (base, building block, Aquarium Core) with another package (STK-05).
 - `pip`, a hand-edited lock file, a range instead of an exact pin, a package younger than 5 days without a recorded
@@ -7478,6 +7486,9 @@ never suggests or hints at them:
 - take one that is not maintained, broken, or an early state its authors do not call ready for use;
 - provide a package itself (REL-03).
 
+The one exception is a security gap in a package Aquarium itself provides or patches: the agent closes it at once, for
+the time being, in the safe way below and without the user's instruction, until Aquarium's fix replaces it (REL-02).
+
 When the user asks for it unprompted, for one named package, the agent says once, in plain words, what it means (nobody
 else keeps that package current, and security fixes may not come), and then does it. The instruction covers this one
 package, nothing after it. It never lifts a license question (LIC-02, W3), a blocked tool (STK-07) or the one tool per
@@ -7492,8 +7503,8 @@ purpose (STK-05). The work is done the safe way:
    package's code inside the program. If the upstream project is maintained, the agent prepares a pull request, and the
    user sends it (GIT-10).
 4. What is built or changed is archived as a self-provided package with its checksum, its license and a note of the
-   change, with a local version label (`1.4.2+patched.1`), and comes only from the toolchain of the program's own
-   release (REL-03).
+   change, with a local version label (`1.4.2+patched.1`), and comes only from the one place of the
+   program's own files (REL-03).
 5. An ADR records the user's instruction, what was done and why, and the condition to return to the official,
    unchanged package; `docs/build.md` lists it.
 
@@ -7941,14 +7952,16 @@ fast`. A whole building block is removed with `scripts/prune <block>`, never pac
 
 A package comes from an official source (STK-08). An agent archives one itself only when the user asks for it,
 unprompted, for that one package ("Only on the user's own instruction" in STK-08); it never proposes it. What Aquarium
-provides itself, listed in `docs/build.md` with its ground, such as `adaptive-concurrency`, stays usable as it comes.
+provides itself, listed in `docs/build.md` with its ground, such as `adaptive-concurrency`, stays usable as it comes;
+a security gap in one of those is closed at once, for the time being (REL-02).
 
 It is archived unchanged as a wheel (or built from the unchanged upstream source in a disposable container when no wheel
 exists) with its license files; `[tool.uv.sources]` points only at the local file, with no fallback to the registry;
 `targets.toml` has its `[[file]]` entry with SHA-256 and reason; `docs/build.md` lists it with its exit condition; a
 structural test keeps the three in agreement. A package changed on the user's instruction is built from the unchanged
 source plus one patch file, with a local version label and an ADR. Every update reviews whether it can return to its
-registry.
+registry. `scripts/update_toolchain add --kind wheel --file <wheel>` enters it, and it lies in the project's own release,
+never in a copy of Aquarium's toolchain (REL-03); every command: `guide-own-files.md` in `aquarium-setup`.
 
 **Built from the source archive,** for example to link an LGPL library as a shared one. In a disposable container from
 the base image, without network once the inputs are there: the unchanged source archive from PyPI and its build
@@ -7982,14 +7995,37 @@ and without loosening a check. The binding rules are REL-02 and REL-03 (in `aqua
 `aquarium-container`), QUA-01 (in `aquarium-code-quality`), SEC-13 (in `aquarium-security`) and LIC-05
 ([rules-licensing.md](rules-licensing.md)). Standards updates of the skills themselves are REL-12 (`aquarium-release`).
 
-## 1. When, and how much
+## 1. Whose update, when, and how much
+
+**First: whose update is it (REL-02)?** The border is Aquarium's template: does anything of it (Aquarium Core, its
+building blocks, the gates, the skills) have to be adapted for the update, beyond the version itself?
+
+| The update | Who makes it |
+| --- | --- |
+| works as it is, or needs adapting only in the project's own code | always the agent, major versions too, without an issue |
+| needs adapting in the template | Aquarium: issue, wait |
+| concerns Aquarium's own packages: the files of its toolchain with `from = "release"`, and Playwright | Aquarium only; the agent does not look at their makers for newer versions |
+| closes a security gap in one of the two rows above | the agent at once, for the time being, in the template too; issue; Aquarium's fix then replaces it |
+| concerns packages the project added itself | the agent, everything, never an issue at Aquarium |
+
+Aquarium may hold an update back on purpose and names no date: one that needs adapting in the template waits, a security
+gap never does, since the user is responsible for the project's security. An issue that says why Aquarium waits is an
+answer; the agent does not adapt the template on its own to get around it. All of this it does silently, and speaks up in
+a sentence or two only when a case is there (REL-02).
+
+Before an issue the agent looks whether there is one already; opening one needs the user's consent (REV-05):
+
+```bash
+scripts/update_standards check
+gh issue list -R unclefish870/aquarium-stack --state all --search "<package>"
+```
 
 | Trigger | What the agent does |
 | --- | --- |
-| a Dependabot pull request | checks it like an update it makes itself (§4) and reports; the pull request builds as it is |
+| a Dependabot pull request | checks whose update it is, then checks it like an update it makes itself (§4) and reports; the pull request builds as it is |
 | pip-audit or `npm audit` reports an advisory | §7, at once |
 | the user asks for updates | lists what is newer (`uv tree --outdated --depth 1`, `npm outdated`), proposes an order, updates package by package |
-| before a release | the newest Python patch (QUA-01); the advisories; the self-provided packages reviewed (§6) |
+| before a release | the newest Python patch (QUA-01); the advisories; the packages the project provides itself reviewed (§8) |
 | a standards update asks for a version | the version its migration notes name, as a milestone of its own (REL-12) |
 
 Never "everything to the newest" in one command (`uv lock --upgrade`, `npm update`, `npm-check-updates -u`): a
@@ -7999,8 +8035,9 @@ that is released together and only works together (`@codemirror/*`, Vitest with 
 
 **A major version** (`2.x` → `3.0`) is read like a migration: its notes name what was removed and renamed. For a tool
 of the package (Django, Vue, Tabler with Bootstrap, BootstrapVueNext, Pinia Colada, TypeScript, Granian …) the rules
-of use and the traps of the skills describe the version the template ships; a new major changes them, so it goes with
-the user's decision and as a milestone of its own, never inside another step.
+of use and the traps of the skills describe the version the template ships, and a new major usually needs adapting in the
+template: then it is Aquarium's and comes with a standards update. One that needs none, or that of a package the project
+added, goes with the user's decision and as a milestone of its own, never inside another step.
 
 **The tested combinations** of the template decide where a package tool stays behind: VueUse only in the major that
 BootstrapVueNext accepts, TypeScript only as far as vue-tsc and typescript-eslint follow (§5), Bootstrap only in the
@@ -8070,8 +8107,10 @@ holds the version, `min-release-age` applies only to the next install.
 - A stricter checker that finds a real bug in the program's code (an always-true condition, an unreachable branch,
   a wrong type): fix it when the intent is clear, otherwise report it to the user with the place and the reason; never
   silence it to get the update through.
-- When it cannot be fixed in reasonable effort, the update is reverted (`git checkout -- uv.lock pyproject.toml` or
-  `frontend/package.json frontend/package-lock.json`, then `scripts/dev` rebuilds) and reported with the reason.
+- When it needs adapting in the template, or cannot be fixed in reasonable effort, the update is reverted (`git
+  checkout -- uv.lock pyproject.toml` or `frontend/package.json frontend/package-lock.json`, then `scripts/dev`
+  rebuilds) and reported with the reason. Only when it needed adapting in the template does an issue follow (§1). A
+  security fix is not reverted (§7).
 
 **The report** to the user, also when the update stopped: package, old and new version, what the notes said that
 matters here, what changed in the code, which checks ran with their result against the baseline, what is still red
@@ -8120,10 +8159,8 @@ them keeps the previous Python (W5, the user decides).
 of the bundled Python: `[sqlite_multiwriter] sqlite` in `targets.toml`. Every start compares it with
 `sqlite3.sqlite_version` and refuses to start on a difference (`platform/database_engine.py`). A new Python build that
 brings another SQLite therefore stops the program; there is no fallback to plain SQLite. Stay on the build whose
-SQLite matches, or take the pair from a standards update that tested it. Changing `sqlite` or the extension's
-`version` in a project is a change of the data's core: only with the user's yes and a green `scripts/gates full`. A
-version with a label such as `+patched.1` is built with the patch of its name in `config/build/patches/`: for a newer
-one, check first whether it still needs the patch (the exit condition in `docs/build.md`, STK-08).
+SQLite matches: the pair of `sqlite` and the extension's `version` comes only from a standards update that tested it
+(REL-02), except for a temporary security fix (§7) with a green `scripts/gates full`.
 <!-- aquarium:end variant reef -->
 <!-- aquarium:begin variant cove -->
 **The SQLite inside Python.** The program's databases run on the SQLite of the bundled Python, whatever its version from
@@ -8133,18 +8170,19 @@ run `scripts/gates full`. The stage `native` compiles scratchvfs against the hea
 stays older than that SQLite; SQLite keeps its interface for extensions compatible.
 <!-- aquarium:end variant cove -->
 
-**Node.js, actionlint, gitleaks, syft, zizmor, oasdiff, the browser.** The version in `[tools]` (the browser follows the Playwright pin in
-`uv.lock`), then `scripts/update_toolchain update`. A Node.js major also raises what the npm packages may require;
-read their `engines` before.
+**Node.js, actionlint, gitleaks, syft, zizmor, oasdiff.** The version in `[tools]`, then `scripts/update_toolchain
+update`. A Node.js major usually needs adapting in the template (§1). The browser follows the Playwright pin in
+`uv.lock` and comes with a standards update (REL-02).
 
 **The Debian snapshot.** A newer `snapshot` in `[debian_packages]` brings the security fixes of Debian's packages;
 `scripts/update_toolchain update` resolves the groups again and rewrites the license inventory
 `config/build/debian_runtime.toml`.
 
-**The base image and uv** are mirrored by digest (`scripts/mirror_images`, SET-08, `aquarium-container`).
+**The base image and uv** come by digest from their official registries (SET-08); a new digest goes into
+`targets.toml` and the Dockerfile, like a new version of a tool.
 
-After any of these: `scripts/gates verify` on the host (the change reaches the image, so it builds it), and at the next
-release `scripts/update_toolchain release vX.Y.Z` for new archived files only with the user's permission (GIT-10). A
+After any of these: `scripts/gates verify` on the host (the change reaches the image, so it builds it), and for a new
+archived file of the project's own `scripts/update_toolchain stage`, only with the user's permission (REL-03, GIT-10). A
 compiled wheel that `update` stops at needs its `[[native_wheel]]` entry for the new version
 ([guide-licenses.md](guide-licenses.md) §4).
 
@@ -8154,7 +8192,9 @@ compiled wheel that `update` stops at needs its `[[native_wheel]]` entry for the
 | --- | --- |
 | a fixed version exists that the pins allow | update that one package now, of any severity, without other updates; past the waiting time with the one-time switch when the fix is younger than 5 days; the advisory's ID in the commit message |
 | the fixed version is in a transitive package | `uv lock --upgrade-package <transitive>`; for npm `npm update <transitive> --package-lock-only` when the depending packages already accept the fix, otherwise update the direct package that pulls it in to a version that accepts it |
-| only a new major of the direct package has the fix | the user decides (§1, major versions); until then the exception path if it qualifies |
+| only a new major of the direct package has the fix, or the fix needs adapting in the template | the agent fixes it at once all the same. Where it adapts the template, only for the time being: a commit of its own that names the advisory and the issue, an open point in `AGENTS.md`; Aquarium's fix replaces it (§1) |
+| the package is one of Aquarium's own, or Playwright | a newer release of Aquarium that has the fix; without one the same temporary fix with an issue. A changed package lies like a file of the project's own for that time (`guide-own-files.md` in `aquarium-setup`) |
+| a release of Aquarium names the number of the issue | take that release: the temporary fix goes completely, Aquarium's takes its place. Check that the gap is closed; if not, the same again with a new issue that names the old one (REL-02) |
 | no fixed version, or none the depending packages accept | the exception path of SEC-13 (`config/build/audit_exceptions.toml`, a row in `docs/security.md`, a review date; for Python a `guard` test that proves the affected path is never taken) |
 
 Never npm `overrides` to force a version under a tool, and never `--audit-level` lowered: both hide the finding
@@ -8162,10 +8202,11 @@ instead of answering it.
 
 ## 8. The self-provided packages and the skills
 
-- **Self-provided packages** (`[tool.uv.sources]`, the table in `docs/build.md`): every update round checks the exit
-  condition of each; when it is met, the package returns to its registry with the user's yes, and the archive entry,
-  the source and the table row go. A package the program changed or provides itself from an earlier time stays: the
-  agent names it and proposes the way back (STK-08).
+- **Self-provided packages** (`[tool.uv.sources]`, the table in `docs/build.md`): those of Aquarium are reviewed and
+  updated by Aquarium only, except for a temporary security fix (§7). For those of the project every update round checks the exit condition; when it is met,
+  the package returns to its registry with the user's yes, and the archive entry, the source and the table row go. A
+  package the program changed or provides itself from an earlier time stays: the agent names it and proposes the way
+  back (STK-08).
 - **The traps in the skills** name what an agent may know from older versions. When an update makes one of them wrong,
   the skill is not edited in the project (it is template-owned and replaced by every standards update): the finding
   goes into `records/standards-feedback.md`, sent to Aquarium only with the user's consent (`aquarium-main`).
@@ -8539,7 +8580,7 @@ for the user and the agent, who share one working language.
 | `docs/troubleshooting.md` | every known problem as symptom, cause and remedy, ordered by where it shows (build, start, browser, commands, backup, connections), and the limits the program does not overcome | always |
 | `docs/security.md` | threat model with references to the code (SEC-13) | always |
 | `docs/development.md` | dev container per host system and editor (CTR-01, CTR-11), gate commands, test strategy, playground (PLN-20), adding a module, use case or adapter | always |
-| `docs/build.md` | "Why the image brings everything" (PRI-15), where every file comes from, the waiting time, the archived rest and its size zones (REL-03), `targets.toml`, release flow, standards updates | always |
+| `docs/build.md` | "Why the image brings everything" (PRI-15), where every file comes from, the waiting time, the archived rest and where a project keeps its own (REL-03), `targets.toml`, release flow, standards updates | always |
 | `docs/licensing.md`, `THIRD_PARTY_NOTICES.md` | license matrix, third-party components, source obligations | always |
 | `docs/patterns.md` | the project's own canonical patterns | once there is one |
 | `docs/glossary.md` | terms in every documentation language, the basis for consistent translations | a documentation language besides English (DOC-07) |
@@ -9238,7 +9279,7 @@ the README only if its summary is no longer true.
 | `docs/troubleshooting.md` | one row per known problem: what the reader sees, why, what helps; ordered by where it shows (build, start, browser, commands, backup, connections); the limits the program does not overcome, said plainly | each remedy tried once, or marked "not tried" |
 | `docs/security.md` | the threat model, each row with the code and the test that prove it (SEC-13), known limits | the pointer test: every named file and test exists |
 | `docs/development.md` | the dev container per host and editor, gate commands, the test strategy, the playground, adding a module, use case or adapter | each command run once |
-| `docs/build.md` | why the image brings everything (PRI-15), where every file comes from, the waiting time, the archive and its size zones, `targets.toml`, the release flow | `config/build/targets.toml` |
+| `docs/build.md` | why the image brings everything (PRI-15), where every file comes from, the waiting time, the archive and where a project keeps its own files, `targets.toml`, the release flow | `config/build/targets.toml` |
 | `docs/api.md` | endpoints, permissions, errors, paging, versions, polling, the OpenAPI link; with `external-access` also access from outside, client credentials, examples with `curl`, Python and an automation tool | the generated `docs/openapi.json` |
 | `docs/patterns.md` | the project's own canonical patterns, once there is one: name, when, the file that shows it | the file exists |
 | `SECURITY.md` | how to report a vulnerability, what happens then | – |
@@ -9432,7 +9473,7 @@ checks; a further language adds its part the same way, under its name in itself 
 ---
 
 # Skill: aquarium-release
-> **When to use:** Versions, publishing and standards updates of an Aquarium program: a SemVer version at every milestone end, with changelog and tag; 0.0.0 through 0.x to the scope's version; breaking changes; CHANGELOG.md with git-cliff; publishing only if the project publishes; updating and rolling back a deployment; the toolchain in every release; open-source files; the update check, applying or declining a newer version, what is new. Use when: a milestone ends and gets its version; choosing or checking a version number; writing the changelog or a migration section; deciding whether a change is breaking; publishing a version or pre-release; the update check at session start or extension cycle; a newer Aquarium version is offered, applied or declined; a toolchain release was uploaded; a deployment is updated or rolled back. Not for: packages, Python, Node.js, toolchain (aquarium-packages); the image (aquarium-container); commits, branches, merges, permissions (aquarium-workflow); the closing checklist (aquarium-closing).
+> **When to use:** Versions, publishing and standards updates of an Aquarium program: a SemVer version at every milestone end, with changelog and tag; 0.0.0 through 0.x to the scope's version; breaking changes; CHANGELOG.md with git-cliff; publishing only if the project publishes; updating and rolling back a deployment; the toolchain in every release; open-source files; the update check, applying or declining a newer version, what is new. Use when: a milestone ends and gets its version; choosing or checking a version number; writing the changelog or a migration section; deciding whether a change is breaking; publishing a version or pre-release; the update check at session start or extension cycle; a newer Aquarium version is offered, applied or declined; a deployment is updated or rolled back. Not for: packages, Python, Node.js, toolchain (aquarium-packages); the image (aquarium-container); commits, branches, merges, permissions (aquarium-workflow); the closing checklist (aquarium-closing).
 > **Files:** `SKILL.md`, `references/rules-release.md`, `references/guide-changelog.md`, `references/guide-compatibility.md`, `references/guide-publishing.md`, `references/guide-standards.md`, `references/guide-versions.md`
 
 > **File:** `.agents/skills/aquarium-release/SKILL.md`
@@ -9470,7 +9511,8 @@ branches and permissions are in `aquarium-workflow`.
 | a milestone ends in a project that publishes | ask whether this version goes out, as a release or a pre-release; then publish with the user's yes | §6, [guide-publishing.md](references/guide-publishing.md) |
 | the session starts, an extension cycle starts | `scripts/update_standards check`; a newer version is proposed | §7, [guide-standards.md](references/guide-standards.md) |
 | the user says yes or no to a newer Aquarium version | `apply` (after `--dry-run`) or `decline`; then tell what is new | §7, [guide-standards.md](references/guide-standards.md) |
-| a new `toolchain-<date>` was uploaded, or the user wants space back | the keep/delete question (REL-05) | §8 |
+| the user wants space back | the keep/delete question (REL-05) | §8 |
+| the project gets a file without a dependable source or a changed package of its own, or is shared | one place for them, and what sharing means (REL-03) | §8 |
 | a deployment is updated, an update failed, the user wants the previous version | REL-09 and `docs/installation.md` | §9 |
 
 ## 2. Versions
@@ -9514,6 +9556,8 @@ After the positive functional check (GIT-05), in every variant and every mode:
    nothing.
 5. **In a project that does not publish, the archive:** the image of this commit named `localhost/<program>:X.Y.Z`
    and saved as `dist/<program>-X.Y.Z-<arch>.tar` for `docker load` on the system (CTR-14).
+6. **With own archived files and `own_files = "versions"`:** `scripts/update_toolchain stage --confirm` with the user's
+   go, since each version has a release of its own for them (REL-03).
 
 No version when the milestone brought only `chore(playground)` commits. Details and the cases in between:
 [guide-versions.md](references/guide-versions.md).
@@ -9600,18 +9644,22 @@ The conversation, the dry run, the report, links, new `AGENTS.md` blocks and the
 
 ## 8. The toolchain in the release
 
-Every release `vX.Y.Z` carries the toolchain of its state as six attachments: one archive per architecture with what
-the build takes, the source packages, the SBOMs, the list of every file and `SHA256SUMS` (REL-01, REL-03, REL-04).
-`scripts/update_toolchain release vX.Y.Z` bundles them and, with `--confirm` and the user's yes, attaches them to the
-draft the release workflow made; a published release is never changed. A project on GitHub that does not publish
-keeps its files outside the small zone in a `toolchain-<date>` of its own (`upload`, SET-07). Updating Python, the
-tools, the browser or the Debian snapshot is in `aquarium-packages`; a file for the image in `aquarium-container`.
+Every release of Aquarium carries the complete toolchain of its state, and a project loads Aquarium's files from there
+(REL-01, SET-07). A release `vX.Y.Z` of the project carries only the project's own archived files, one archive per
+architecture, and what the licenses ask of the image it hands out: the source packages and the SBOMs, with the list of
+every file and `SHA256SUMS` (REL-03, REL-04). `scripts/update_toolchain release vX.Y.Z` bundles them and, with
+`--confirm` and the user's yes, attaches them to the draft the release workflow made; a published release is never
+changed. A project on GitHub that does not publish keeps its own files in the release `toolchain`, or one
+`toolchain-vX.Y.Z` per version, as the user chooses (`stage`, REL-03); without own files there is none. Once it
+publishes, its releases take over, and `stage` removes the release `toolchain`. Before the project is shared, the agent
+tells the user that the `docker build` of others loads these files from the user's repository, so they must stay
+(REL-03). Updating Python, the tools, the browser or the Debian snapshot is in `aquarium-packages`; a file for the
+image in `aquarium-container`.
 
-Old releases stay. When a new `toolchain-<date>` was uploaded, or the user wants space back, the agent lists the
-releases with their attachments, size and the program versions that need them, and asks: keep all, or delete up to
-which version? It names the versions that would no longer be
-buildable, deletes only after an explicit yes, and records the choice (REL-05). In autonomous mode everything is kept
-and the question waits for the closing milestone. Archived files in Git are never deleted.
+Old releases stay. When the user wants space back, the agent lists the releases with their attachments, size and the
+program versions that need them, and asks: keep all, or delete up to which version? It names the versions that would no
+longer be buildable, deletes only after an explicit yes, and records the choice (REL-05). In autonomous mode everything
+is kept and the question waits for the closing milestone. Archived files in Git are never deleted.
 
 ## 9. Updating and rolling back a deployment
 
@@ -9644,9 +9692,9 @@ not exist.
 | Rule | In one sentence |
 | --- | --- |
 | REL-01 | Every release carries its toolchain: only files without a dependable source, as delivered, never changed |
-| REL-02 | Packages through the package managers and lock files; Dependabot; `update_toolchain` for the rest |
-| REL-03 | Every file from its source or an archive; the size zones of archived files; self-provided packages |
-| REL-04 | Mirrors of the base image and uv; the Debian sources of the handed-out images and SBOMs in the release |
+| REL-02 | Whose update it is: Aquarium's when its template has to be adapted, else the agent's; packages through the package managers and lock files; Dependabot; `update_toolchain` for the rest |
+| REL-03 | Every file from its source or an archive; the one place of a project's own archived files; self-provided packages |
+| REL-04 | The Debian sources of the handed-out images and SBOMs in the release |
 | REL-05 | Old releases stay; deleting up to a version only after the keep/delete question and a yes |
 | REL-06 | CI on every push, native runners for every chosen architecture |
 | REL-07 | Publishing only in a project that publishes, after the user's yes; the release workflow started for a tag |
@@ -9712,8 +9760,8 @@ CLI-08 (in `aquarium-backend`); FIN-10 (in `aquarium-closing`).
 
 # Release (REL)
 
-Where the build takes its files from and how they are updated, which files a release carries as its toolchain, how the
-base image and uv are mirrored, how the CI runs, how every milestone gets its version, how a version is published, and
+Where the build takes its files from and how they are updated, where a project keeps the files it provides itself, which
+files a release carries as its toolchain, how the CI runs, how every milestone gets its version, how a version is published, and
 how projects receive updates of the Aquarium rules. Load this file for the setup step, package and toolchain updates,
 the end of every milestone, publishing and standards updates.
 
@@ -9724,18 +9772,21 @@ Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies w
 ## REL-01 The toolchain in every release: only what has no dependable source, as delivered, never changed
 
 **Rule.** The build takes packages from their registries and Python and the tools from their vendors (CTR-05). Every
-release `vX.Y.Z` (REL-07) carries the complete toolchain of its state as attachments, a pre-release and a patch without
-a toolchain change too: `<name>-vX.Y.Z-toolchain-x86-64.tar` and `…-arm64.tar` with the files the build takes from the
-release, `…-sources.tar` with the source packages and `…-sbom.tar.zst` with the SBOMs the licenses require (REL-04),
-`…-toolchain.json` listing every file (tool, version, architecture, kind, SHA-256, source, archives) and `SHA256SUMS`
-of the attachments. `scripts/update_toolchain release vX.Y.Z` bundles them from the local toolchain, the unchanged
-files taken from the newest published release; `fetch` loads only the archive of its architecture and checks it against
-`SHA256SUMS` and every file against its entry — always from `vX.Y.Z` first (exclusively on a published release tag or
-with `--release-only`), falling back to the newest published regular release for unchanged files when `vX.Y.Z` is not
-published yet, and for newly updated archived files ahead of the next release to the staged files (REL-02) and to
-published pre-releases, never to an upstream source URL. A project on GitHub that does not publish (REL-07) keeps the
-files outside the small zone in a release `toolchain-<date>` of its own and its source packages and SBOMs in
-`toolchain-<date>-sources`, both marked as not latest (`scripts/update_toolchain upload`, SET-07). The archives hold
+release `vX.Y.Z` of Aquarium carries the complete toolchain of its state as attachments, a pre-release and a patch
+without a toolchain change too, and all of them stay. They are the safe source for everything that comes with Aquarium:
+a project loads these files from the release of Aquarium it is built with (`[standards]`), keeps no copy of them and
+puts none into its own releases (SET-07). A release `vX.Y.Z` of a project (REL-07) carries the project's own files in
+the same form (REL-03).
+
+The attachments: `<name>-vX.Y.Z-toolchain-x86-64.tar` and `…-arm64.tar` with the files the build takes from the
+release (in a project only its own; without one the archive is left out), `…-sources.tar` with the source packages and
+`…-sbom.tar.zst` with the SBOMs the licenses require (REL-04), `…-toolchain.json` listing every file (tool, version,
+architecture, kind, SHA-256, source, archives) and `SHA256SUMS` of the attachments. `scripts/update_toolchain release
+vX.Y.Z` bundles them from the local toolchain; `fetch` loads what is missing and checks an archive against `SHA256SUMS`
+and every file against its entry. It asks the release of Aquarium first, then the project's own release `vX.Y.Z`
+(exclusively these on a published release tag or with `--release-only`), the newest published regular release for
+unchanged files when `vX.Y.Z` is not published yet, the staged files and the release `toolchain` (REL-03), published
+pre-releases, and last the other releases of Aquarium; never an upstream source URL. The archives hold
 only the files that have no dependable source. A source is dependable when it keeps every published version at a fixed
 address: PyPI, the npm registry, snapshot.debian.org, nodejs.org, or a vendor's release page that publishes checksums.
 An archive GitHub makes of a tag is not one: the vendor publishes no checksum for it, and GitHub does not promise the
@@ -9752,8 +9803,7 @@ they have no dependable source; a very large file comes from its source (REL-03)
 Every archived file is stored exactly as the vendor delivers it, with its SHA-256 in `config/build/targets.toml`; an
 archive is a plain tar of the files (the SBOMs, which are text, compressed with zstd), so every file inside stays the
 vendor's byte for byte. A published release is never changed: a new toolchain comes with the next version, so that
-checksums stay valid and older program versions stay buildable. An entry that names a `release` of its own is loaded
-from that release. Old releases stay as REL-05 says. There is no Git LFS (GitHub templates do not support it).
+checksums stay valid and older program versions stay buildable. Old releases stay as REL-05 says. There is no Git LFS (GitHub templates do not support it).
 
 **Why.** A file whose source may vanish needs an archive, or its version can no longer be built. Archiving only those
 keeps the releases small, and package updates build without a release of their own. The toolchain of a version
@@ -9767,14 +9817,61 @@ update needs a new release before it builds, and projects would therefore update
 for template repositories, and its quotas limit downloads. "Repack the archives": the vendor's checksums would no
 longer apply. "Replace files in a release": every older build breaks. "A toolchain release of its own beside the
 versions": two releases per version, and a toolchain whose state nobody can tell from the version. "A pre-release that
-holds only the new files": it looks like a release and is none, and once published it can never be completed.
+holds only the new files": it looks like a release and is none, and once published it can never be completed. "Every
+project copies Aquarium's toolchain": each one would store, upload and maintain the same files again, without any of
+them becoming safer.
 
 ---
 
 ## REL-02 Updates: lock files, Dependabot and `update_toolchain`
 
-**Rule.** Packages are added, updated and removed in the dev container with their package managers, never by editing a
-lock file:
+**Rule.** Aquarium updates what comes with it together, tests it together and releases it; a project takes that with the
+standards update (REL-12). In between, updates go on, and who makes one is decided as follows.
+
+**Why the parts are kept apart.** The user is responsible for the project and its security, not Aquarium, which decides
+alone when it adapts its template and may hold a version back on purpose, without a date. So an ordinary update waits
+for Aquarium only when it needs adapting in the template, however long that takes; a security gap never waits.
+
+**The agent carries this out silently.** It does not explain the division to the user and does not recite it. It speaks
+up only when a case is there: in a sentence or two, what waits or what was closed. All it says about it unasked is one
+short offer in the done message (FIN-12): to check the program for known security gaps regularly and to close them. With
+the user's yes, noted in "Project rules" of `AGENTS.md`, it runs the two audits (`scripts/python_audit.py`,
+`scripts/vue.py audit`) with the update check at the start of a session (REL-13).
+
+**The border is Aquarium's template.** For every update one question decides: does anything of the template have to be
+adapted for it? The template is Aquarium Core and its building blocks (`config/build/blocks.toml` names their files), the
+gates and the skills. The new version itself in `pyproject.toml`, `package.json`, the lock files or `targets.toml`, and
+what the generators write from it, is no adaptation.
+
+| The update | Who makes it |
+| --- | --- |
+| works as it is, or needs adapting only in the project's own code | always the agent of the project, a new major version too, without an issue |
+| needs adapting in the template | Aquarium. The agent leaves the version where it is, sees to the issue and waits, also when Aquarium holds the update back |
+| concerns Aquarium's own packages: the files of its toolchain (every entry `from = "release"` that came with Aquarium, self-provided or patched), and Playwright, whose version brings the browser | only Aquarium, their only source. The agent never looks at their makers for a newer version, and never updates, rebuilds or replaces them |
+| closes a security gap, and one of the two rows above applies | the agent at once, without waiting for Aquarium, but only for the time being: it adapts the template or Aquarium's package itself. It sees to the issue, and Aquarium's fix then replaces its own |
+| concerns a package or file the project added itself | the agent alone, every update and every fix, never an issue at Aquarium |
+
+Whether the template has to be adapted shows when the update is tried: what turns red, and where the change would be.
+
+**The issue.** The agent first looks whether Aquarium knows it already: a newer release (`scripts/update_standards
+check`), then the issues, open and closed (`gh issue list -R unclefish870/aquarium-stack --state all --search
+"<package>"`, or the same search on the page). If there is one, it notes the link in `AGENTS.md` "Current state" and
+opens no second one. Otherwise it opens one, with the package, both versions, the advisory and what broke, without
+anything about the project and only with the user's consent (REV-05). A gap that is not public yet goes to Aquarium as a
+private report instead ("Report a vulnerability" on the repository's Security tab), never into an issue.
+
+**The temporary fix** is the smallest one that closes the gap, in a commit of its own that names the advisory and the
+issue, and "Current state" lists it as an open point until it is gone. A changed package of Aquarium lies like a file of
+the project's own (REL-03) for that time.
+
+**Aquarium's fix always takes its place.** The release notes and the changelog name the number of every issue a release
+closes; by it the agent sees at the update check (REL-13) that its issue is fixed. It then has to take that release: it
+takes the temporary commit back (`git revert`) and applies the standards update, so that Aquarium's state replaces it
+completely and nothing of it stays. Afterward it checks that the gap is really closed. If it is still open, or open in
+another way, it closes it for the time being again, opens a new issue that names the old one, and waits for that fix in
+the same way. When no fixed version exists, or none the depending packages accept, SEC-13 says what to do.
+
+Packages are added, updated and removed in the dev container with their package managers, never by editing a lock file:
 
 | Packages | Commands | Lock file |
 | --- | --- | --- |
@@ -9789,70 +9886,95 @@ project without GitHub has none. A security fix does not wait (CTR-05): when the
 alert names an advisory for a package in a lock file, the agent updates that package at once to the smallest version
 that fixes it, in a change of its own without other updates, and names the advisory in the commit message. Dependabot's
 security updates are not under the cooldown either: GitHub applies it to version updates only. The base image, uv and
-the database servers are not Dependabot's: their digests live in `config/build/targets.toml` and follow
-`scripts/update_toolchain` and `scripts/mirror_images`; the pre-commit hooks are the dev image's own tools (`repo:
-local`). Dependabot pull requests receive a read-only token and change only the lock or pinning files; with the GitHub
-CI they build the dev image from those files in the CI cache without pushing an image. A Dependabot pull request is
-merged only after a green `scripts/gates verify` (not on `check` alone), in the CI or, without GitHub CI, on the user's
-machine on its branch, and for major updates after reviewing breaking changes.
+the database servers are not Dependabot's: their digests live in `config/build/targets.toml`, come with every standards
+update, and are updated in between like the tools; the pre-commit hooks are the dev image's own tools (`repo: local`). Its settings leave out Playwright, which is
+Aquarium's to update. Dependabot pull requests receive a read-only token and change only the lock or pinning files; with
+the GitHub CI they build the dev image from those files in the CI cache without pushing an image. A Dependabot pull
+request is merged only after a green `scripts/gates verify` (not on `check` alone), in the CI or, without GitHub CI, on
+the user's machine on its branch. One that is Aquarium's by the table above is not made to fit: the agent names the
+reason and the issue, and closes it with the user's yes.
 
 Python, the tools, the browser and the Debian snapshot are versions in `config/build/targets.toml`. After one of them
-changes (a new Playwright in `uv.lock` brings a new browser), `scripts/update_toolchain update` loads the new files,
-checks them against the vendor's checksums and rewrites their entries and the source packages that go into the
+changes, `scripts/update_toolchain update` loads the new files, checks them against the vendor's checksums and rewrites their entries and the source packages that go into the
 release's `…-sources.tar` (REL-04). Running `scripts/update_toolchain check-released` afterward verifies whether the CI
-and other machines can load every `from = "release"` file, from a published release or pre-release or from the staged
-files; if an archived file changed ahead of the next release, `scripts/update_toolchain stage --confirm` (with the
-owner's permission, GIT-10) stages it: into Git of the project's repository as a commit of its own under
-`refs/toolchain/<SHA-256>`, where no branch and no tag leads and no clone loads it, so CI and other machines can fetch
-it without touching upstream sources. The full bundle goes with the next release (`scripts/update_toolchain release
-vX.Y.Z`, REL-01), and `stage` then removes what a release holds; a project on GitHub that does not publish uploads them
-into a `toolchain-<date>` of its own (`scripts/update_toolchain upload`, W4, only with permission, SET-07). Every run
-also checks whether the newest Python version has become possible (QUA-01). After decoupling (SET-07), the agent offers
-on updates to take over newer Aquarium versions of these entries.
+and other machines can load every `from = "release"` file; what they cannot load, `scripts/update_toolchain stage
+--confirm` puts where REL-03 says, with the owner's permission (GIT-10). Every run also checks whether the newest Python
+version has become possible (QUA-01). In a project Aquarium's `from = "release"`
+entries change only with the standards updates (REL-12), except for a temporary security fix.
 
 A file the project brings itself, such as a program behind a tool adapter (PRI-12, SEC-02) or a model file, is added
 with `scripts/update_toolchain add`, one call per architecture: it loads the file from its https source, checks it
 against the vendor's SHA-256 (recorded on first download when the vendor publishes none, which the agent says) and
-writes its entry with the project's own tool name and the `from` that REL-03 decides. `update` leaves such entries
-unchanged and keeps every entry's `from`.
+writes its entry with the project's own tool name and the `from` that REL-03 decides. A package or program the project
+built or changed itself is entered from its file: `add --kind wheel --file <path> --reason "…" <address of the
+original>`, each license file the same way with `--kind license`. `update` leaves such entries unchanged and keeps every
+entry's `from`.
 
-**Why.** Lock files turn every update into a reviewable change that builds at once, and the waiting time and the
-cooldown give others time to find a compromised release. Python and the tools change rarely and have no lock file of
-their own, so `targets.toml` keeps their checksums.
+**Why.** The parts of Aquarium fit each other because they were tested together, and its own packages carry changes and
+code around them that a newer original does not know. A project that adapts the template itself does work Aquarium does
+once for everyone, and drifts away from the next standards update. An issue helps every other project too. Aquarium can
+have good reasons to wait with a new version, for example a package that does not follow yet, and it cannot answer for
+closing every gap in every project at once. Whoever runs a program answers for it, so the project must be able to act
+the moment a gap is known. Lock files turn every update into a reviewable change that builds at once, and the waiting
+time and the cooldown give others time to find a compromised release. Python and the tools change rarely and have no
+lock file of their own, so `targets.toml` keeps their checksums.
 
 **Rejected alternatives.** "A toolchain release for every package update": Dependabot's pull requests would stay red
 until someone uploaded it, and projects would update less often. "Edit a lock file by hand": its checksums would no
-longer come from the registry. "Update at once, without the cooldown": see CTR-05; only a security fix does.
+longer come from the registry. "Every project updates everything itself": each one meets the same breaks alone.
+"Projects update nothing": a security fix would wait for a release of Aquarium. "A security gap waits for Aquarium's
+fix": the user answers for the program and cannot put that off on somebody else's date. "The temporary fix stays": the
+project would keep a second way that Aquarium neither knows nor tests. "Update at once, without the cooldown": see
+CTR-05; only a security fix does.
 
 **Applies when.** Every dependency update.
 
 ---
 
-## REL-03 Source or archive, and the size zones of archived files
+## REL-03 Source or archive, and where a project keeps the files it provides itself
 
 **Rule.** Every file in `config/build/targets.toml` comes either from its source (`from = "source"`) or from an archive
-(`from = "release"`, or committed to Git). The packages of the lock files come from their registries (CTR-05), except
-for the narrow self-provided packages below.
+(`from = "release"`). The packages of the lock files come from their registries (CTR-05), except for the narrow
+self-provided packages below.
 
 - **From its source** when the source is dependable (REL-01); this is the default. Only in the `fetch` stage (CTR-04),
   always with SHA-256, source and checksum in `targets.toml`; every later stage runs without network, and the container
   never downloads at runtime.
 - **Archived** when the source is not dependable, also a source archive whose vendor publishes no checksum, such as
-  GitHub's archive of a tag (its SHA-256 is recorded at the first download). Where an archived file lives depends on
-  `permissions` (SET-07) and on its size; the zones apply per file and per architecture:
+  GitHub's archive of a tag (its SHA-256 is recorded at the first download), and every package the project built or
+  changed itself.
 
-| Zone | Size | With GitHub | Local only, and local first until the upload |
-| --- | --- | --- | --- |
-| Small | every archived file below 50 MiB and all of them together below 100 MiB | directly in Git | local Git |
-| Medium | above the small zone, up to the threshold | the attachments of the next release (a project that does not publish: its own `toolchain-<date>`) | local Git |
-| Large | above the threshold: a file of 500 MiB or more, or more than 2 GiB of archived files per architecture | the attachments, as long as the archive of the architecture stays below 2 GiB (REL-10), **or** from its source | local Git **or** from its source |
-| Very large | a file of 2 GiB or more | only from its source, because GitHub release files must be smaller than 2 GiB (REL-10) | from its source; local Git only with the user's explicit consent, which rules out uploading the full history later (FIN-10) |
+What comes with Aquarium lies in Aquarium's releases, and a project takes it from there (SET-07). A project that uses
+only dependable packages besides has no archived file and no toolchain release at all. Only archived files of its own
+need a place, and there is exactly one for all of them, whatever their size:
 
-Only archived files beyond those of the Aquarium template count. If they exceed 2 GiB in total, the largest files count
-as large first, until the rest is below 2 GiB. In the large zone the choice is the user's (a preference, PRI-09); in
-autonomous mode it is fixed: from its source. "Local first" moves, at the upload, every archived file outside the small
-zone to the attachments of the next release (while the project does not publish: its own `toolchain-<date>`) or, in the
-large zones, to its source (FIN-10).
+| The project | Its own archived files live | Done by |
+| --- | --- | --- |
+| publishes releases (REL-07) | in the attachments of each of its releases `vX.Y.Z`, like Aquarium's; until the next one carries a new file, staged in the project's repository under `refs/toolchain/<SHA-256>`, where no branch and no tag leads and no clone loads it | `scripts/update_toolchain release vX.Y.Z`, `stage` |
+| is on GitHub and publishes none | in a release that holds nothing else. `[toolchain] own_files` says which: `"one"`, the release `toolchain`, always brought to the current state; `"versions"`, one release `toolchain-vX.Y.Z` per version of the program | `scripts/update_toolchain stage` |
+| has no GitHub (local only, and local first until the upload) | in its Git: `git add --force toolchain/<folder>/<file>` | the commit |
+
+GitHub sets no limit on the whole size of releases or on their downloads, in a private repository neither; a Git
+repository should stay below 1 GB and takes no file above 100 MiB. That is why they lie in a release and not in Git.
+
+- **One or versions** is the user's preference (PRI-09). The agent asks when the first own file comes, and says what
+  each means: with `"one"` there is a single release, and an older state of the program can no longer be built once a
+  file it needs was replaced; with `"versions"` every version stays buildable, and each has a release. In autonomous
+  mode it is `"one"`, or `"versions"` once the project is shared. After a new version, `"versions"` needs `stage` again.
+  `stage` removes a file from the release `toolchain` only when no branch names it any more.
+- **When the project starts to publish releases,** nothing has to be chosen again: its releases carry the files from
+  then on, and `stage` removes the release `toolchain` as soon as a published version holds every file. Releases
+  `toolchain-vX.Y.Z` stay for the versions that need them (REL-05).
+- **When the project is shared,** the agent tells the user before it, in plain words: whoever builds the program with
+  Docker loads these files from the user's repository. If a file or its release is deleted, or the repository becomes
+  private or is renamed without GitHub's redirect, their build fails. So the releases with own files stay, others need
+  at least read access to them, and `"versions"` or releases are recommended, because `"one"` breaks the build of
+  every older state others have. The project's `docs/installation.md` says where these files come from. Redistributing
+  each file has to be allowed by its license (LIC-02).
+- **Size.** Every file has to be smaller than 2 GiB, and so has the archive of an architecture in a release `vX.Y.Z`
+  (REL-10); a larger one comes only from its source. For a file of 500 MiB or more its source is offered as the
+  alternative, a preference of the user; in autonomous mode it is fixed: from its source. In the project's Git a file
+  above 100 MiB rules out uploading the full history later (FIN-10).
 
 A file from its source loses only the archive guarantee: if the source disappears, that version can no longer be
 rebuilt (images already in `ghcr.io` and the `.tar` archives remain). The same holds for the packages of the lock
@@ -9864,9 +9986,10 @@ is unchanged (LIC-02).
 come from their source, loaded in `fetch`, never at container start.
 
 **Self-provided packages.** A package comes from PyPI or npm. What Aquarium itself provides instead, by the grounds in
-`docs/build.md`, is used as it comes with the template. In a program an agent provides a package itself (`from =
-"release"`) only when the user asks for it, unprompted, for that one package; it never does so on its own and never
-suggests it (STK-08, "Only on the user's own instruction"). Its license has to permit redistribution (LIC-02, REL-04).
+`docs/build.md`, is used as it comes with the template, from Aquarium's releases. In a program an agent provides a
+package itself (`from = "release"`) only when the user asks for it, unprompted, for that one package; it never does so
+on its own and never suggests it (STK-08, "Only on the user's own instruction"). The one exception is the temporary
+security fix of a package Aquarium provides, until Aquarium's fix replaces it (REL-02). Its license has to permit redistribution (LIC-02, REL-04).
 It is archived unmodified as a finished installable artifact (a wheel or binary per architecture, or built from the
 unmodified upstream source in a disposable container when no wheel exists, or when a wheel links a library in
 statically whose license asks for a shared one; the library of the Debian snapshot then goes into the group `runtime`
@@ -9877,34 +10000,38 @@ change beside the license, a test that fails without it and an ADR. Its `[[file]
 SHA-256 and `reason`, `[tool.uv.sources]` (with a comment in `pyproject.toml`) points exclusively to the local
 toolchain path with no fallback to the registry, `docs/build.md` lists every self-provided package with its fixed
 fields including an exit condition, and a structural test keeps `targets.toml`, `pyproject.toml` and `docs/build.md` in
-agreement. Security audits (`pip-audit`, `npm audit`) still check the package by name and version, and every package
-update reviews whether an exception can return to its registry.
+agreement. Security audits (`pip-audit`, `npm audit`) still check the package by name and version. Every package update
+reviews whether a package the project provides itself can return to its registry; those of Aquarium are reviewed by
+Aquarium (REL-02).
 
 **Why.** A dependable source already keeps every version; archiving it again costs storage and a release for every
-update. A source that may vanish needs an archive, and the zones keep that archive within the limits of Git and GitHub.
-For very large files, archiving every version costs storage and upload time out of proportion to the benefit for some
-users, so they choose; above 2 GiB per file GitHub leaves no choice. The full reasoning, with its costs, is in
+update. A source that may vanish needs an archive. One place for all of a project's own files, in the same form as
+Aquarium's, is easy to understand, to share and to clean up, and a release is the only place on GitHub without a limit
+on the whole size. For very large files, archiving every version costs upload time out of proportion to the benefit for
+some users, so they choose; above 2 GiB per file GitHub leaves no choice. The full reasoning, with its costs, is in
 `docs/build.md` (PRI-15).
 
-**Rejected alternatives.** "Always a release": overhead for files that have a dependable source or fit into Git.
-"Always Git": breaks GitHub's limits for larger sets. "Download large files at container start": the image would no
+**Rejected alternatives.** "A place by size, small files in Git and large ones in a release": two ways for one thing.
+"Always Git": breaks GitHub's limits for larger sets. "A new release with a date for every change, and one more for the
+sources": nobody can tell what they are for, and a project that publishes nothing hands out no image whose sources it
+owes (REL-04). "Copy Aquarium's files as well": REL-01. "Download large files at container start": the image would no
 longer be complete, and every start would depend on the source. "Git LFS": not available for template repositories
 (REL-01).
 
-**Applies when.** Setup step, adding a tool, file or model, upload, toolchain updates.
+**Applies when.** Adding a tool, file or model, providing or changing a package, sharing the project, the upload,
+toolchain updates.
 
 ---
 
-## REL-04 Mirrors of the base image and uv, and the Debian sources
+## REL-04 The Debian sources and the SBOMs
 
-**Rule.** `scripts/mirror_images` copies the Debian base image and the uv image by digest into the project's registry
-(`ghcr.io/<owner>/…`); without GitHub, `scripts/mirror_images --save` keeps a `.tar` per image and architecture in the
-local toolchain (SET-08). For
-every base image and Debian snapshot the attachment `…-sources.tar` of the release (REL-01) contains the Debian source
-packages of exactly the versions in the images that are handed out: the base image and the group `runtime`, not the
+**Rule.** For every base image and Debian snapshot the attachment `…-sources.tar` of the release (REL-01) contains the
+Debian source packages of exactly the versions in the images that are handed out: the base image and the group `runtime`, not the
 dev stage's groups and the compiler of `native`, which never leave the build machine; `…-sbom.tar.zst` holds an SBOM
-of the base image per architecture. The program's images refer to them. The source archives of npm packages under a weak copyleft license whose files the build uses go there
-too (`[npm_sources]` in `targets.toml`). This follows the usual interpretation of the license obligations and is not
+of the base image per architecture. The program's images refer to them. The source archives of npm packages under a
+weak copyleft license whose files the build uses go there too (`[npm_sources]` in `targets.toml`). They belong to the image a release hands out, so a project's release carries
+them itself; a project that publishes nothing hands out no image and needs no release for them. Whoever passes the
+image on another way passes them on too. This follows the usual interpretation of the license obligations and is not
 legal advice.
 
 **Why.** Distributing an image distributes every component of every layer, including the base's GPL components, which
@@ -9920,21 +10047,23 @@ and the archive does not promise to keep every version forever.
 
 ## REL-05 Old releases stay; deleting one is the user's decision
 
-**Rule.** Old releases stay with their attachments: older versions build from them, and handed-out images need their
-sources (REL-04). When the user wants to free space, or a new `toolchain-<date>` of a project that does not publish was
-uploaded, the agent lists the releases with their attachments, size and the program versions that need them (a
-release is needed while the `targets.toml` of a kept program version names it or takes its attachments, REL-01), and
-asks: keep all, or delete up to which version? It names which program versions would then no
-longer be buildable (their finished images stay available). It deletes only after an explicit yes (W1), and the choice
-goes into the decision log. In autonomous mode all versions are kept and the question is asked in the closing milestone
-(AUT-10). Archived files kept in Git are never deleted, because that would require rewriting history.
+**Rule.** Old releases stay with their attachments: older versions build from them, others may build a shared project
+from them (REL-03), and handed-out images need their sources (REL-04). When the user wants to free space, the agent
+lists the releases with their attachments, size and the program versions that need them, and asks: keep all, or delete
+up to which version? It names which program versions would then no longer be buildable, by the user and by everyone the
+project was shared with (their finished images stay available). It deletes only after an explicit yes (W1), and the
+choice goes into the decision log. In autonomous mode all versions are kept and the question is asked in the closing
+milestone (AUT-10). Archived files kept in Git are never deleted, because that would require rewriting history. Two
+things are no such decision: `stage` keeps the release `toolchain` at the current state, which the user chose with
+`own_files = "one"`, and a standards update removes the copies of Aquarium's files that older rules asked for, with the
+user's yes.
 
 **Why.** Old toolchains cost storage but keep old versions reproducible. Only the user can weigh that.
 
 **Rejected alternatives.** "Keep everything forever": storage grows without limit. "Delete automatically": an
 irreversible step without consent.
 
-**Applies when.** A new `toolchain-<date>` release, or the user's wish to free space.
+**Applies when.** The user's wish to free space.
 
 
 ---
@@ -10632,6 +10761,8 @@ gh attestation verify <file>.tar --repo <owner>/<program>           # public rep
 
 - REL-01: the toolchain attached to the draft with `scripts/update_toolchain release vX.Y.Z --confirm`, every
   attachment checked, before the draft is published.
+- With archived files of the project's own (REL-03): `scripts/update_toolchain stage` shows what the published version
+  made unnecessary, the staged files and the release `toolchain`; with the user's yes `--confirm` removes it.
 - The milestone report names the published version and its link; the next commit's "Current state" does too.
 
 > **File:** `.agents/skills/aquarium-release/references/guide-standards.md`
@@ -10692,7 +10823,8 @@ The agent recommends the update and asks; the user decides (REL-12). In the work
   MAJOR = the code needs a migration, planned as a milestone of its own. A PATCH or MINOR that fixes the code of
   Aquarium Core brings steps for the project (§5), named in the proposal.
 - **A security fix** under `### Code changes` comes first in the proposal, with what it closes for this program; the
-  recommendation is to load it now and carry out its step next.
+  recommendation is to load it now and carry out its step next. When the version fixes the issue of a temporary fix
+  (§3), the project has to take it: the proposal says so in one sentence.
 - **Only what concerns this project:** a new option for a pruned block, or for an AI tool the project does not use,
   is left out or named as such.
 - **The moment:** never in the middle of a step. The update is a step of its own in the current milestone, or the
@@ -10702,6 +10834,15 @@ The agent recommends the update and asks; the user decides (REL-12). In the work
 - The user's answer goes into `records/decisions.md`.
 
 ## 3. Applying it
+
+**Temporary security fixes go first (REL-02).** The open points in `AGENTS.md` "Current state" name them with their
+issue. `scripts/update_standards check` shows under "Issues fixed" the number of every issue the version closes. If the
+issue is among them, the agent takes the temporary commit back with `git revert` before `apply`, so that Aquarium's
+state comes without a conflict and replaces it completely. After the code changes (§5) it checks that the gap is really
+closed: with the audits, and where they do not see it, with the test or the check that showed it. Then the open point
+goes, and `scripts/update_toolchain stage --confirm` removes a file that was put online for it, with the user's yes
+(GIT-10). If the gap is still open, the agent closes it for the time being again and opens a new issue that names the
+old one. A temporary fix the version does not replace stays.
 
 After the user's yes, where the milestone's work goes (`main`, or with GitHub the milestone branch), with a clean
 working tree:
@@ -10790,7 +10931,8 @@ entry, each with the files, the change and how to check it.
   scripts/dev python scripts/generate_docs.py
   ```
 
-  A package only the project brings keeps its version. Where `git diff HEAD -- uv.lock frontend/package-lock.json` shows
+  A package only the project brings keeps its version, and so does one that came with Aquarium and that the project
+  itself has updated further than the new version did (REL-02). Where `git diff HEAD -- uv.lock frontend/package-lock.json` shows
   another one after the two locks, it is set back before the notices are written: `uv lock --upgrade-package
   <name>==<version>`; for npm `npm install --package-lock-only <name>@<version>`, which also writes the package into
   `frontend/package.json`. If it was not there before, that entry is taken out again and the lock command above runs once
@@ -10834,8 +10976,8 @@ scripts/update_standards decline 1.3.0
 
 ## 7. What is not part of it
 
-- Packages, Python, Node.js and the toolchain entries of `targets.toml` are not changed by a standards update. Newer
-  Aquarium entries for them are offered at package updates (REL-02, `aquarium-packages`).
+- `apply` itself changes no package, no Python or Node.js and no toolchain entry of `targets.toml`; they come with the
+  code changes of the version (§5). Other versions are package updates (REL-02, `aquarium-packages`).
 - The skills are never edited in the project: their `SHA256SUMS` would break and the next update would fail. A rule
   the user wants loosened goes the way of PRI-06; an improvement for everyone goes to the feedback channel (REV-05).
 
@@ -11951,7 +12093,7 @@ Three things matter most:
   it meanwhile; never through TinyDB itself (DAT-07).
 - **What must hold for every worker** is in the database or in Halo 2, which takes JSON and raw numbers only.
 - **The pair of extension and SQLite is fixed** in `config/build/targets.toml`; another SQLite stops the start. It
-  changes only with a standards update that tested it (`aquarium-packages`).
+  changes only with a standards update that tested it, except for a temporary security fix (`aquarium-packages`).
 
 ## 3. When it is not enough
 

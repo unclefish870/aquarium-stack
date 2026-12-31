@@ -1,8 +1,7 @@
 # Setup milestone (SET)
 
-The setup step M1-S1 turns the template into this project: it checks the start, decouples the project from the
-template's base image and toolchain, removes everything the project does not need, and names the project. Load this
-file together with the building blocks (`aquarium-architecture`), `aquarium-release` and `aquarium-container` for M1-S1.
+The setup step M1-S1 turns the template into this project: it checks the start, removes everything the project
+does not need, names the project, and says where its own files will lie. Load this file together with the building blocks (`aquarium-architecture`), `aquarium-release` and `aquarium-container` for M1-S1.
 
 Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies when**; a rule without **Applies when** always applies (PRI-10).
 
@@ -14,10 +13,10 @@ Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies w
 approval, on `main`, or with GitHub on the branch of milestone M1 (GIT-02, GIT-03), in this order:
 
 1. Check the start (SET-02).
-2. Decouple the base image (SET-08).
+2. Keep the images of the build by digest, without a copy (SET-08).
 3. Prune unused building blocks (SET-03), remove template-only files (SET-04) and pointer files of unused AI tools
    (SET-05).
-4. Decouple the toolchain (SET-07).
+4. Name the project's repository for its own files (SET-07).
 5. Add the copyright line (SET-09), set the program name (SET-10) and write the files for the deployment targets
    (SET-06).
 6. Create the documentation skeleton and fill the project-owned sections of `AGENTS.md` (SET-11).
@@ -109,7 +108,7 @@ replaced by the project README built from the template `.agents/skills/aquarium-
 `docs/` that speak only about the template (how Aquarium itself is developed, the choice of a template and its variants,
 the checks of the template's own repository) stand between the HTML comments `aquarium:begin template` and
 `aquarium:end template`, or end their line with the HTML comment `aquarium:template`. These markers have no name and
-stand nowhere else but in section 0 of `AGENTS.md`, the switch between developing Aquarium and building with it, and in
+stand nowhere else but in section 0 of `AGENTS.md`, the switch between building with Aquarium and developing it, and in
 `scripts/gates`, where each of the two is a `#` comment alone on its line. The start hook of that switch goes too: the
 keys that `settings` of `[template_only]` names in the agents' settings files.
 
@@ -185,72 +184,47 @@ everything they need, and the user can install from the first build on.
 
 ---
 
-## SET-07 Decouple the toolchain
+## SET-07 The files of Aquarium stay in Aquarium's releases
 
-**Rule.** A new project first builds with the Aquarium entries: its packages come from the registries anyway (CTR-05),
-but its archived files (the Playwright browser) come from the attachments of the Aquarium release. In the setup step the agent
-decouples it:
+**Rule.** A new project builds with the entries of Aquarium in `config/build/targets.toml`. Its packages come from the
+registries (CTR-05); the files without a dependable source, such as the Playwright browser and the packages Aquarium
+provides itself, come from the release of Aquarium the project is built with (`[standards]`), where
+`scripts/update_toolchain fetch` loads and checks them. The project makes no copy of them, neither in its Git nor in a
+release of its own.
 
-1. After pruning, remove every entry in `config/build/targets.toml` that is no longer needed; `scripts/prune` has
-   already removed the packages of the pruned blocks from `pyproject.toml` and `frontend/package.json` with their lock
-   files (SET-03).
-2. Store the remaining archived files according to `permissions`:
+In the setup step:
 
-| Variant | Where the archived files live |
-| --- | --- |
-| Local only | in the local Git repository, by the size zones of REL-03 |
-| Local first, then GitHub | in the local Git repository; at the upload, files outside the small zone move to the attachments of the next release (while the project does not publish: its own `toolchain-<date>`) or, in the large zones, to their source (REL-03); a file above 100 MiB in the history rules out uploading the full history (FIN-10) |
-| Full GitHub | small zone (every file below 50 MiB, the whole set below 100 MiB): directly in Git; otherwise the project's own toolchain release `toolchain-<date>` in its own repository, created with `scripts/update_toolchain upload` (W4, only with permission), or for the large zones the source (REL-03) |
+1. After pruning, no entry stays in `targets.toml` that is no longer needed; `scripts/prune` has already removed the
+   packages of the pruned blocks from `pyproject.toml` and `frontend/package.json` with their lock files (SET-03).
+2. `scripts/setup apply` writes the project's own repository as `[toolchain] repository` (`local/<name>` for local
+   only). It is the place for files the project later adds or changes itself, and only for these (REL-03).
 
-Files with a dependable source need nothing more. No Git LFS (GitHub templates do not support it). Afterward the
-project no longer depends on the Aquarium release. `scripts/setup apply` does this: no entry keeps the
-template's `release`; the archived files that go into Git are let in by `.gitignore` (the rest of `toolchain/` stays
-ignored), with the project's own repository as `[toolchain] repository` (`local/<name>` for local only); the other
-files go into the project's own release with `scripts/update_toolchain upload`, or, once it publishes, into the
-attachments of each of its releases (`release vX.Y.Z`, REL-01). On updates the agent offers to take
-over newer Aquarium entries (REL-02).
+**Why.** Every release of Aquarium, from the first one on, carries the complete toolchain of its state and stays
+(REL-01), so each version can be loaded there at any time. Every file is pinned by its SHA-256, so it makes no
+difference for safety who stores it. A copy in every project costs its owner storage, uploads and care.
 
-**Why.** A project that keeps building from someone else's release breaks the day that release changes or disappears.
-Decoupling makes the project self-sufficient while keeping the convenience of a ready-made start.
+**Rejected alternatives.** "Every project copies the files into its Git or a release of its own": the same files again
+and again, and releases in the project's repository that nobody can explain. "Load the files from their vendors": they
+are archived because their vendors make no promise to keep them.
 
-**Rejected alternatives.** "Keep using the Aquarium release": the project would depend on a repository it does not
-control. "Always put the archived files into Git": large sets make every clone slow and hit GitHub's file limits.
-
-**Applies when.** M1-S1; the upload part in the closing milestone of "local first".
+**Applies when.** M1-S1; every standards update.
 
 ---
 
-## SET-08 Decouple the base image
+## SET-08 The images of the build come from their official registries
 
-**Rule.** The project first uses the Aquarium copies of the Debian base image and of the uv image. Right at the start
-of the setup step the agent decouples them, keeping the same digests:
+**Rule.** The Debian base image and the uv image (with an external database also that of the database server) come from
+their official registries, pinned by digest in `config/build/targets.toml` and in the Dockerfile. A project makes no
+copy of them. `mirror` names Aquarium's copy with the same digest: when an official registry no longer has an image, the
+agent uses that name in place of the official one, with the digest unchanged, and says so.
 
-| Variant | Where the images live |
-| --- | --- |
-| Local only, and local first until the upload | `[toolchain] images = "local"`: one `.tar` per image and architecture in `toolchain/images/` (`scripts/mirror_images --save`), loaded before every build |
-| With GitHub | `[toolchain] images = "registry"`: mirrored into the project's own registry with `scripts/mirror_images --confirm` (W4, only with permission) |
+**Why.** The digest already guarantees the same image wherever it comes from, so a copy per project adds no safety; and
+the build needs PyPI, npm and the Debian snapshot from the network anyway.
 
-`scripts/setup apply` sets `[toolchain] images` and, for the local variants, keeps the images as files right away. A
-kept `.tar` holds the image's own index with its digest and the blobs of one architecture. The `.tar` files stay
-outside Git (Git ignores `toolchain/`, SET-07): another machine of the project keeps its own with
-`scripts/mirror_images --save`, which fetches them again by the same digests.
-`scripts/update_toolchain fetch` (which `scripts/dev` runs before every build, and the image gates) loads them into
-Docker for `docker run` and unpacks them as OCI layouts; the build takes the base image and uv from these layouts as
-named contexts under the exact `FROM` of the Dockerfile, because BuildKit asks the registry for an image pinned by
-digest even when Docker holds it. A missing or different file stops the build. The source packages and the SBOM of the
-base image (REL-04) go with it.
+**Rejected alternatives.** "Copy the images into the registry of every project, or keep them as files on every
+machine": storage and permissions for something Aquarium already keeps. "A tag without a digest": tags move.
 
-**Why.** Same reason as the toolchain (SET-07): the project must build without depending on the template repository.
-Keeping the digests guarantees that decoupling changes nothing in the image.
-
-**Rejected alternatives.** "Pull `debian` from Docker Hub and uv from its vendor's registry": tags move, and rate
-limits and availability are outside the project's control. "Commit the kept `.tar` files": an image with all its
-layers is large (about 100 MB for the base image and uv, several hundred with PostgreSQL), every new base image adds
-as much to the history for good, and GitHub refuses a push with a file over 100 MiB; the digests already pin the
-images, and the build needs PyPI, npm and the Debian snapshot from the network anyway.
-
-**Applies when.** M1-S1, and again after a new base image or uv (`scripts/mirror_images --save`); mirroring for
-"local first" happens at the upload (FIN-10).
+**Applies when.** M1-S1, a new base image or uv.
 
 ---
 

@@ -156,9 +156,8 @@ Never a download at the program's start, never a model hub's client in the progr
   `scripts/doctor` warns while it is missing, and `docs/installation.md` "Disk space and Docker's build cache" shows
   the entry. `docker system df` shows the size; `docker builder prune` and `docker image prune` cost a long rebuild
   and need the user's yes (`aquarium-security` §9).
-- **Offline:** BuildKit asks the registry for an image pinned by digest even when Docker holds it. With the images
-  kept as files (`[toolchain] images = "local"`), `scripts/mirror_images --load` unpacks them as layouts the build
-  takes by the same names; `scripts/dev` and the image gates do it themselves.
+- **Offline:** BuildKit asks the registry for an image pinned by digest even when Docker holds it, so a build needs the
+  network until its stages are in the cache.
 
 ## 6. When the build fails
 
@@ -167,7 +166,7 @@ Never a download at the program's start, never a model hub's client in the progr
 | `fetch: the Debian snapshot … cannot be reached` | snapshot.debian.org down or slow; it has no fallback by design | wait and build again; never another source |
 | `sha256sum: WARNING`, `fetch: … checksum` | a file changed at its source, or a download broke | load again; if the vendor replaced the file, the entry is wrong: find out why before changing the checksum |
 | `fetch: no Python archive for <arch>` | `[toolchain] architectures` has an architecture without its entries | `scripts/update_toolchain update` |
-| a missing or damaged file of `toolchain/` | the cache is incomplete, or another machine has not uploaded yet | `scripts/update_toolchain fetch`; for files in no release yet, `update` loads them |
+| a missing or damaged file of `toolchain/` | the cache is incomplete, or a new file of the project was not staged yet | `scripts/update_toolchain fetch`; for a file in no release yet, `scripts/update_toolchain stage` where the file is (REL-03) |
 | `native: <extension>.so needs <library>` | the extension links more than the C library | the source or the build flags changed; stop and report |
 | `native` stops at a warning in `src/native/scratchvfs.c` | a newer compiler or SQLite header finds something in Aquarium's own extension, which builds with `-Werror` | Aquarium Core: stop and report |
 | `ConfigError` `scratch_extension_missing` or `scratch_extension_not_loaded` in `build` | scratchvfs did not reach `/opt/aquarium/lib/`, or it does not load into the bundled SQLite | the stage `native` or the copy into the image changed; stop and report |

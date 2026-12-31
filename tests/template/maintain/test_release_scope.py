@@ -26,6 +26,8 @@ class Shell:
         issues = [
             {"number": 12, "title": "docs: b", "labels": [{"name": "docs"}, {"name": "bug"}]},
             {"number": 7, "title": "feat: a", "labels": []},
+            {"number": 15, "title": "fix: e", "labels": [{"name": "security"}]},
+            {"number": 16, "title": "Security: f", "labels": []},
         ]
         self.answers = {
             TAGS: "v1.9.0\nv1.10.0\nv1.11.0-rc.1\nvnext",
@@ -62,7 +64,9 @@ def test_the_scope_names_the_changes_by_type_the_core_and_every_open_issue() -> 
         "  other (1)",
         "    no type",
         "Code of Aquarium Core: changed (2 files)",
-        "Open issues: 2",
+        "Open issues: 4",
+        "  #15 fix: e [security]",
+        "  #16 Security: f [no label]",
         "  #7 feat: a [no label]",
         "  #12 docs: b [bug, docs]",
     ]

@@ -50,7 +50,7 @@ mounts the repository's shared Git folder, so Git, the hooks and the gates work 
 | --- | --- |
 | `git`; the Git hook, which starts the fast gates in the dev container | `pytest`, ruff, mypy, uv, npm, Vitest, Biome, Playwright, pre-commit |
 | `scripts/gates`: the code gates in the dev container, the image gates itself | `scripts/vue.py`, `scripts/licenses`, `scripts/generate_docs.py`, `scripts/migrations.py` |
-| `scripts/update_toolchain`, `scripts/mirror_images`, `scripts/doctor` | the program: `python3 -m app <command>` |
+| `scripts/update_toolchain`, `scripts/doctor` | the program: `python3 -m app <command>` |
 | `docker compose up` for the program | |
 | `scripts/finish secrets`, which must see `.secrets/` | |
 
@@ -94,9 +94,9 @@ Compose refuses without an extra permission, so `scripts/dev --prepare` builds i
   image without fetching or building, and skips silently without such a `python3`, when Docker is unavailable, when
   the dev image has not been built yet or when Docker does not answer within 20 seconds (a container that ran out of
   time is removed). Remaining lint findings are reported back to the agent so it fixes them before moving on.
-- **Start hook.** In Aquarium's own repository and its forks, `scripts/maintain/session_start.py` tells the agent at <!-- aquarium:template -->
-  the start of a session whether it develops Aquarium or builds a program with it, and which rules apply (section 0 <!-- aquarium:template -->
-  of `AGENTS.md`); the setup step removes it with its hooks. <!-- aquarium:template -->
+- **Start hook.** `scripts/maintain/session_start.py` tells the agent at the start of a session that this copy builds <!-- aquarium:template -->
+  a program, or, in a clone marked for it, that it develops Aquarium, and which rules apply (section 0 of `AGENTS.md`, <!-- aquarium:template -->
+  `CONTRIBUTING.md`, "Start"); the setup step removes it with its hooks. <!-- aquarium:template -->
 - **Locks.** In Aquarium's own repository, a push, a new pull request and a run by hand go through only when their <!-- aquarium:template -->
   state is green here (`scripts/maintain/check_push.py`, run by the `pre-push` hook), and the commands of an agent that <!-- aquarium:template -->
   go past the checks are refused (`scripts/maintain/guard_command.py`): `MAINTAINING.md`, "Locks". The setup step <!-- aquarium:template -->

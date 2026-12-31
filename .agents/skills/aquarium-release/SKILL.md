@@ -1,6 +1,6 @@
 ---
 name: aquarium-release
-description: "Versions, publishing and standards updates of an Aquarium program: a SemVer version at every milestone end, with changelog and tag; 0.0.0 through 0.x to the scope's version; breaking changes; CHANGELOG.md with git-cliff; publishing only if the project publishes; updating and rolling back a deployment; the toolchain in every release; open-source files; the update check, applying or declining a newer version, what is new. Use when: a milestone ends and gets its version; choosing or checking a version number; writing the changelog or a migration section; deciding whether a change is breaking; publishing a version or pre-release; the update check at session start or extension cycle; a newer Aquarium version is offered, applied or declined; a toolchain release was uploaded; a deployment is updated or rolled back. Not for: packages, Python, Node.js, toolchain (aquarium-packages); the image (aquarium-container); commits, branches, merges, permissions (aquarium-workflow); the closing checklist (aquarium-closing)."
+description: "Versions, publishing and standards updates of an Aquarium program: a SemVer version at every milestone end, with changelog and tag; 0.0.0 through 0.x to the scope's version; breaking changes; CHANGELOG.md with git-cliff; publishing only if the project publishes; updating and rolling back a deployment; the toolchain in every release; open-source files; the update check, applying or declining a newer version, what is new. Use when: a milestone ends and gets its version; choosing or checking a version number; writing the changelog or a migration section; deciding whether a change is breaking; publishing a version or pre-release; the update check at session start or extension cycle; a newer Aquarium version is offered, applied or declined; a deployment is updated or rolled back. Not for: packages, Python, Node.js, toolchain (aquarium-packages); the image (aquarium-container); commits, branches, merges, permissions (aquarium-workflow); the closing checklist (aquarium-closing)."
 license: MIT
 metadata:
   version: "1.6.0"
@@ -40,7 +40,8 @@ branches and permissions are in `aquarium-workflow`.
 | a milestone ends in a project that publishes | ask whether this version goes out, as a release or a pre-release; then publish with the user's yes | §6, [guide-publishing.md](references/guide-publishing.md) |
 | the session starts, an extension cycle starts | `scripts/update_standards check`; a newer version is proposed | §7, [guide-standards.md](references/guide-standards.md) |
 | the user says yes or no to a newer Aquarium version | `apply` (after `--dry-run`) or `decline`; then tell what is new | §7, [guide-standards.md](references/guide-standards.md) |
-| a new `toolchain-<date>` was uploaded, or the user wants space back | the keep/delete question (REL-05) | §8 |
+| the user wants space back | the keep/delete question (REL-05) | §8 |
+| the project gets a file without a dependable source or a changed package of its own, or is shared | one place for them, and what sharing means (REL-03) | §8 |
 | a deployment is updated, an update failed, the user wants the previous version | REL-09 and `docs/installation.md` | §9 |
 
 ## 2. Versions
@@ -84,6 +85,8 @@ After the positive functional check (GIT-05), in every variant and every mode:
    nothing.
 5. **In a project that does not publish, the archive:** the image of this commit named `localhost/<program>:X.Y.Z`
    and saved as `dist/<program>-X.Y.Z-<arch>.tar` for `docker load` on the system (CTR-14).
+6. **With own archived files and `own_files = "versions"`:** `scripts/update_toolchain stage --confirm` with the user's
+   go, since each version has a release of its own for them (REL-03).
 
 No version when the milestone brought only `chore(playground)` commits. Details and the cases in between:
 [guide-versions.md](references/guide-versions.md).
@@ -170,18 +173,22 @@ The conversation, the dry run, the report, links, new `AGENTS.md` blocks and the
 
 ## 8. The toolchain in the release
 
-Every release `vX.Y.Z` carries the toolchain of its state as six attachments: one archive per architecture with what
-the build takes, the source packages, the SBOMs, the list of every file and `SHA256SUMS` (REL-01, REL-03, REL-04).
-`scripts/update_toolchain release vX.Y.Z` bundles them and, with `--confirm` and the user's yes, attaches them to the
-draft the release workflow made; a published release is never changed. A project on GitHub that does not publish
-keeps its files outside the small zone in a `toolchain-<date>` of its own (`upload`, SET-07). Updating Python, the
-tools, the browser or the Debian snapshot is in `aquarium-packages`; a file for the image in `aquarium-container`.
+Every release of Aquarium carries the complete toolchain of its state, and a project loads Aquarium's files from there
+(REL-01, SET-07). A release `vX.Y.Z` of the project carries only the project's own archived files, one archive per
+architecture, and what the licenses ask of the image it hands out: the source packages and the SBOMs, with the list of
+every file and `SHA256SUMS` (REL-03, REL-04). `scripts/update_toolchain release vX.Y.Z` bundles them and, with
+`--confirm` and the user's yes, attaches them to the draft the release workflow made; a published release is never
+changed. A project on GitHub that does not publish keeps its own files in the release `toolchain`, or one
+`toolchain-vX.Y.Z` per version, as the user chooses (`stage`, REL-03); without own files there is none. Once it
+publishes, its releases take over, and `stage` removes the release `toolchain`. Before the project is shared, the agent
+tells the user that the `docker build` of others loads these files from the user's repository, so they must stay
+(REL-03). Updating Python, the tools, the browser or the Debian snapshot is in `aquarium-packages`; a file for the
+image in `aquarium-container`.
 
-Old releases stay. When a new `toolchain-<date>` was uploaded, or the user wants space back, the agent lists the
-releases with their attachments, size and the program versions that need them, and asks: keep all, or delete up to
-which version? It names the versions that would no longer be
-buildable, deletes only after an explicit yes, and records the choice (REL-05). In autonomous mode everything is kept
-and the question waits for the closing milestone. Archived files in Git are never deleted.
+Old releases stay. When the user wants space back, the agent lists the releases with their attachments, size and the
+program versions that need them, and asks: keep all, or delete up to which version? It names the versions that would no
+longer be buildable, deletes only after an explicit yes, and records the choice (REL-05). In autonomous mode everything
+is kept and the question waits for the closing milestone. Archived files in Git are never deleted.
 
 ## 9. Updating and rolling back a deployment
 
@@ -214,9 +221,9 @@ not exist.
 | Rule | In one sentence |
 | --- | --- |
 | REL-01 | Every release carries its toolchain: only files without a dependable source, as delivered, never changed |
-| REL-02 | Packages through the package managers and lock files; Dependabot; `update_toolchain` for the rest |
-| REL-03 | Every file from its source or an archive; the size zones of archived files; self-provided packages |
-| REL-04 | Mirrors of the base image and uv; the Debian sources of the handed-out images and SBOMs in the release |
+| REL-02 | Whose update it is: Aquarium's when its template has to be adapted, else the agent's; packages through the package managers and lock files; Dependabot; `update_toolchain` for the rest |
+| REL-03 | Every file from its source or an archive; the one place of a project's own archived files; self-provided packages |
+| REL-04 | The Debian sources of the handed-out images and SBOMs in the release |
 | REL-05 | Old releases stay; deleting up to a version only after the keep/delete question and a yes |
 | REL-06 | CI on every push, native runners for every chosen architecture |
 | REL-07 | Publishing only in a project that publishes, after the user's yes; the release workflow started for a tag |

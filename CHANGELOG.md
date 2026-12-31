@@ -13,8 +13,8 @@ Reef with its code and data. Aquarium Reef now runs up to 16 jobs at a time inst
 ### Security
 
 - **`psycopg` 3.3.11** no longer reads outside its memory when a malicious database server sends malformed values (Reef,
-  with an external PostgreSQL).
-- **`mcp` 2.4.1** refuses JSON that is nested too deeply before anything else reads it (Reef).
+  with an external PostgreSQL, #173).
+- **`mcp` 2.4.1** refuses JSON that is nested too deeply before anything else reads it (Reef, #173).
 - **`minimatch` 11.0.25** closes GHSA-p9q2-3w37-w9wr. It is only used in development and is not in the image.
 
 ### Added

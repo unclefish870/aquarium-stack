@@ -191,13 +191,6 @@ def _inner_command(kind: str, rel: str) -> list[str]:
     ]
 
 
-def _compose_files(root: Path) -> list[str]:
-    args = ["-f", "compose.dev.yaml"]
-    if (root / "toolchain/images/compose.dev.yaml").is_file():
-        args.extend(["-f", "toolchain/images/compose.dev.yaml"])
-    return args
-
-
 class _Deadline:
     """The end of the work of one call, `DEADLINE_SECONDS` after it started."""
 
@@ -216,7 +209,7 @@ def _dev_image_ready(root: Path, runner: Runner, deadline: _Deadline) -> bool:
     if shutil.which("docker") is None:
         return False
     config = runner(
-        ["docker", "compose", *_compose_files(root), "config", "--images", "dev"],
+        ["docker", "compose", "-f", "compose.dev.yaml", "config", "--images", "dev"],
         root,
         None,
         deadline.left(PROBE_SECONDS),
@@ -265,8 +258,19 @@ def run_check(  # noqa: PLR0913 - the file, its kind and the three seams of the 
     # A name of its own, so that a run that outlives its time can be removed: `--rm` is the
     # client's, which the timeout ends.
     name = f"agent-format-{os.getpid()}"
-    files = _compose_files(root)
-    cmd = ["docker", "compose", *files, "run", "--rm", "-T", "--name", name, "dev", *inner]
+    cmd = [
+        "docker",
+        "compose",
+        "-f",
+        "compose.dev.yaml",
+        "run",
+        "--rm",
+        "-T",
+        "--name",
+        name,
+        "dev",
+        *inner,
+    ]
     result = runner(cmd, root, host_env, deadline.left())
     if result.timed_out:
         runner(["docker", "rm", "-f", name], root, None, REMOVE_SECONDS)

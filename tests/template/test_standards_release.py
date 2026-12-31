@@ -8,7 +8,7 @@ import re
 import subprocess
 import tomllib
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
@@ -206,7 +206,7 @@ class _GitHub:
         self.pulls = pulls
         self.earlier = earlier
 
-    def commit(self, sha: str) -> tuple[str | None, int | None]:
+    def commit(self, sha: str) -> tuple[str | None, int | None, tuple[int, ...]]:
         subject = subprocess.run(  # noqa: S603 - fixed git call
             ["git", "log", "-1", "--format=%s", sha],  # noqa: S607
             cwd=self.root,
@@ -215,7 +215,8 @@ class _GitHub:
             text=True,
         ).stdout.strip()
         login = "grace" if "grace" in subject else "ada"
-        return login, self.pulls.get(subject)
+        pull = self.pulls.get(subject)
+        return login, pull, (pull + 100,) if pull else ()
 
     def contributed_before(self, login: str, ref: str) -> bool:  # noqa: ARG002 - GitHub's signature
         return login in self.earlier
@@ -832,7 +833,7 @@ def test_gh_cli_answers_none_when_gh_fails(monkeypatch: pytest.MonkeyPatch) -> N
 
     monkeypatch.setattr(subprocess, "run", failing)
     github = rel.GhCli("example/tpl")
-    assert github.commit("abc") == (None, None)
+    assert github.commit("abc") == (None, None, ())
     assert github.contributed_before("grace", "v1.0.0") is True
 
 
@@ -842,7 +843,8 @@ def test_gh_cli_reads_the_account_and_the_merged_pull_request(
     answers = {
         "repos/example/tpl/commits/abc": '{"author": {"login": "grace"}}',
         "repos/example/tpl/commits/abc/pulls": '[{"number": 9, "merged_at": null},'
-        ' {"number": 4, "merged_at": "2027-01-01T00:00:00Z"}]',
+        ' {"number": 4, "merged_at": "2027-01-01T00:00:00Z",'
+        ' "body": "Closes #12\\r\\nfixes: #7, see #8 and prefix #9"}]',
         "repos/example/tpl/commits?author=grace&sha=v1.0.0&per_page=1": "[]",
     }
 
@@ -851,7 +853,7 @@ def test_gh_cli_reads_the_account_and_the_merged_pull_request(
 
     monkeypatch.setattr(subprocess, "run", gh)
     github = rel.GhCli("example/tpl")
-    assert github.commit("abc") == ("grace", 4)
+    assert github.commit("abc") == ("grace", 4, (7, 12))
     assert github.contributed_before("grace", "v1.0.0") is False
 
 
@@ -928,6 +930,46 @@ def test_footers_squash_merges_and_odd_subjects_are_handled_as_cliff_does(tmp_pa
     assert line == "- Keep it by @grace in [#12](https://github.com/example/tpl/pull/12)"
 
 
+@pytest.mark.parametrize(
+    ("text", "closed"),
+    [
+        ("Closes #12\r\nfixes: #7, see #8 and prefix #9", (7, 12)),
+        ('<!-- Name the issue it closes: "Closes #123". -->\n\nResolves #4', (4,)),
+        ("Closes #4\n\n```\nCloses #5\n```\n\n~~~text\nfixes #6", (4,)),
+        ("The word `Closes #5` stands in the text; it fixes\n#6.", ()),
+    ],
+)
+def test_only_what_github_closes_counts(text: str, closed: tuple[int, ...]) -> None:
+    assert rel.closed_issues(text) == closed
+
+
+def test_the_page_names_every_fixed_issue_once_in_a_line_of_its_own() -> None:
+    first = rel.Commit("a" * 40, "Grace", "fix: a", login="grace", pull=12, closed=(5, 3))
+    second = replace(first, pull=13, closed=(3,))
+    release = replace(first, subject="chore(release): Aquarium 1.6.1", closed=(9,))
+    page = "https://github.com/example/tpl"
+    assert rel.issues_fixed([first, second, release], page) == (
+        f"**Issues fixed:** [#3]({page}/issues/3), [#5]({page}/issues/5)"
+    )
+    assert not rel.issues_fixed([replace(first, closed=())], page)
+
+
+@pytest.mark.parametrize(
+    ("entry", "problems"),
+    [
+        ("- **`mcp` 2.4.1** refuses nested JSON (#197).", 0),
+        ("- **`glob`** closes\n  GHSA-ph72-6qx5-m2gq.", 0),
+        ("- **`mcp` 2.4.1** refuses nested JSON.\n- Another one (#3).", 1),
+        ("* **`mcp` 2.4.1** refuses nested JSON (#12ab).", 1),
+        ("Nested JSON is refused.", 1),
+    ],
+)
+def test_a_security_fix_names_its_issue(entry: str, problems: int) -> None:
+    """REL-02: a project finds by it that its temporary fix can go."""
+    section = f"### Highlights\n\nNew.\n\n### Security\n\n{entry}\n\n### Fixed\n\n- No number.\n"
+    assert len(rel._unnumbered_fixes(section)) == problems
+
+
 def test_pre_releases_before_the_first_stable_release_are_the_first_release(
     tmp_path: Path,
 ) -> None:
@@ -976,7 +1018,7 @@ def test_gh_cli_gives_up_when_gh_is_missing_or_hangs(monkeypatch: pytest.MonkeyP
         raise subprocess.TimeoutExpired(args, 20)
 
     monkeypatch.setattr(subprocess, "run", hangs)
-    assert rel.GhCli("example/tpl", "v1.0.0", "v1.1.0").commit("abc") == (None, None)
+    assert rel.GhCli("example/tpl", "v1.0.0", "v1.1.0").commit("abc") == (None, None, ())
 
     def missing(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
         raise FileNotFoundError(args[0])
@@ -996,8 +1038,8 @@ def test_gh_cli_takes_the_accounts_from_one_comparison(monkeypatch: pytest.Monke
 
     monkeypatch.setattr(subprocess, "run", gh)
     github = rel.GhCli("example/tpl", "v1.0.0", "v1.1.0")
-    assert github.commit("abc") == ("grace", None)
-    assert github.commit("abc") == ("grace", None)
+    assert github.commit("abc") == ("grace", None, ())
+    assert github.commit("abc") == ("grace", None, ())
     compares = [c for c in calls if "--paginate" in c]
     assert len(compares) == 1
     assert "repos/example/tpl/compare/v1.0.0...v1.1.0?per_page=100" in compares[0]

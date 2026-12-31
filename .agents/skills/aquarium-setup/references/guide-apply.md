@@ -81,17 +81,15 @@ scripts/setup apply --from-plan records/plan.md --description "Keeps the househo
 ```
 
 The dry run writes nothing. It shows the program name, the version and the license it read, and lists the blocks,
-interface languages and pointer files it would prune, the files it would update, create and remove, and the archived
-files that would go into Git. The agent compares that against the plan line by line: every pruned block is one the
+interface languages and pointer files it would prune, and the files it would update, create and remove. The agent compares that against the plan line by line: every pruned block is one the
 plan does not keep, every kept pointer file belongs to a named AI tool, every removed GitHub file follows from
-`permissions` and `ci` (REL-11), the archived files fit the variant (SET-07). Anything unexpected is a wrong answer or
+`permissions` and `ci` (REL-11). Anything unexpected is a wrong answer or
 a wrong flag; it is cleared before the run, not after.
 
 Then the same command without `--dry-run`. On the host it runs in the dev container (`scripts/dev`), formats the
 files the pruning changed with ruff and Biome, relocks `uv.lock` and `package-lock.json` after the pruned packages and
 `uv.lock` once more for the project's name, version and architectures (the build installs it frozen), regenerates
-`THIRD_PARTY_NOTICES.md` and the reference data, and for local only and local first keeps the base image and uv as
-files on the host (`scripts/mirror_images --save`). It takes minutes, mostly for the locks.
+`THIRD_PARTY_NOTICES.md` and the reference data. It takes minutes, mostly for the locks.
 
 ## 5. Reading the report
 
@@ -100,10 +98,9 @@ setup (applied): myprog 0.0.0 (MIT)
   pruned blocks: backup-encryption, dashboard, example, example-db, external-access, …
   pruned languages: de
   pruned pointers: aider, copilot, cursor, gemini, qwen
-  updated: pyproject.toml, Dockerfile, config/build/targets.toml, LICENSE, README.md, AGENTS.md, .gitignore
+  updated: pyproject.toml, Dockerfile, config/build/targets.toml, LICENSE, README.md, AGENTS.md
   created: docs/functional-spec.md, docs/user-guide.md, …, records/standards-feedback.md
   removed: .github/workflows/ci.yml, .github/workflows/release.yml, .github/dependabot.yml, .github/zizmor.yml
-  archived files in Git: toolchain/tools/…, toolchain/wheels/…
   Aquarium Core state: recorded (.git/aquarium/core-green and mutation-green, QUA-14)
   leftover: <path>
   next: <what the agent does now>
@@ -135,12 +132,11 @@ setup (applied): myprog 0.0.0 (MIT)
 | `the Git variant is unknown` | `permissions` names none of the three variants | ask; then the flag |
 | `ci: whether the project uses the GitHub CI is unknown` | a project on GitHub without an answer to `ci` | the mandatory question (PLN-05); then the plan or `--ci yes\|no` |
 | `local only has no repository` | `--local-only` with `--repository` | one of the two is wrong; the plan decides |
-| `… is not a GitHub repository` | another Git host | the releases with the toolchain and the image mirrors need GitHub; with another host the project is local only (GIT-09) |
+| `… is not a GitHub repository` | another Git host | releases and staged files need GitHub (REL-01, REL-03); with another host the project is local only (GIT-09) |
 | `a pre-release is published, and local only publishes nothing` | scope and variant contradict each other | correct the plan with the user (PLN-19) |
 | `the interface is always English first, other languages follow` | `ui_languages` without English first | UI-15 |
 | `… is no language code Django knows` | a language the program cannot speak, or a typo | the code from `django.conf.locale.LANG_INFO` (UI-15, DOC-06) |
 | `the plan has no step that translates the interface into …` | a UI language besides English and German without its step | add the step to M1, naming its texts file (UI-15, PLN-05) |
-| `toolchain/… is missing; run scripts/update_toolchain fetch` | an archived file that goes into Git is not on this machine | `scripts/update_toolchain fetch`, then again |
 | `… failed with exit code …` | `uv lock` or `npm install` failed, mostly the network | fix the cause, run again |
 
 ## 7. Running it again

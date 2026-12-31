@@ -551,11 +551,6 @@ def test_the_setup_refuses_another_variant_and_writes_the_chat_anew(
     chat_package.write_knowledge(root)
     assert "Reef's.  #" in _knowledge(root)
 
-    for entry in tomllib.loads((root / prune.TARGETS_PATH).read_text("utf-8"))["file"]:
-        archived = root / "toolchain" / setup_tool.TOOLCHAIN_FOLDERS[entry["kind"]] / entry["name"]
-        archived.parent.mkdir(parents=True, exist_ok=True)
-        archived.touch()
-
     config = dataclasses.replace(config, variant=MADE_UP)
     report = setup_tool.apply_setup(root, config, relock=False, regenerate=False)
 

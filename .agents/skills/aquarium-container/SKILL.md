@@ -1,6 +1,6 @@
 ---
 name: aquarium-container
-description: "The image and environment of an Aquarium program: Docker on each host, the multi-stage Dockerfile (only fetch has network), adding a Debian package, tool or model file, the toolchain and mirrored base image, compose.yaml and its run settings (variables, secrets, volumes, user IDs, hardening), the dev container and scripts/dev, deployment files (Unraid, TrueNAS SCALE, Synology, Portainer, CasaOS, Docker Compose) and their start test, multi-arch images, delivery. Use when: changing the Dockerfile, .dockerignore, a Compose file, .devcontainer/ or config/build/targets.toml; adding anything the image must contain; adding a variable, a secret, a port or a mounted folder; writing or changing a file in deploy/; the build, dev container or container start fails; helping a user set up Docker on Windows, macOS or Linux. Not for: run time, logs, health, capacity, doctor (aquarium-operations), choosing a tool (aquarium-packages), where data lives in /config and /data (aquarium-data), publishing (aquarium-release)."
+description: "The image and environment of an Aquarium program: Docker on each host, the multi-stage Dockerfile (only fetch has network), adding a Debian package, tool or model file, the toolchain and the base image, compose.yaml and its run settings (variables, secrets, volumes, user IDs, hardening), the dev container and scripts/dev, deployment files (Unraid, TrueNAS SCALE, Synology, Portainer, CasaOS, Docker Compose) and their start test, multi-arch images, delivery. Use when: changing the Dockerfile, .dockerignore, a Compose file, .devcontainer/ or config/build/targets.toml; adding anything the image must contain; adding a variable, a secret, a port or a mounted folder; writing or changing a file in deploy/; the build, dev container or container start fails; helping a user set up Docker on Windows, macOS or Linux. Not for: run time, logs, health, capacity, doctor (aquarium-operations), choosing a tool (aquarium-packages), where data lives in /config and /data (aquarium-data), publishing (aquarium-release)."
 license: MIT
 metadata:
   version: "1.6.0"
@@ -47,12 +47,12 @@ package or tool to take, and its license, in `aquarium-packages`.
 | --- | --- | --- |
 | `Dockerfile` | the stages `uv`, `toolchain`, `fetch`, `system`, `native`, `deps`, `frontend`, `build`, `dev`, `runtime` | the agent, rarely; a new tool or file gets its own lines (§4) |
 | `.dockerignore` | an allow list: `*` first, then only what the Dockerfile copies or mounts | the agent, when the Dockerfile takes a new path (a test checks both agree) |
-| `config/build/targets.toml` | base image, uv, Python, tools, Debian snapshot and groups, every archived file with SHA-256 | `scripts/update_toolchain`, `scripts/mirror_images`; by hand only a version or a group |
+| `config/build/targets.toml` | base image, uv, Python, tools, Debian snapshot and groups, every archived file with SHA-256 | `scripts/update_toolchain`; by hand only a version or a group |
 | `compose.yaml` | the program as it runs on a target: one service `app` with the hardening | the agent with every run setting (§5) |
 | `compose.dev.yaml`, `.devcontainer/` | the dev container: the stage `dev`, the source at `/app`, the host user's ID | rarely |
 | `compose.database.yaml` | with the block `external-db`: the password as a Docker secret, PostgreSQL, MariaDB and MySQL in the profiles `postgres`, `mariadb` and `mysql` | the agent, with the block |
 | `config/build/environment.toml`, `.env.example` | every value a user may put into `.env`, with its help, type and default | the agent, with every new variable (a test compares them with `compose.yaml`) |
-| `toolchain/` | the local cache of archived files (browser, source archives, kept images); ignored by Git but its `README.md` and `.dockerignore` | `scripts/update_toolchain fetch`, which `scripts/dev` runs |
+| `toolchain/` | the local cache of archived files (browser, source archives); ignored by Git but its `README.md` and `.dockerignore` | `scripts/update_toolchain fetch`, which `scripts/dev` runs |
 | `deploy/<target>/` | one file per deployment target the user chose (SET-06) | the agent, in the setup step and with every run setting (§7) |
 
 ## 3. The stages
@@ -91,7 +91,7 @@ Reading, changing and checking the Dockerfile: [guide-image.md](references/guide
 | a library or program from Debian | its name in the group `runtime` of `[debian_packages]`, or a new group for the dev stage; `scripts/update_toolchain update` | `system` (and so every stage), or `dev` only |
 | a program from its vendor | `scripts/update_toolchain add --tool <name> --arch <arch> --license <SPDX> --version <v> <url>` once per architecture (`--arch any` for one file; from its source by default), then a `RUN --network=none` in `build` that unpacks it from `/fetch/tools/` to `/opt/aquarium/bin/`, its license to `/opt/aquarium/licenses/<name>/`; the license inventory lists it from its entry | the image, called by its absolute path through the tool runner |
 | a model file | as a program, with `--kind model`; it arrives in `/fetch/models/` | `build`, read-only under `/opt/aquarium` |
-| a file without a dependable source | `--from release`; archived by the size zones (REL-03) | through the build context `toolchain` |
+| a file without a dependable source | `--from release`; then `stage` (REL-03) | through the build context `toolchain` |
 
 Then: build (`scripts/dev true` builds the dev stage; the image through `docker compose build` or the image gates),
 check that the program finds it, write its wrapper and its row in `docs/security.md` (`aquarium-security`), and its
@@ -130,7 +130,7 @@ Walk-through of `compose.yaml`, adding each kind, volumes and owners, troublesho
   it loads missing toolchain files, rebuilds the stage `dev` when its inputs changed and activates the Git hooks.
   Inside the dev container it runs the command directly.
 - **On the host:** `scripts/gates` (it starts the code gates in the dev container and runs the image gates with the
-  host's Docker), `scripts/update_toolchain`, `scripts/mirror_images`, `scripts/doctor`, `scripts/finish secrets`, Git.
+  host's Docker), `scripts/update_toolchain`, `scripts/doctor`, `scripts/finish secrets`, Git.
   **In the dev container:** Python, uv, npm, pytest, ruff, mypy, Vitest, Biome, gitleaks, Playwright.
 - **No Docker socket in the dev container**, never; `.secrets/` is covered by an empty `tmpfs` there (SEC-06).
 - **The interface with hot reload:** `scripts/dev scripts/vue.py dev`, on `127.0.0.1:5173` only.
@@ -186,8 +186,7 @@ on the system (CTR-14). Publishing needs the user's yes every time (GIT-10); the
 | `docker compose logs -f app`, `docker compose ps` | the log; the state and health |
 | `docker compose -f <file> config --quiet` | validates a Compose file without printing its values |
 | `docker history <image>`, `docker image inspect <image>` | layers and sizes; user, labels, health check |
-| `scripts/update_toolchain fetch\|verify\|update\|add\|upload` | the archived files; after a new version; a new tool; the upload (only with permission) |
-| `scripts/mirror_images --save\|--load\|--confirm` | base image and uv as files or in the project's registry (SET-08) |
+| `scripts/update_toolchain fetch\|verify\|update\|add\|stage` | the archived files; after a new version; a new tool; the project's own files into their release (only with permission) |
 | `scripts/gates check`, `verify`, `full` | the code gates, and on the host the image gates |
 | `scripts/doctor` | checks the host before the first start (`aquarium-operations`) |
 
@@ -196,7 +195,7 @@ on the system (CTR-14). Publishing needs the user's yes every time (GIT-10); the
 | Rule | In one sentence |
 | --- | --- |
 | CTR-01 | A Linux environment with Docker: Linux as it is, WSL2 on Windows, a Linux VM on macOS, presented as equals |
-| CTR-02 | Every stage on `debian:13-slim` by digest; uv from its image by digest; the project's own mirrors |
+| CTR-02 | Every stage on `debian:13-slim` by digest; uv from its image by digest |
 | CTR-03 | Python from python-build-standalone, checked; the runtime leaves out `_dbm` and Tk |
 | CTR-04 | The fixed stages; only `fetch` has network; the final stage only copies; no pip, uv, compiler or curl in the image |
 | CTR-05 | Install only what is pinned and checked, after 5 days of waiting; no fallback source; Debian groups |

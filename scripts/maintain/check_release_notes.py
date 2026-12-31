@@ -12,6 +12,9 @@ points; `publish` checks the page of the draft once more. Nobody writes or chang
 - Every line of a group of commits names its account and its pull request:
   `- <change> by @<account> in [#<n>](<link>)`. The sections written by hand are free, and so is
   every section of the first release, which has no commits to group yet.
+- Below the changes, one line names every issue the release fixed, when there are some:
+  `**Issues fixed:** [#<n>](<link>), …`. It is an addition: the lines of the changes stay as they
+  are.
 - Under "New Contributors", every line names the account and the pull request. An account may be
   a bot of GitHub (`@dependabot[bot]`).
 - The page leaves no trace (scripts/maintain/traces.py).
@@ -44,6 +47,7 @@ _PARTS = (
     "**Release kind:** `",
     "## Highlights",
     "## What's Changed",
+    "**Issues fixed:** ",
     "## New Contributors",
     "**Full Changelog:** ",
     "All versions: ",
@@ -52,8 +56,9 @@ _PARTS = (
     "## Verify",
     "## Release checks",
 )
-# Only a release with a first contribution welcomes someone; the first release updates nothing.
-_SOMETIMES = {"## New Contributors", "## Updating an existing project"}
+# Only a release that fixed issues names them, and only one with a first contribution welcomes
+# someone; the first release updates nothing.
+_SOMETIMES = {"**Issues fixed:** ", "## New Contributors", "## Updating an existing project"}
 _WRITTEN = ("Security", "Migration", "Code changes")
 _FENCE = re.compile(r"^\s*(?:```|~~~)")
 _INTRODUCTION = re.compile(r"\bAquarium is an?\b")
@@ -61,6 +66,8 @@ _FIRST = re.compile(r"^\*\*Release kind:\*\* `first`", re.MULTILINE)
 _ACCOUNT = r"@[\w-]+(?:\[bot\])?"  # an account, or a bot of GitHub such as @dependabot[bot]
 _PULL = r"\[#\d+\]\(https://github\.com/[^)]+/pull/\d+\)"
 _CHANGE = re.compile(rf"^- .+ by {_ACCOUNT} in {_PULL}$")
+_ISSUE = r"\[#\d+\]\(https://github\.com/[^)]+/issues/\d+\)"
+_FIXED = re.compile(rf"^\*\*Issues fixed:\*\* {_ISSUE}(?:, {_ISSUE})*$")
 _CONTRIBUTOR = re.compile(rf"^- {_ACCOUNT} made their first contribution in {_PULL}$")
 
 
@@ -131,6 +138,8 @@ def problems(notes: str, commit_groups: list[str]) -> list[str]:
             section, subsection = line[3:].strip(), ""
         elif line.startswith("### "):
             subsection = line[4:].strip()
+        elif line.startswith("**Issues fixed:** ") and not _FIXED.match(line):
+            found.append(f"line {number}: names an issue without its link: {line}")
         elif not line.startswith("- "):
             continue
         elif section == "What's Changed" and subsection in commit_groups:

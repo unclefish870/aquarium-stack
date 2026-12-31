@@ -3,11 +3,10 @@
 Started by `scripts/update_toolchain update` and `add`. Python and npm packages are not part of it:
 uv.lock and frontend/package-lock.json pin them, and the build installs them from PyPI and npm; the
 Debian packages come from the snapshot named in [debian_packages]. What stays is checked here
-against the checksum its vendor publishes and entered in config/build/targets.toml. Files that did
-not change keep their release (REL-01); new files have none until they are uploaded. A file whose
-source URL did not change must keep its checksum. Where the build takes a file from (`from`, REL-03)
-is the project's choice and stays, also for a new version of the same tool. Only the architectures
-in [toolchain] architectures are loaded (PLN-02).
+against the checksum its vendor publishes and entered in config/build/targets.toml. A file
+whose source URL did not change must keep its checksum. Where the build takes a file from (`from`,
+REL-03) is the project's choice and stays, also for a new version of the same tool. Only the
+architectures in [toolchain] architectures are loaded (PLN-02).
 
 tools: the programs in [tools] and Python in [python], checked against the SHA-256 that GitHub
     shows for the vendor's release asset, or Node.js's SHASUMS256.txt. Entries of other tools,
@@ -40,11 +39,6 @@ inventory: config/build/debian_runtime.toml, the Debian packages of the runtime 
     texts are kept once. scripts/licenses.py reads only these files, so the notices are the same
     on every machine and architecture.
 
-split-image: one OCI archive per architecture from a `docker save` of an image pinned by digest
-    (SET-08, local only and local first; scripts/mirror_images --save runs it): its root is the
-    image's own index with that digest, named so that `docker load` files it under it, and only
-    the blobs of that architecture. Every blob is checked against its digest.
-
 add: a file the project brings itself, such as a program behind a tool adapter or a model file:
     loaded from its https source, checked against the vendor's SHA-256 when one is given
     (recorded on first download otherwise), and entered as a file of its own tool; a program
@@ -55,7 +49,8 @@ add: a file the project brings itself, such as a program behind a tool adapter o
 
 bundle: the attachments of the release vX.Y.Z (REL-01, REL-04): one archive per architecture
     with what the build takes from the release, the source packages, the SBOMs, the list of every
-    file and SHA256SUMS; the files go in unchanged (scripts/update_toolchain release).
+    file and SHA256SUMS; the files go in unchanged (scripts/update_toolchain release). A project
+    leaves out what `--elsewhere` lists: the files of the release of Aquarium it is built with.
 
 Usage:
     python scripts/toolchain.py update [tools] [sources] [inventory]   (all if none named)
@@ -64,8 +59,6 @@ Usage:
     python scripts/toolchain.py add --kind source --tool <name> --arch any --version <v>
         [--sha256 <hex>] <https url>
     python scripts/toolchain.py bundle --name <name> --version X.Y.Z --out <folder>
-    python scripts/toolchain.py split-image --archive <saved.tar> --image <name:tag@digest>
-        --arch x86_64|aarch64 --out <file.tar>
 """
 
 import argparse
@@ -184,7 +177,8 @@ FOLDERS = {
     "source": "sources",
     "sbom": "sources",
 }
-# Size zones of REL-03: large files may come directly from their source, very large ones must.
+# From LARGE on the source is offered as the alternative to a release, from VERY_LARGE on it is the
+# only way (REL-03).
 LARGE = 500 * 2**20
 VERY_LARGE = 2 * 2**30
 SNAPSHOT = "https://snapshot.debian.org/archive/{archive}/{snapshot}/"
@@ -201,6 +195,7 @@ PYTHON_DOWNLOADS = (
     "https://raw.githubusercontent.com/astral-sh/python-build-standalone/{build}/"
     "pythonbuild/downloads.json"
 )
+# <package>-<version>-<python>-<abi>-<platform>.whl
 WHEEL_NAME = re.compile(
     r"^(?P<name>[^-]+)-(?P<version>[^-]+)(?:-\d[^-]*)?"
     r"-(?P<python>[^-]+)-(?P<abi>[^-]+)-(?P<platform>[^-]+)\.whl$"
@@ -354,7 +349,6 @@ class Recorded:
 
     def __init__(self, entries: list[dict[str, Any]]) -> None:
         """Index the entries by name and checksum, by source, and where the build takes them."""
-        self.release = {(e["name"], e["sha256"]): e["release"] for e in entries if "release" in e}
         self.by_source = {e["source"]: e["sha256"] for e in entries}
         self.origin = {e["name"]: e["from"] for e in entries}
         self.origin_of = {key: e["from"] for e in entries if (key := identity(e))}
@@ -372,7 +366,7 @@ class Recorded:
         return self.expected(source, published)
 
     def entry(self, fields: dict[str, Any]) -> dict[str, Any]:
-        """Complete a new entry with `from` and, for an unchanged file, its release.
+        """Complete a new entry with `from`.
 
         `from` is the project's choice (REL-03): it stays for the same file and for a new version
         of the same tool; a new file goes into the release.
@@ -380,10 +374,7 @@ class Recorded:
         origin = self.origin.get(fields["name"])
         if origin is None and (key := identity(fields)):
             origin = self.origin_of.get(key)
-        entry = {**fields, "from": origin or "release"}
-        if entry["from"] != "source" and (fields["name"], fields["sha256"]) in self.release:
-            entry["release"] = self.release[(fields["name"], fields["sha256"])]
-        return entry
+        return {**fields, "from": origin or "release"}
 
 
 # --- tools, browser, Python ------------------------------------------------------------------
@@ -1638,92 +1629,6 @@ def update_bundled() -> None:
     )
 
 
-# --- images kept as files (SET-08) -----------------------------------------------------------
-
-
-def image_name(reference: str) -> str:
-    """Return the name `docker load` files an image under: `repository@digest`, normalized.
-
-    `debian:13-slim@sha256:…` is `docker.io/library/debian@sha256:…`, as Docker spells it.
-    """
-    repository, _, digest = reference.partition("@")
-    first, _, rest = repository.partition("/")
-    if not rest:
-        repository = f"docker.io/library/{repository}"
-    elif "." not in first and ":" not in first and first != "localhost":
-        repository = f"docker.io/{repository}"
-    last = repository.rsplit("/", 1)
-    if ":" in last[-1]:
-        repository = f"{last[0]}/{last[-1].split(':', 1)[0]}"
-    return f"{repository}@{digest}"
-
-
-def oci_blobs(archive: tarfile.TarFile) -> dict[str, bytes]:
-    """Return the blobs of an OCI archive by digest, each checked against it."""
-    blobs = {}
-    for member in archive:
-        stream = archive.extractfile(member) if member.name.startswith("blobs/sha256/") else None
-        if stream is None:
-            continue
-        data = stream.read()
-        digest = "sha256:" + member.name.rsplit("/", 1)[1]
-        if f"sha256:{hashlib.sha256(data).hexdigest()}" != digest:
-            sys.exit(f"toolchain: the blob {digest} does not match its digest")
-        blobs[digest] = data
-    return blobs
-
-
-def split_image(archive: Path, reference: str, arch: str, out: Path) -> int:
-    """Write the OCI archive of one architecture of an image (SET-08); return how many blobs."""
-    digest = reference.rpartition("@")[2]
-    with tarfile.open(archive) as saved:
-        blobs = oci_blobs(saved)
-        root = json.load(saved.extractfile("index.json"))  # type: ignore[arg-type]  # an image archive always holds `index.json`
-    top = next((m for m in root.get("manifests", []) if m.get("digest") == digest), None)
-    if top is None or digest not in blobs:
-        sys.exit(f"toolchain: {archive.name} does not hold the image {reference}")
-    index = json.loads(blobs[digest])
-    platform = DEB_ARCHITECTURES[arch]
-    own = [m for m in index["manifests"] if m.get("platform", {}).get("architecture") == platform]
-    subjects = {m["digest"] for m in own}
-    # The attestation of a platform (provenance, SBOM) names it as its subject; it comes along.
-    notes = [
-        m
-        for m in index["manifests"]
-        if m.get("annotations", {}).get("vnd.docker.reference.digest") in subjects
-        and m["digest"] in blobs
-    ]
-    if not own or own[0]["digest"] not in blobs:
-        sys.exit(f"toolchain: {archive.name} lacks the {arch} image of {reference}; pull it first")
-    keep = {digest}
-    for manifest in own + notes:
-        keep.add(manifest["digest"])
-        document = json.loads(blobs[manifest["digest"]])
-        keep |= {part["digest"] for part in [document["config"], *document.get("layers", [])]}
-    if missing := sorted(keep - blobs.keys()):
-        sys.exit(f"toolchain: {archive.name} lacks {', '.join(missing)} of {reference}")
-    name = image_name(reference)
-    annotations = {"io.containerd.image.name": name, "org.opencontainers.image.ref.name": name}
-    layout = {
-        "schemaVersion": 2,
-        "mediaType": "application/vnd.oci.image.index.v1+json",
-        "manifests": [{**top, "annotations": {**top.get("annotations", {}), **annotations}}],
-    }
-    files = {
-        "oci-layout": b'{"imageLayoutVersion":"1.0.0"}',
-        "index.json": json.dumps(layout, sort_keys=True).encode(),
-        **{f"blobs/sha256/{d.removeprefix('sha256:')}": blobs[d] for d in sorted(keep)},
-    }
-    part = out.with_name(f".{out.name}.part")
-    with tarfile.open(part, "w") as tar:
-        for path, data in files.items():
-            info = tarfile.TarInfo(path)
-            info.size, info.mode = len(data), 0o644
-            tar.addfile(info, io.BytesIO(data))
-    part.replace(out)
-    return len(keep)
-
-
 # --- files the project adds ------------------------------------------------------------------
 
 
@@ -1770,6 +1675,16 @@ def source_checks(args: argparse.Namespace, entries: list[dict[str, Any]]) -> No
         )
 
 
+def provided_checks(args: argparse.Namespace, name: str) -> None:
+    """Stop unless a package or file the project provides itself is entered as one (REL-03)."""
+    if args.kind == "wheel" and not (args.reason and WHEEL_NAME.fullmatch(name)):
+        sys.exit("toolchain: a package needs --reason and the file name of a wheel (REL-03)")
+    if args.file and (args.kind == "source" or args.origin == "source"):
+        sys.exit("toolchain: a file of this computer has no source to load it from; see --from")
+    if args.kind in {"wheel", "license"} and args.origin == "source":
+        sys.exit("toolchain: a package the project provides comes from a release; drop --from")
+
+
 def checked_addition(args: argparse.Namespace) -> tuple[str, list[dict[str, Any]]]:
     """Stop on what would break the toolchain; return the file's name and the entries."""
     if args.tool in MANAGED_TOOLS:
@@ -1781,50 +1696,94 @@ def checked_addition(args: argparse.Namespace) -> tuple[str, list[dict[str, Any]
     if args.arch != "any" and args.arch not in ARCHITECTURES:
         sys.exit(f"toolchain: {args.arch} is not in [toolchain] architectures")
     name = Path(urllib.parse.unquote(urllib.parse.urlparse(args.url).path)).name
+    name = args.file.name if args.file else name
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+~-]*", name):
-        sys.exit(f"toolchain: {args.url} names no file, or one with unusual characters")
+        sys.exit(
+            f"toolchain: {args.file or args.url} names no file, or one with unusual characters"
+        )
     entries = tomllib.loads(TARGETS.read_text(encoding="utf-8"))["file"]
     if any(e["name"] == name for e in entries):
         sys.exit(f"toolchain: {name} is in targets.toml already")
     if args.kind == "tool" and not (args.license and args.version):
         sys.exit("toolchain: a program needs --license and --version (LIC-01)")
+    provided_checks(args, name)
     if args.kind == "source":
         source_checks(args, entries)
     return name, entries
 
 
+def keep_file(folder: Path, file: Path, expected: str | None) -> tuple[str, int]:
+    """Put a file the project built itself into its folder of toolchain/; its SHA-256 and size."""
+    if not file.is_file():
+        sys.exit(f"toolchain: {file} is no file")
+    digest = sha256(file)
+    if expected not in {None, digest}:
+        sys.exit(f"toolchain: {file} does not match its SHA-256")
+    target = folder / file.name
+    if file.resolve() != target.resolve():
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, target)
+    return digest, target.stat().st_size
+
+
+def of_another_version(entry: dict[str, Any], tool: str, version: str) -> bool:
+    """Whether an entry is a wheel of this package, or its license, in another version."""
+    if entry["kind"] not in {"wheel", "license"} or entry.get("tool") != tool:
+        return False
+    if entry["kind"] == "wheel":
+        wheel = WHEEL_NAME.fullmatch(entry["name"])
+        return wheel is None or wheel["version"] != version
+    return not re.search(rf"-{re.escape(version)}\.[A-Z]", entry["name"])  # <package>-<v>.LICENSE
+
+
 def check_size(name: str, size: int, origin: str) -> None:
-    """Stop for a file too large for a release; name the large zone (REL-03, REL-10)."""
+    """Stop for a file too large for a release; name the way for a large one (REL-03, REL-10)."""
     if size >= VERY_LARGE and origin == "sources":
         sys.exit(f"toolchain: {name} is 2 GiB or larger; GitHub takes no such file (REL-10)")
     if size >= VERY_LARGE and origin != "source":
         sys.exit(f"toolchain: {name} is 2 GiB or larger; add it with --from source (REL-03)")
     if LARGE <= size < VERY_LARGE and origin == "release":
-        log(f"{name} is in the large zone; --from source is the owner's alternative (REL-03)")
+        log(f"{name} is 500 MiB or larger; the user may prefer --from source (REL-03)")
 
 
 def add_file(args: argparse.Namespace) -> None:
     """Load a file the project brings itself, record its SHA-256 and size, and write its entry."""
     name, entries = checked_addition(args)
+    provided = args.file or args.kind in {"wheel", "license"}
     origin = "sources" if args.kind == "source" else args.origin or "source"
+    origin = "release" if provided else origin
     expected = args.sha256.lower() if args.sha256 else None
-    digest, size = store(TOOLCHAIN / FOLDERS[args.kind], name, args.url, expected)
-    if expected is None:
+    folder = TOOLCHAIN / FOLDERS[args.kind]
+    if args.file:
+        digest, size = keep_file(folder, args.file, expected)
+    else:
+        digest, size = store(folder, name, args.url, expected)
+    if expected is None and not args.file:
         log(f"{name}: SHA-256 {digest} recorded; compare it with the one the vendor publishes")
     check_size(name, size, origin)
     new = {"name": name, "kind": args.kind, "tool": args.tool, "arch": args.arch, "sha256": digest}
     new |= {"size": size, "source": args.url, "from": origin}
     if args.license:  # a vendor program of the runtime image: into the license inventory (LIC-01)
         new |= {"license": args.license, "version": args.version or ""}
+    if args.reason:  # why the project provides it itself; the whole of it is in docs/build.md
+        new |= {"reason": f"{args.reason} (docs/build.md)"}
     own = [e for e in entries if e["kind"] == args.kind and e.get("tool") == args.tool]
+    kinds: tuple[str, ...] = (args.kind,)
+    if args.kind == "wheel":  # one version of a package: the files of another one go
+        kinds = ("wheel", "license")
+        own = [e for e in entries if e["kind"] in kinds and e.get("tool") == args.tool]
+        for old in [e for e in own if of_another_version(e, args.tool, name.split("-")[1])]:
+            log(f"{old['name']}: the entry of another version of {args.tool} goes")
+            own.remove(old)
     if args.kind == "source":  # the source of exactly the shipped version (LIC-04)
         new |= {"version": args.version}
         for old in own:
             if old.get("version") != args.version:
                 log(f"{old['name']}: the source of {args.tool} {old.get('version')} goes")
         own = [e for e in own if e.get("version") == args.version]
-    write_entries((args.kind,), [*own, new], frozenset({args.tool}))
-    log(f"{name} entered for {args.tool} ({args.arch}); it goes with the next release (REL-01)")
+    write_entries(kinds, [*own, new], frozenset({args.tool}))
+    way = "; now `scripts/update_toolchain stage` (REL-03)" if origin == "release" else ""
+    log(f"{name} entered for {args.tool} ({args.arch}){way}")
 
 
 # --- the attachments of a release ------------------------------------------------------------
@@ -1845,16 +1804,26 @@ def _tar(path: Path, members: list[dict[str, Any]], *, zst: bool = False) -> Non
                 archive.addfile(info, content)
 
 
-def bundle(name: str, version: str, out: Path) -> list[Path]:
+def bundle(name: str, version: str, out: Path, elsewhere: Path | None = None) -> list[Path]:
     """The attachments of the release vX.Y.Z: every file of the toolchain, bundled (REL-01, REL-04).
 
     One archive per architecture with what the build takes from the release (`from = "release"`;
     `fetch` loads only its own), the source packages, the SBOMs (zstd, they are text), the list of
     every file and `SHA256SUMS` of the attachments. Every file must be in `toolchain/` as its entry
     says; the files go into the archives unchanged.
+
+    `elsewhere` lists the files the release of Aquarium holds ("name size sha256" per line): a
+    project takes them from there and leaves them out, but not the sources and SBOMs, which belong
+    to the image it hands out. An archive without a file is left out too.
     """
+    held = set(elsewhere.read_text(encoding="utf-8").splitlines()) if elsewhere else set()
     entries = tomllib.loads(TARGETS.read_text(encoding="utf-8"))["file"]
-    bundled = [e for e in entries if e["from"] in {"release", "sources"}]
+    bundled = [
+        e
+        for e in entries
+        if e["from"] == "sources"
+        or (e["from"] == "release" and f"{e['name']} {e['size']} {e['sha256']}" not in held)
+    ]
     bad = [
         e["name"]
         for e in bundled
@@ -1877,6 +1846,8 @@ def bundle(name: str, version: str, out: Path) -> list[Path]:
         e for e in bundled if e["from"] == "sources" and e["kind"] != "sbom"
     ]
     archives[f"{prefix}-sbom.tar.zst"] = [e for e in bundled if e["kind"] == "sbom"]
+    if held:
+        archives = {archive: members for archive, members in archives.items() if members}
     written = []
     for archive, members in archives.items():
         _tar(out / archive, members, zst=archive.endswith(".zst"))
@@ -1930,7 +1901,7 @@ def update(parts: list[str]) -> None:
 
 
 def main() -> None:
-    """Run `update`, `add`, `bundle` or `split-image`."""
+    """Run `update`, `add` or `bundle`."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     parts = commands.add_parser("update", help="bring the toolchain to the pins and versions")
@@ -1945,6 +1916,8 @@ def main() -> None:
     add.add_argument("--from", dest="origin", choices=["release", "source"])
     add.add_argument("--license", type=matching(r"[A-Za-z0-9.+() -]+"))
     add.add_argument("--version", type=matching(r"[A-Za-z0-9][A-Za-z0-9._+~-]*"))
+    add.add_argument("--reason", type=matching(r'[^"\\\n]+'))
+    add.add_argument("--file", type=Path)
     add.add_argument("url", type=matching(r'https://[^\s"\\]+'))
     bundled = commands.add_parser("bundle", help="the attachments of a release vX.Y.Z (REL-01)")
     bundled.add_argument("--name", required=True, type=matching(r"[a-z0-9][a-z0-9._-]*"))
@@ -1952,20 +1925,13 @@ def main() -> None:
         "--version", required=True, type=matching(r"\d+\.\d+\.\d+(?:-[a-z]+\.\d+)?")
     )
     bundled.add_argument("--out", required=True, type=Path)
-    split = commands.add_parser("split-image", help="one OCI archive per architecture (SET-08)")
-    split.add_argument("--archive", required=True, type=Path)
-    split.add_argument("--image", required=True, type=matching(r"[^\s@]+@sha256:[0-9a-f]{64}"))
-    split.add_argument("--arch", required=True, choices=KNOWN_ARCHITECTURES)
-    split.add_argument("--out", required=True, type=Path)
+    bundled.add_argument("--elsewhere", type=Path)
     args = parser.parse_args()
     try:
-        if args.command == "split-image":
-            count = split_image(args.archive, args.image, args.arch, args.out)
-            log(f"{args.out.name}: {args.image} for {args.arch}, {count} blobs")
-        elif args.command == "add":
+        if args.command == "add":
             add_file(args)
         elif args.command == "bundle":
-            bundle(args.name, args.version, args.out)
+            bundle(args.name, args.version, args.out, args.elsewhere)
         else:
             update(args.parts)
     except urllib.error.HTTPError as error:

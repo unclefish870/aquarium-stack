@@ -30,6 +30,7 @@ After a change to a skill, in this order: the index first, since it is one of th
 | `affected_places.py` | `find WORD ...` lists every place that names a function, a file or the text of an error, for the issue of a fix; `changed` starts at the changed code before a push and fails while the old code stands elsewhere, and names its namesake and the lines of another variant that stayed as they were | either |
 | `released_variants.py` | `check` compares each released variant, as a project has it, with the last release and fails while a changed file has no issue in `variants/changes.toml`; `list` shows the changes by issue | dev container |
 | `in_variant.py` | runs commands in a copy settled on one variant, as a project has it: `cove -- mypy -- pytest tests/unit`; `--locked` lets the lock files, the notices and the chat package follow; `--here` settles the folder itself, for the CI | dev container; on the host for what needs Docker |
+| `mirror_images` | copies the base image, uv and PostgreSQL by digest into Aquarium's registry, the safe source of every project (SET-08); without `--confirm` it only shows them | host |
 | `pruned_copies.py` | says which copies of the program without some of its parts a change needs tested, for `scripts/gates check` | dev container |
 
 ## Sessions, pull requests, releases and the history
@@ -45,7 +46,7 @@ After a change to a skill, in this order: the index first, since it is one of th
 | `release_scope.py` | the first step of a release: the pull requests merged since the last release tag by type, whether the code of Aquarium Core changed, every open issue with its labels; changes nothing | host |
 | `scripts/standards_release.py` | `level` proposes major, minor or patch from the changes since the last release tag, names every reason and says whether a release candidate has to come first; `check --version` checks a release: no version skipped, none too low ([the table](../../maintaining/release.md#the-version)), the form of its page; `notes` writes the page; `publish <tag>` checks the draft whole and, with `--confirm`, is the only way it goes online; `ci-green` and `version` are steps of the release workflow | host |
 | `after_merge.py` | after a merge (`--pr <n>` or `[BRANCH]`): checks it was a squash merge matching any remaining local branch tip, brings `main` up to date, deletes the local branch if still present, names the fixed issues of others that wait for their reply | host |
-| `session_start.py` | the start hook of Claude Code, Gemini CLI and Antigravity: tells the agent whether it develops Aquarium or builds a program with it, and which rules apply, from `origin` and the account's rights on GitHub | host |
+| `session_start.py` | the start hook of Claude Code, Gemini CLI and Antigravity: tells the agent that a copy builds a program, or, in a clone marked for it, that it develops Aquarium and which rules apply, from the account's rights on GitHub; `develop` sets the marker | host |
 | `traces.py` | what does not belong in the repository: decision and session numbers, how the template came about, a line crediting an AI tool, German in English text; `--file` checks files, where German counts only as prose | host |
 
 ## The pictures, the Tabler reference, the test project and the patched extension

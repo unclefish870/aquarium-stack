@@ -98,14 +98,16 @@ fast`. A whole building block is removed with `scripts/prune <block>`, never pac
 
 A package comes from an official source (STK-08). An agent archives one itself only when the user asks for it,
 unprompted, for that one package ("Only on the user's own instruction" in STK-08); it never proposes it. What Aquarium
-provides itself, listed in `docs/build.md` with its ground, such as `adaptive-concurrency`, stays usable as it comes.
+provides itself, listed in `docs/build.md` with its ground, such as `adaptive-concurrency`, stays usable as it comes;
+a security gap in one of those is closed at once, for the time being (REL-02).
 
 It is archived unchanged as a wheel (or built from the unchanged upstream source in a disposable container when no wheel
 exists) with its license files; `[tool.uv.sources]` points only at the local file, with no fallback to the registry;
 `targets.toml` has its `[[file]]` entry with SHA-256 and reason; `docs/build.md` lists it with its exit condition; a
 structural test keeps the three in agreement. A package changed on the user's instruction is built from the unchanged
 source plus one patch file, with a local version label and an ADR. Every update reviews whether it can return to its
-registry.
+registry. `scripts/update_toolchain add --kind wheel --file <wheel>` enters it, and it lies in the project's own release,
+never in a copy of Aquarium's toolchain (REL-03); every command: `guide-own-files.md` in `aquarium-setup`.
 
 **Built from the source archive,** for example to link an LGPL library as a shared one. In a disposable container from
 the base image, without network once the inputs are there: the unchanged source archive from PyPI and its build

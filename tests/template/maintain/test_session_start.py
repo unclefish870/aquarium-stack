@@ -2,6 +2,7 @@
 
 import json
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -67,16 +68,72 @@ def test_a_fork_is_development_and_its_source_decides(monkeypatch: pytest.Monkey
     assert session_start.place(TEMPLATE, address).kind == "other"
 
 
-@pytest.mark.parametrize("address", ["https://github.com/someone/my-program", ""])
-def test_a_repository_from_the_template_or_without_a_remote_asks(
-    monkeypatch: pytest.MonkeyPatch, address: str
+@pytest.fixture
+def clone(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """A fresh clone of Aquarium's own repository."""
+    address = f"https://github.com/{TEMPLATE}.git"
+    for args in (["init", "-q"], ["remote", "add", "origin", address]):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True)  # noqa: S603, S607 - fixed git calls
+    monkeypatch.setattr(session_start, "ROOT", tmp_path)
+    monkeypatch.setattr(session_start, "own_template", lambda: TEMPLATE)
+    monkeypatch.setattr(session_start, "_drain_stdin", lambda: None)
+    _github(monkeypatch, {})
+    return tmp_path
+
+
+def _told(capsys: pytest.CaptureFixture[str]) -> str:
+    """What the start hook of Claude Code tells the agent; one line of JSON."""
+    assert session_start.main(["claude"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("\n") == 1
+    return str(json.loads(out)["hookSpecificOutput"]["additionalContext"])
+
+
+@pytest.mark.usefixtures("clone")
+def test_a_fresh_clone_builds_a_program_and_nobody_is_asked(
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    _github(monkeypatch, {"repos/someone/my-program": {"fork": False}})
-    where = session_start.place(TEMPLATE, address)
-    assert where.kind == "other"
-    text = session_start.message(where, session_start.Role("", "", owner=False))
-    assert "ask the person once" in text
-    assert ("`someone/my-program`" if address else "no remote `origin`") in text
+    """Also a clone of Aquarium's own repository: developing it has to be said on purpose."""
+    text = _told(capsys)
+    assert "builds a program" in text
+    assert "Never ask whether" in text
+    assert "MAINTAINING.md" not in text
+
+
+def test_a_clone_marked_once_develops_aquarium_from_then_on(
+    clone: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert session_start.main(["develop"]) == 0
+    said = capsys.readouterr().out
+    assert "marked for developing Aquarium itself" in said
+    assert _told(capsys) == said.strip()
+    # The marker lies in the settings of this clone, which Git never sends anywhere.
+    assert "[aquarium]" in (clone / ".git/config").read_text(encoding="utf-8")
+    unset = ["git", "config", "--unset", session_start.MARKER]
+    subprocess.run(unset, cwd=clone, check=True)  # noqa: S603 - a fixed git call
+    assert "builds a program" in _told(capsys)
+
+
+def test_only_the_settings_of_the_clone_itself_mark_it(
+    clone: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A marker for the whole computer would turn every program into Aquarium."""
+    settings = tmp_path / "global"
+    settings.write_text("[aquarium]\n\tdevelopment = true\n", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(settings))
+    asked = ["git", "config", "--get", session_start.MARKER]
+    done = subprocess.run(asked, cwd=clone, check=True, capture_output=True)  # noqa: S603
+    assert done.stdout == b"true\n"
+    assert "builds a program" in _told(capsys)
+
+
+def test_a_folder_without_git_cannot_be_marked(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(session_start, "ROOT", tmp_path)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    assert session_start.main(["develop"]) == 1
+    assert "no Git repository" in capsys.readouterr().err
 
 
 # What GitHub gives as `permissions` of a repository to an account with each right.
@@ -118,15 +175,18 @@ def test_the_rights_on_github_decide_the_rules(
     assert "never run `scripts/setup`" in text
 
 
-def test_a_repository_github_did_not_tell_about_asks(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Without `gh`, a fork is not called "no fork"; the agent hears why and asks."""
+def test_a_marked_clone_develops_aquarium_wherever_it_comes_from(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without `gh` nobody knows whether it is a fork; the marker decides, not the address."""
     _github(monkeypatch, {})
     where = session_start.place(TEMPLATE, "https://github.com/alice/aquarium-template.git")
     assert where == session_start.Place("unknown", "alice/aquarium-template", TEMPLATE)
     text = session_start.message(where, session_start.Role("", "", owner=False))
-    assert "did not say whether it is a fork" in text
-    assert "ask the person once" in text
-    assert "neither" not in text
+    assert "a clone of Aquarium (`alice/aquarium-template`), marked for developing" in text
+    assert "no `origin`" in session_start.message(
+        session_start.Place("other", "", TEMPLATE), session_start.Role("", "", owner=False)
+    )
 
 
 def test_a_contributor_waits_for_their_person_not_for_the_maintainer() -> None:
@@ -182,17 +242,6 @@ def test_each_tool_gets_the_form_its_hook_takes() -> None:
 def test_the_command_line_needs_a_tool(capsys: pytest.CaptureFixture[str]) -> None:
     assert session_start.main(["cursor"]) == 2
     assert "usage" in capsys.readouterr().err
-
-
-def test_the_command_line_prints_one_line_of_json(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.setattr(session_start, "_drain_stdin", lambda: None)
-    monkeypatch.setattr(session_start, "origin_address", lambda: "")
-    assert session_start.main(["claude"]) == 0
-    out = capsys.readouterr().out
-    assert out.count("\n") == 1
-    assert "ask the person once" in json.loads(out)["hookSpecificOutput"]["additionalContext"]
 
 
 def test_every_start_hook_runs_the_check_and_the_setup_step_knows_it() -> None:

@@ -803,8 +803,8 @@ hilft:
 Geheime Werte werden maskiert, bevor das Programm etwas speichert. Lies trotzdem, was du in ein öffentliches Issue
 einfügst.
 
-**Eine Sicherheitslücke** meldest du bitte privat, nie in einem öffentlichen Issue: [SECURITY.md](SECURITY.md)
-beschreibt den Weg.
+**Eine Sicherheitslücke**, die noch nicht öffentlich ist, meldest du bitte privat, nie in einem öffentlichen Issue:
+[SECURITY.md](SECURITY.md) beschreibt den Weg.
 
 Dein Agent kann einen Bericht für dich zusammenstellen. Wenn ein Programm fertig ist, zeigt er dir außerdem, was er
 sich unterwegs zu den Regeln selbst notiert hat, und fragt, ob er das als Feedback senden darf. Ohne deine
@@ -1018,7 +1018,7 @@ Die Dokumentation ist auf Englisch. Jedes Dokument mit einem Satz, in der Reihen
 ## Lizenz und Dank
 
 Aquarium steht unter der [MIT-Lizenz](LICENSE). Programme, die du damit baust, gehören dir, unter der Lizenz, die du
-wählst.
+wählst. Aquarium wird kostenlos und ohne Gewähr bereitgestellt; für dein eigenes Projekt bist du selbst verantwortlich.
 
 Aquarium baut auf der Arbeit vieler Open-Source-Projekte auf, jedes mit seiner Lizenz in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Danke an alle, die Open Source bauen, pflegen und unterstützen. Ohne

@@ -7,7 +7,7 @@ body:
       value: |
         Thank you for taking the time. An observation is welcome too; it does not have to be a finished bug report.
 
-        A **security vulnerability** never goes into a public issue: please report it privately as
+        A **security vulnerability** that is not public yet never goes into an issue: please report it privately as
         [SECURITY.md](https://github.com/unclefish870/aquarium-stack/blob/main/SECURITY.md) describes.
 
         Secret values are masked before the program stores anything. Still, read what you paste here: no passwords,

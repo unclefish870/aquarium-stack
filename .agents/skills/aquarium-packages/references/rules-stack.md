@@ -426,6 +426,9 @@ never suggests or hints at them:
 - take one that is not maintained, broken, or an early state its authors do not call ready for use;
 - provide a package itself (REL-03).
 
+The one exception is a security gap in a package Aquarium itself provides or patches: the agent closes it at once, for
+the time being, in the safe way below and without the user's instruction, until Aquarium's fix replaces it (REL-02).
+
 When the user asks for it unprompted, for one named package, the agent says once, in plain words, what it means (nobody
 else keeps that package current, and security fixes may not come), and then does it. The instruction covers this one
 package, nothing after it. It never lifts a license question (LIC-02, W3), a blocked tool (STK-07) or the one tool per
@@ -440,8 +443,8 @@ purpose (STK-05). The work is done the safe way:
    package's code inside the program. If the upstream project is maintained, the agent prepares a pull request, and the
    user sends it (GIT-10).
 4. What is built or changed is archived as a self-provided package with its checksum, its license and a note of the
-   change, with a local version label (`1.4.2+patched.1`), and comes only from the toolchain of the program's own
-   release (REL-03).
+   change, with a local version label (`1.4.2+patched.1`), and comes only from the one place of the
+   program's own files (REL-03).
 5. An ADR records the user's instruction, what was done and why, and the condition to return to the official,
    unchanged package; `docs/build.md` lists it.
 

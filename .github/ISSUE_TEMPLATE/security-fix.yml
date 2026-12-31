@@ -1,0 +1,58 @@
+name: Known security gap
+description: A published security gap in a package or file that comes with Aquarium. Usually filled in by your agent.
+title: "Security: "
+labels: ["security"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is for a gap that is **already public**, in Aquarium itself or in a package that comes with it. These
+        issues come before all others.
+
+        A gap that is **not public yet** never goes into an issue: please report it privately as
+        [SECURITY.md](https://github.com/unclefish870/aquarium-stack/blob/main/SECURITY.md) describes.
+
+        Please keep it free of project code, data, names and paths.
+  - type: input
+    id: version
+    attributes:
+      label: Aquarium version
+      description: "`[standards].version` in `config/build/targets.toml`."
+      placeholder: "1.6.0"
+    validations:
+      required: true
+  - type: input
+    id: package
+    attributes:
+      label: Package or file
+      description: Its name, the version in Aquarium and the version that closes the gap, if there is one.
+      placeholder: "name 1.2.3, closed in 1.2.4"
+    validations:
+      required: true
+  - type: input
+    id: advisory
+    attributes:
+      label: Published advisory
+      description: Its number or link.
+      placeholder: "GHSA-…, CVE-…"
+    validations:
+      required: true
+  - type: textarea
+    id: needs
+    attributes:
+      label: What has to change in Aquarium
+      description: What you know about it, for example what broke with the new version, and how a project can close the gap for the time being.
+    validations:
+      required: true
+  - type: input
+    id: earlier
+    attributes:
+      label: Earlier issue
+      description: Its number, if an earlier fix of Aquarium left the gap open.
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before sending
+      options:
+        - label: The gap is already public, and the text contains no project code, data, names or paths.
+          required: true

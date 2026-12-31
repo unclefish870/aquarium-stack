@@ -67,3 +67,37 @@ files = [
     "docs/build.md", "docs/development.md", "docs/installation.md", "docs/operations.md", "scripts/gates",
     "tests/unit/scripts/test_gates.py",
 ]
+
+[[change]]  # Aquarium's releases as the source of its files; one place for the files of a project itself
+issue = 195
+variants = ["cove", "reef"]
+files = [
+    ".agents/skills/**", ".claude/skills/**", ".gitignore", "AGENTS.md", "config/build/blocks.toml",
+    "config/build/targets.toml", "docs/build.md", "docs/development.md", "docs/installation.md",
+    "pyproject.toml", "scripts/agent_format.py", "scripts/dev", "scripts/gates", "scripts/mirror_images",
+    "scripts/setup", "scripts/setup.py", "scripts/toolchain.py", "scripts/update_toolchain",
+    "tests/unit/entrypoints/web/test_api_calls.py", "tests/unit/scripts/**",
+]
+
+[[change]]  # its comment names the images of Aquarium
+issue = 195
+variants = ["reef"]
+files = ["compose.database.yaml"]
+
+[[change]]  # Aquarium is the source of a project's updates
+issue = 197
+variants = ["cove", "reef"]
+files = [
+    ".agents/skills/aquarium-closing/references/**", ".agents/skills/aquarium-debugging/SKILL.md",
+    ".agents/skills/aquarium-main/SKILL.md", ".agents/skills/aquarium-main/assets/templates/dependabot.yml",
+    ".agents/skills/aquarium-packages/SKILL.md", ".agents/skills/aquarium-packages/references/**",
+    ".agents/skills/aquarium-release/SKILL.md", ".agents/skills/aquarium-release/references/guide-standards.md",
+    ".agents/skills/aquarium-release/references/rules-release.md",
+    ".agents/skills/aquarium-review/references/rules-review.md", "AGENTS.md", "docs/build.md",
+    "scripts/update_standards.py",
+]
+
+[[change]]  # the same for the pair of extension and SQLite
+issue = 197
+variants = ["reef"]
+files = [".agents/skills/aquarium-reef/SKILL.md"]

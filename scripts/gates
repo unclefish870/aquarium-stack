@@ -1225,8 +1225,6 @@ image_gates() {
   steps=${reached# }
   if [[ -z $steps ]]; then return 0; fi
   local compose=(docker compose)
-  # With the images kept as files, the build takes the base image and uv from their layouts (SET-08).
-  [[ ! -f toolchain/images/compose.app.yaml ]] || compose+=(-f compose.yaml -f toolchain/images/compose.app.yaml)
   for step in $steps; do part_is_green "$step" || due=1; done
   image=''
   if ((due)); then
@@ -1249,7 +1247,6 @@ image_gates() {
 # Builds the image of the working copy, whose compose files and name `image_gates` found.
 build_image() {
   room
-  scripts/mirror_images --load
   if [[ ${AQUARIUM_APP_NO_BUILD:-0} == 1 ]] && docker image inspect "$image" >/dev/null 2>&1; then
     echo "== image build skipped (using pre-built $image)"
   else

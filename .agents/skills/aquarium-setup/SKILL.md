@@ -1,6 +1,6 @@
 ---
 name: aquarium-setup
-description: "The setup step M1-S1 that turns the template into the user's project: the start check, scripts/setup check and apply from the approved plan with its flags, report and leftovers, pruning blocks, template-only files, pointer files and interface languages, decoupling toolchain and base images per Git variant, LICENSE and copyright line, the program name and the ASCII banner, the deployment files, the documentation skeleton, AGENTS.md and records/, the gates and the one setup commit. Use when: the plan is approved and M1-S1 starts; running scripts/setup or scripts/prune for the setup; a setup step stopped halfway or ended red; drawing the banner; the program is renamed; another machine of a local project needs its kept images. Not for: planning and the mandatory items (aquarium-planning); what differs in a conversion's setup step (aquarium-conversion; load both); removing or restoring a block later (aquarium-architecture); deployment files in detail (aquarium-container); later steps (aquarium-workflow)."
+description: "The setup step M1-S1 that turns the template into the user's project: the start check, scripts/setup check and apply from the approved plan with its flags, report and leftovers, pruning blocks, template-only files, pointer files and interface languages, the place of the project's own files, LICENSE and copyright line, the program name and the ASCII banner, the deployment files, the documentation skeleton, AGENTS.md and records/, the gates and the one setup commit. Use when: the plan is approved and M1-S1 starts; running scripts/setup or scripts/prune for the setup; a setup step stopped halfway or ended red; drawing the banner; the program is renamed. Not for: planning and the mandatory items (aquarium-planning); what differs in a conversion's setup step (aquarium-conversion; load both); removing or restoring a block later (aquarium-architecture); deployment files in detail (aquarium-container); later steps (aquarium-workflow)."
 license: MIT
 metadata:
   version: "1.6.0"
@@ -15,7 +15,7 @@ pass, ending green in one commit. Three things matter most:
 1. **The plan decides, nothing is guessed.** Every value the setup writes comes from the approved plan or from the
    user: the blocks to prune, the name, the owner, the license, the variant, the languages. A value the plan does not
    hold is asked, never inferred from the Git author or a likely default (SET-09, PLN-05).
-2. **The script first, by hand only what it lists.** `scripts/setup apply` prunes, decouples and writes in one
+2. **The script first, by hand only what it lists.** `scripts/setup apply` prunes, renames and writes in one
    repeatable pass; its `next:` lines are the agent's list. Blocks are never removed by hand, a leftover is never
    ignored (SET-03).
 3. **Every layer says the same, and the end is proven.** The name, the license and the languages are written in many
@@ -34,12 +34,11 @@ the map of all skills are there. The plan and its mandatory items are in `aquari
 | the plan is approved; M1-S1 begins | the flow, from the start check to the report | §2, [guide-apply.md](references/guide-apply.md) |
 | `scripts/setup check` or `apply` reports a problem, or ends with exit 1 or 2 | the tables of messages and their causes | [guide-apply.md](references/guide-apply.md) §2, §5, §6 |
 | `apply` is done; its `next:` lines remain | the work by hand, in that order | §3, [guide-finishing.md](references/guide-finishing.md) |
-| where the archived files and the images live now; an upload with permission | the variants of SET-07 and SET-08 | §4, [guide-decoupling.md](references/guide-decoupling.md) |
+| where the build's files come from; the project's own files, or the project is shared | SET-07, SET-08, REL-03 | §4, [guide-own-files.md](references/guide-own-files.md) |
 | the program name, the banner, the license | SET-09, SET-10 | §5, [guide-finishing.md](references/guide-finishing.md) |
 | a conversion reaches M1-S1 | this flow with the differences of CNV-06 | `aquarium-conversion` §8 |
 | a block was pruned by mistake | `scripts/prune --restore`, then the setup again | [guide-apply.md](references/guide-apply.md) §7 |
 | the program is renamed later | SET-10 again: name, banner, the search of §5 | [guide-finishing.md](references/guide-finishing.md) §2, §3 |
-| a further machine of a local project | `scripts/mirror_images --save` there | [guide-decoupling.md](references/guide-decoupling.md) §3 |
 
 ## 2. The flow (SET-01)
 
@@ -53,12 +52,12 @@ the map of all skills are there. The plan and its mandatory items are in `aquari
    damaged `[standards]`, an open mandatory item and a block table that contradicts the answers. The conditions it
    cannot see (data changed, further targets, notifications, data amount) the agent checks against PLN-05.
 3. **Dry run:** `scripts/setup apply --from-plan records/plan.md --description "…" --owner "…"
-   --backup-working-data yes|no --dry-run`. Compare every pruned block, pointer file, removed GitHub file and archived
-   file with the plan; anything unexpected is cleared now.
+   --backup-working-data yes|no --dry-run`. Compare every pruned block, pointer file and removed GitHub file with the
+   plan; anything unexpected is cleared now.
 4. **Run** the same without `--dry-run`. It prunes the unused blocks, `example` and `example-db`, the template-only
    files and parts of the documents, the pointer files of unused AI tools and an unused interface language (SET-03 to
    SET-05, SET-11); sets name, version `0.0.0`, description, license and owner (SET-09, SET-10); writes the project's
-   source into `docs/installation.md` (SET-11); decouples toolchain and images (SET-07, SET-08); writes `LICENSE`, the
+   source into `docs/installation.md` (SET-11); names the project's repository for its own files (SET-07); writes `LICENSE`, the
    project README, the document skeleton, `AGENTS.md` sections 1, 6 (a summary the agent completes, DOC-11) and 9, and
    the missing `records/` (SET-11, SET-12); removes the GitHub files that `permissions` and `ci` do not need and writes
    Dependabot's settings for a project on GitHub (REL-11, REL-02); writes the test package of `testing` into
@@ -67,7 +66,7 @@ the map of all skills are there. The plan and its mandatory items are in `aquari
 5. **By hand,** in the order of the `next:` lines (§3).
 6. **Check:** `scripts/setup check`, `scripts/dev scripts/generate_docs.py`, `scripts/gates verify` (SET-13, QUA-14).
 7. **"Current state" and the one commit:** `chore(setup): set up <program_name> from Aquarium vX.Y.Z` with
-   `Refs: M1-S1`, including the archived files kept in Git and `records/` (GIT-08, GIT-12).
+   `Refs: M1-S1`, including `records/` (GIT-08, GIT-12).
 8. **Report** to the user (§3, last line), then the next step from the plan.
 
 The setup step runs once. Extension cycles never repeat it (PLN-18); a later block comes with `scripts/prune
@@ -80,7 +79,7 @@ The setup step runs once. Extension cycles never repeat it (PLN-18); a later blo
 | blocks, template-only files, pointer files, interface language | prunes them by the plan, reports leftovers | removes every leftover; checks the selection in the dry run |
 | name, version, description, license, owner | `pyproject.toml`, `Dockerfile` labels, README, `AGENTS.md`; the program's command in the examples of `compose.yaml` and `docs/` | `topics`, `description_de`, `homepage` (DOC-08); the search for a missed example; the banner |
 | `LICENSE` | the five shipped texts, or any other from `--license-file inbox/<file>`, with the copyright line | asks the user for the text of another license; reads the result once |
-| toolchain and images | entries, `.gitignore`, `.tar` files for the local variants | `git add` of the kept files; the uploads with permission (full GitHub) |
+| toolchain and images | `[toolchain] repository` and `architectures` in `targets.toml`; it copies nothing (SET-07, SET-08) | nothing; own files of the project come later (`guide-own-files.md`) |
 | documents | the skeleton's first lines; the list of documents to bring into two languages | what the plan already says; the form of DOC-06; `docs/backup.md` by BAK-08; README and `AGENTS.md` sections 7, 8 |
 | deployment targets | – | one file per target in `deploy/<target>/`, tested (SET-06, CTR-12) |
 | `records/` | the missing files and folders | commits the planning records for the first time |
@@ -88,21 +87,17 @@ The setup step runs once. Extension cycles never repeat it (PLN-18); a later blo
 | proof | – | the checks, "Current state", the commit, the report |
 
 The report names: the program and `0.0.0`; the blocks pruned and kept in the user's words; license and owner; whether
-the project uses the GitHub CI and the GitHub files that went; the test package; where the toolchain and the images
-live; the deployment files and how each was tested; what waits for permission; what was not verified, and why. Each
+the project uses the GitHub CI and the GitHub files that went; the test package; the deployment files and how each was tested; what waits for permission; what was not verified, and why. Each
 statement rests on a command of this step.
 
-## 4. Decoupling in brief (SET-07, SET-08)
+## 4. Where the build's files come from (SET-07, SET-08)
 
-| | Local only | Local first (until the upload) | Full GitHub |
-| --- | --- | --- | --- |
-| archived files | all in Git | all in Git | small zone in Git, the rest in the project's `toolchain-<date>` release |
-| base image and uv | `.tar` per image and architecture in `toolchain/images/`, outside Git | the same | the project's registry `ghcr.io/<owner>/<repo>/…` |
-| needs permission | nothing | nothing until the upload (FIN-10) | `scripts/mirror_images --confirm`, `scripts/update_toolchain upload --confirm` |
-
-The digests stay the same: the image is identical before and after. Until the uploads of full GitHub, the archived
-files outside Git exist only on this machine; "Current state" says so when the user postpones them. Details and every
-command: [guide-decoupling.md](references/guide-decoupling.md).
+The setup copies nothing. Packages come from their registries, the images by digest from their official ones, and the
+files of Aquarium without a dependable source from the release of Aquarium the project is built with. A project gets a
+place of its own only for files it adds or changes itself: the attachments of its releases, or, while it publishes
+none, the release `toolchain` (REL-03); without GitHub its Git. A project without such files has none of it. When the
+project is shared, the agent says that the `docker build` of others loads these files from the user's repository.
+Every command: [guide-own-files.md](references/guide-own-files.md).
 
 ## 5. Name, banner, license
 
@@ -133,8 +128,7 @@ command: [guide-decoupling.md](references/guide-decoupling.md).
 | `… --license <SPDX identifier> --license-file inbox/<file>` | a license other than the five shipped texts (SET-09) |
 | `scripts/prune [--dry-run] <block>…`, `--template-only`, `--pointer <tool>`, `--without-language de` | the pruning parts alone (the setup calls it) |
 | `scripts/prune --restore <block>` | a block back from the template version in `[standards]` (BLK-05) |
-| `scripts/mirror_images --save` | the images as files on this machine (local variants) |
-| `scripts/mirror_images --confirm`, `scripts/update_toolchain upload --confirm` | the uploads of full GitHub, with permission |
+| `scripts/update_toolchain stage [--confirm]` | the project's own files into their release, with permission (REL-03) |
 | `scripts/dev scripts/generate_docs.py` | `docs/cli.md` and the API documents with the program's name |
 | `scripts/dev pytest tests/structure/test_banner.py` | the banner's form |
 | `scripts/gates verify` | the proof of the step (QUA-14) |
@@ -149,8 +143,8 @@ command: [guide-decoupling.md](references/guide-decoupling.md).
 | SET-04 | Template-only files go; the project README replaces the template's |
 | SET-05 | Only the pointer files of the AI tools the user named stay |
 | SET-06 | One tested file per chosen deployment target in `deploy/<target>/`, changed together with the run settings |
-| SET-07 | The archived files leave the Aquarium release: into Git or the project's own release, by variant and size |
-| SET-08 | The base image and uv leave the Aquarium copies: the project's registry or kept files, same digests |
+| SET-07 | The files of Aquarium stay in Aquarium's releases; the project copies none |
+| SET-08 | The images of the build come from their official registries by digest; no copy per project |
 | SET-09 | `LICENSE` with the user's license and the owner's copyright line; the template's notice stays |
 | SET-10 | The program name where users see it, the banner drawn by the agent; the package stays `app` |
 | SET-11 | The documentation skeleton in the chosen languages; `AGENTS.md` project sections from the plan |
@@ -180,8 +174,7 @@ FIN-10 (in `aquarium-closing`).
 | renaming the package `app` | it stays; only the user-facing name changes (SET-10) |
 | keeping the template's `topics` and description | the program's own, in `pyproject.toml` (DOC-08) |
 | a commit per setup action | one commit; the intermediate states do not build (SET-13) |
-| `git add -A` with the toolchain | only the archived files `.gitignore` lets through, by name; never the `.tar` images |
-| uploading the toolchain or mirroring the images "while at it" | only with the user's go within `permissions` (GIT-10) |
+| copying Aquarium's toolchain or images into the project, its Git or its releases | they stay in Aquarium's releases and registry, the safe source (SET-07, SET-08) |
 | copying a deployment file from the internet | written for the program and tested on the target's terms (SET-06, `aquarium-container`) |
 | deleting the setup skill afterward | it stays: part of the standards and their checksums |
 | "done" while an architecture or Docker was not available | "done except", named, the user decides |
@@ -191,7 +184,7 @@ FIN-10 (in `aquarium-closing`).
 - A setup before plan approval, or a second setup in a later cycle.
 - A value written that the plan or the user did not give: owner, license, name, repository, variant.
 - A block, a template-only file or a pointer file removed by hand; a leftover kept; `blocks.toml` edited to hide one.
-- An upload, a mirror, a push or a change on GitHub without the user's permission.
+- An upload, a push or a change on GitHub without the user's permission.
 - The template's notice removed from `THIRD_PARTY_NOTICES.md` or the README.
 - A gate weakened or skipped to make the setup green; the step reported done with a red or unrun gate.
 - A secret read or written during the setup; `.env` stays untouched.
@@ -202,6 +195,6 @@ FIN-10 (in `aquarium-closing`).
 | --- | --- |
 | [references/guide-apply.md](references/guide-apply.md) | running `scripts/setup check` and `apply`: where each value comes from, the dry run, the report, the messages, running again, `scripts/prune` |
 | [references/guide-finishing.md](references/guide-finishing.md) | the work after `apply`: the name everywhere, the banner, the license, the documents, the deployment files, the checks, the commit, the report |
-| [references/guide-decoupling.md](references/guide-decoupling.md) | where the archived files and the images live by variant; `--save`, the uploads with permission, later machines |
+| [references/guide-own-files.md](references/guide-own-files.md) | where the build's files come from; adding, storing and sharing the project's own files |
 | [references/rules-setup-milestone.md](references/rules-setup-milestone.md) | the binding rules of the setup step (SET) |
 | `aquarium-main/assets/templates/` | the templates `apply` writes from: `project-README.md`, `records/` files, `licenses/` |

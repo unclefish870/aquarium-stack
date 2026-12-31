@@ -41,11 +41,11 @@ leave_out_paths = [
 ]
 
 [base_image]
-# debian:13-slim by digest (CTR-02); mirrored to the registry or kept as .tar in the toolchain (REL-04, SET-08).
+# debian:13-slim by digest (CTR-02), taken from its official registry (SET-08).
 name = "debian"
 release = "13-slim"
 codename = "trixie"
-# The Aquarium copy, kept with the same digest by scripts/mirror_images (SET-08).
+# The copy of Aquarium with the same digest: the safe source should the official one ever vanish (SET-08).
 mirror = "ghcr.io/unclefish870/aquarium-stack/debian"
 glibc = "2.41"  # the newest manylinux tag its wheels may have; scripts/toolchain.py checks it against the image
 index_digest = "sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979"
@@ -58,7 +58,7 @@ digest.aarch64 = "sha256:ce37a7687975666b0c8a9df65d81d466f03c8bc7296f4e1d36ecc5e
 # test.
 image = "ghcr.io/astral-sh/uv"
 version = "0.14.0"
-# The Aquarium copy, kept with the same digest by scripts/mirror_images (SET-08).
+# The copy of Aquarium with the same digest: the safe source should the official one ever vanish (SET-08).
 mirror = "ghcr.io/unclefish870/aquarium-stack/uv"
 index_digest = "sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f"
 # aquarium:begin block external-db
@@ -69,7 +69,7 @@ index_digest = "sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad23
 # image of its service `db`, kept equal by a consistency test.
 image = "postgres"
 version = "19.0-trixie"
-# The Aquarium copy, kept with the same digest by scripts/mirror_images (SET-08).
+# The copy of Aquarium with the same digest: the safe source should the official one ever vanish (SET-08).
 mirror = "ghcr.io/unclefish870/aquarium-stack/postgres"
 index_digest = "sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8"
 
@@ -97,20 +97,21 @@ index_digest = "sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f2576
 
 [toolchain]
 # Where the build takes the files below (REL-01, REL-03). `from = "source"`: directly from the vendor's URL in the
-# fetch stage, checked against the SHA-256 of the entry; `from = "release"`: from the local cache toolchain/, which
-# scripts/update_toolchain fetch fills from the attachments of the published release vX.Y.Z of pyproject.toml first
-# (falling back when not on a published release tag / --release-only to the newest published regular release while
-# vX.Y.Z is not published yet, and for newly updated files to the staged files of `scripts/update_toolchain stage` and
-# to published pre-releases vX.Y.Z-rc.N — never to an upstream source URL), or from the release an entry names in
-# `release` (a toolchain-<date> of a project that does not publish) – only for files without a dependable source, such
-# as the browser. Every release vX.Y.Z and every pre-release holds the complete toolchain.
+# fetch stage, checked against the SHA-256 of the entry; `from = "release"`, only for files without a dependable source,
+# such as the browser: from the local cache toolchain/, which scripts/update_toolchain fetch fills. What comes with
+# Aquarium lies in the release of Aquarium named in [standards], and a project takes it from there. Only a file that a
+# project adds or changes itself comes from the project, where `scripts/update_toolchain stage` puts it: never from an
+# upstream source URL. Every release and every pre-release of Aquarium holds the complete toolchain of its state.
+# `repository`: where the files of this project itself are released.
+# `own_files`, only for projects, not for Aquarium itself: the release for them while the project publishes no version
+# (REL-03). "one": `toolchain`, always at the
+# current state. "versions": `toolchain-vX.Y.Z` for each version, so that older ones stay buildable. Once the project
+# publishes, its releases vX.Y.Z carry them, whatever stands here. Without such a file there is no such release.
 # `architectures`: the ones the project builds (PLN-02, CTR-06); the build, uv.lock and scripts/update_toolchain cover
 # only these.
 repository = "unclefish870/aquarium-stack"
 architectures = ["x86_64", "aarch64"]
-# Where the images of the build live (SET-08): "registry" for the mirrors below, "local" for one .tar per image and
-# architecture in toolchain/images/ (local only and local first until the upload; scripts/mirror_images).
-images = "registry"
+own_files = "one"
 
 [tools]
 # Versions of the bundled programs; their files are listed below. The browser version follows the Playwright pin and
@@ -190,9 +191,8 @@ source = "https://registry.npmjs.org/htmx.org/-/htmx.org-4.0.2.tgz"
 lightningcss = "https://github.com/parcel-bundler/lightningcss/archive/refs/tags/v{version}.tar.gz"
 
 # Every file: name, kind (python, tool, browser, model, wheel, license, source, sbom), tool, architecture, SHA-256,
-# size in bytes, vendor source, where the build takes it from and, only in a toolchain-<date>, the release that holds
-# it. scripts/update_toolchain rewrites the entries it manages and keeps `from` and the entries of other tools; the
-# [[file]] entries come last.
+# size in bytes, vendor source and where the build takes it from. scripts/update_toolchain rewrites the entries it
+# manages and keeps `from` and the entries of other tools; the [[file]] entries come last.
 
 [[file]]
 name = "adaptive_concurrency-0.1.1-py3-none-any.whl"

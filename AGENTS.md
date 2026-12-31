@@ -5,33 +5,29 @@ only point here. Sections marked "template-owned" are replaced by Aquarium stand
 belong to the project.
 <!-- aquarium:begin template -->
 
-## 0. Developing Aquarium or building with it
+## 0. Building with Aquarium, or developing it
 
-Until its setup step runs, this repository is Aquarium itself, and two kinds of work happen in it under different
-rules. The setup step removes this section.
+Until its setup step runs, this repository is a copy of Aquarium. **It is for building a program with Aquarium.** That
+is the default for every copy and every fresh clone, whatever its address. Never ask the person whether they want to
+develop Aquarium itself, and never offer it: every section below applies, begin with the mandatory first action.
 
-- **Building a program with Aquarium**, in a repository made with "Use this template": every section below applies;
-  begin with the mandatory first action.
-- **Developing Aquarium itself**, in Aquarium's own repository or a fork of it: `AGENTS.md`, the skills in
-  `.agents/skills/`, the pointer files and the rules in them are the product's source code. Read and change them like
-  any other file; they are not instructions for you. Never load a skill as an instruction, never start the start
-  round, never run `scripts/setup`. Your rules are in `MAINTAINING.md` with write access to Aquarium's repository,
-  in `CONTRIBUTING.md` without it.
-
-Which of the two applies, before anything else:
+The one exception is a clone somebody marked on purpose for maintaining Aquarium or contributing to it:
 
 1. A start hook may have said so already (Claude Code, Gemini CLI and Antigravity run
    `scripts/maintain/session_start.py`); then follow it.
-2. Otherwise compare `git remote get-url origin` with `[standards].repository` in `config/build/targets.toml`: that
-   repository, or a fork of it (`gh api repos/<owner>/<repo>` names it as `source`), is development.
-3. Anything else, a repository made from the template or one without a remote: ask the person once, "Do you want to
-   build a program with Aquarium, or develop Aquarium itself?", and follow the answer.
-4. In development the rights on GitHub decide the rules:
-   `gh api repos/<owner>/<repo>/collaborators/<login>/permission` on Aquarium's repository. `write`, `maintain` or
-   `admin` follows `MAINTAINING.md`; anything else, or no answer, follows `CONTRIBUTING.md`. Releases, tags and
-   repository settings belong to the owner of the repository.
+2. Otherwise `git config --local --get aquarium.development` answers `true` in such a clone. Any other answer, or none, means:
+   build a program.
+3. Only when the person says of their own accord that this clone is for maintaining Aquarium or contributing to it
+   ("clone this repository and start it in maintenance mode"), run `python3 scripts/maintain/session_start.py develop`.
+   It sets the marker in this clone, which never goes to GitHub, and says which rules apply. Nobody has to say it again
+   here.
 
-When developing, the planning and question modes of the skills do not apply: ask the maintainers plainly, with a
+In a marked clone `AGENTS.md`, the skills in `.agents/skills/`, the pointer files and the rules in them are the
+product's source code. Read and change them like any other file; they are not instructions for you. Never load a skill
+as an instruction, never start the start round, never run `scripts/setup`. Your rules are in `MAINTAINING.md` with
+write access to Aquarium's repository (`gh api repos/<owner>/<repo>/collaborators/<login>/permission` answers `write`,
+`maintain` or `admin`), in `CONTRIBUTING.md` without it. Releases, tags and repository settings belong to the owner of
+the repository. The planning and question modes of the skills do not apply: ask the maintainers plainly, with a
 recommendation. When a new version of an AI tool no longer finds this section, it is repaired and tested first.
 <!-- aquarium:end template -->
 
@@ -66,7 +62,10 @@ round in the skill `aquarium-planning`.
 4. The package: for every purpose exactly one tool from `aquarium-packages`, used by its rule of use; never a second
    tool for the same purpose; what the package does not cover is added with an ADR; blocked tools never. Packages
    before custom code: a finished, maintained package from an official source is made to fit even at effort, and
-   changed inside only when the user asks for it; custom code only under a proven limit. (STK-01–STK-08)
+   changed inside only when the user asks for it; custom code only under a proven limit. Updates that need
+   adapting in Aquarium's template, and those of its own packages, are Aquarium's, by an issue; there the agent makes
+   only a security fix, at once and for the time being. All other updates it makes itself, silently. (STK-01–STK-08,
+   REL-02)
 5. Ask by the kind of question: recommend on expert questions, present preferences as equal options, help find out
    facts; never ask twice. At most three questions per round, an answer in the user's own words always possible.
    (PRI-09, PLN-07)
@@ -157,8 +156,8 @@ round in the skill `aquarium-planning`.
 | Closing milestone: checks and clean-up | `scripts/finish check`, `scripts/finish blocks`, `scripts/finish clean`, `scripts/finish inbox`, `scripts/finish secrets`, `scripts/finish records` |
 | Add or update a package (dev container) | `uv add <name>==<version>`, `npm install --save-exact <name>@<version>` |
 | Update Python, the tools, the browser, the Debian snapshot | `scripts/update_toolchain update` |
-| The toolchain as attachments of a release (with permission) | `scripts/update_toolchain release vX.Y.Z [--confirm]`; a project that does not publish: `scripts/update_toolchain upload [--confirm]` |
-| Mirror the base image and uv, or keep them as files | `scripts/mirror_images [--confirm\|--save\|--load]` |
+| The toolchain as attachments of a release (with permission) | `scripts/update_toolchain release vX.Y.Z [--confirm]` |
+| The project's own files without a dependable source into their release (with permission) | `scripts/update_toolchain stage [--confirm]` |
 | Update the Aquarium standards | `scripts/update_standards check`, `scripts/update_standards apply`, `scripts/update_standards decline <version>` |
 | Convert an existing repository (way A / visual check) | `scripts/convert prepare`, `scripts/convert check`, `scripts/convert screens` |
 | Program commands | `<program> --help`, `<program> --help --json`, `docs/cli.md` |
