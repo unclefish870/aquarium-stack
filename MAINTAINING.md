@@ -151,15 +151,20 @@ deals with them sparingly:
 - **Bundle before every push:** what else of this piece of work is ready or known to be missing goes along, so that one
   run checks it all. Several commits are pushed at once, never one by one. When a run is red, everything it found is
   fixed and green locally before the one push that follows.
-- **The work does not stop for a run:** while one goes on, here or on GitHub, the agent goes on with whatever needs
-  none.
+- **Wait for and monitor every CI run:** every CI run on GitHub is monitored until it finishes green; no piece of work
+  is reported done before its CI run is green. During a pull request run (the short check or a release pull request
+  run), the agent always waits and monitors without starting other work. The only exception is the 15–30 minute `main`
+  run after a merge: if further work is queued, the agent may continue working on it while actively monitoring that
+  `main` run in the background (any push still waits until the run ends); if no further work follows, the agent only
+  monitors the `main` run and gives the final report once it is green.
 - **CI runs:** it never cancels a running run without the maintainer's consent, and never starts a second one beside a
   run that is going. A push to a branch whose pull request is being checked cancels that run, since the new one replaces
   it: wait for its end first.
 - **A red job does not end a run.** When a job turns red while others still run, the run goes on to its end: nobody
   cancels it, and nothing is pushed meanwhile. Only the finished run shows whether something else is red too or all the
-  rest is green. Then every cause is found, fixed locally and committed, and one push starts the run again. No job of a
-  matrix stops the others (`fail-fast: false`; a test keeps it so).
+  rest is green. Then every failed part is reproduced and re-tested locally, fixed on the same branch (or through the
+  automatic fix loop or a revert when a `main` run failed), committed, pushed once, and monitored again until every job
+  is green. No job of a matrix stops the others (`fail-fast: false`; a test keeps it so).
 - **Before every step that starts a run** the agent says which run starts and how long it takes
   ([the three stages](#the-three-stages-of-the-ci)): opening a pull request, a push to a branch with an open one, a
   merge (the run on `main`) and a run started by hand.
@@ -312,12 +317,15 @@ Claude Code also lists the skills of the repository to the agent. A maintainer t
    ("Pull request title and commit details"), and the individual commits stay in the body and in the linked pull
    request. GitHub also has "Automatically delete head branches" enabled. Then
    `python3 scripts/maintain/after_merge.py --pr <n>` verifies the squash merge, brings `main` up to date, deletes any
-   remaining local branch, and lists fixed issues of other people waiting for a reply.
-9. **Reply.** An issue someone else opened (anyone without write access) that the pull request fixed gets a short,
-   friendly reply: thanks for the report, in one or two sentences what was fixed, the pull request, and the release it
-   ships with (the next one, until it is out). Plain words, no list of changes, nothing promised beyond the fix. Then
-   the issue is closed. The pull request names it with `Closes #<n>`, and `after_merge.py` lists every fixed issue
-   that still waits for its reply.
+   remaining local branch, and lists fixed issues of other people waiting for a reply. The agent then monitors the
+   resulting `main` CI run until it finishes green (continuing with queued work in the background only if further work
+   follows) and reports the work done only once `main` is green; if any job turns red, the automatic fix loop runs at
+   once.
+9. **Reply.** Once `main` is green, an issue someone else opened (anyone without write access) that the pull request
+   fixed gets a short, friendly reply: thanks for the report, in one or two sentences what was fixed, the pull request,
+   and the release it ships with (the next one, until it is out). Plain words, no list of changes, nothing promised
+   beyond the fix. Then the issue is closed. The pull request names it with `Closes #<n>`, and `after_merge.py` lists
+   every fixed issue that still waits for its reply.
 
 One branch, one pull request. A pull request holds one piece of work, since several agents may work in parallel; only
 issues that belong together before a release, because they change the same places, share one, which closes each of
@@ -352,9 +360,13 @@ Decided by the maintainer:
 7. **Nothing twice.** What was green on the same files is not run again, neither by hand nor to be sure; a run is
    started only when nothing that comes after it makes it worthless. A red test always has a cause: it is repeated only
    to find that cause ([maintaining/pitfalls.md](maintaining/pitfalls.md#tests)), and "green on its own" is no finding.
-8. **Nobody waits for the run on `main` after a merge.** The next piece of work starts; only its push waits while a run
-   is going ([Locks](#locks)). What the short check leaves out can turn red there. Then it comes first: it is fixed or
-   its merge reverted before the next merge.
+8. **Wait for and monitor every CI run until it is green.** During a pull request run the agent always waits and
+   monitors without starting other work. Only during the 15–30 minute `main` run after a merge may the agent continue
+   with queued work while actively monitoring that `main` run in the background (any push waits until the run finishes,
+   [Locks](#locks)); if no further work follows, it only monitors and gives the final report once `main` is green. When
+   any part turns red — in a pull request run or in a `main` run — every failed part is re-tested locally, fixed (on
+   the same branch for an open pull request, or via the fix loop or revert on `main`), pushed once and monitored again
+   until everything is green.
 9. **The time is named before the work starts,** together with the scope, and again before a long run. When it does not
    hold, the agent says so at once, with the reason and a way to shorten it.
 10. **Spare the computer and its SSD.** A run starts only when it answers a question that is still open, never to be
@@ -369,11 +381,11 @@ Decided by the maintainer:
 A pull request runs the short check, aiming at 5 minutes, at most 10: on x86-64 and ARM64, the fast gates and the unit,
 contract and structural tests, no integration tests and no mutation testing. A push to `main`, after a merge, runs the
 whole `check` in every variant that changed since the last green run there, with the program without its parts, the
-stress tests, the image and the audits, aiming at 15 minutes, at most 30; it blocks no pull request but reports at once
-what the short check leaves out. After the merge of a release, whose pull request ran everything on the same files, it
-only builds the dev images and runs the part `static` ([when](maintaining/release.md#the-ci-of-the-template)). The pull
-request of a release runs `full` and the whole mutation suite, aiming at 45 minutes, at most 60; that of a release
-candidate runs the short check only. Each variant a change reaches runs in jobs of its own, and a release checks every
+stress tests, the image and the audits, aiming at 15 minutes, at most 30; it runs after the merge, reports what the
+short check left out, and is monitored until green. After the merge of a release, whose pull request ran everything on
+the same files, it only builds the dev images and runs the part `static`
+([when](maintaining/release.md#the-ci-of-the-template)). The pull request of a release runs `full` and the whole
+mutation suite, aiming at 45 minutes, at most 60; that of a release candidate runs the short check only. Each variant a change reaches runs in jobs of its own, and a release checks every
 one ([the plan](maintaining/release.md#the-ci-of-the-template)). Every stage runs in as many parts side by side as
 GitHub runs at once, and every job has a timeout of its stage's limit. The minutes in which the dev image is built anew,
 after a change of the packages or tools, come on top and count for no stage. After a green run on `main`, the agent
@@ -396,8 +408,10 @@ tool. Nothing of it stays on one machine or in an agent's context.
 
 **A session ends in one of two ways,** and there is no third; a file that is not committed is never left behind:
 
-- **The piece of work is closed:** merged and cleaned up. A run on `main` that still goes is the first thing the next
-  session looks at. Whatever is still open or was noticed on the way becomes an issue of its own, with its full scope.
+- **The piece of work is closed:** merged, cleaned up, and its `main` CI run finished green (monitored until green
+  before giving the final report; if the maintainer explicitly ends the session while the `main` run is still going,
+  that run is reported as not yet green and is the first thing the next session checks). Whatever is still open or was
+  noticed on the way becomes an issue of its own, with its full scope.
 - **The branch stays open:** everything is committed on it as unfinished work, and its issue says what is missing. The
   next session goes on with the same branch, a day later or more. On a long branch, such as that of a new variant, this
   is the normal case.
