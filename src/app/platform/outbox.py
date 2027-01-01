@@ -23,7 +23,9 @@ from typing import IO, BinaryIO
 from app.kernel.errors import AdapterError
 from app.kernel.events import Event
 from app.kernel.files import FileArea, FileExistsAlreadyError, FileInfo, FileMissingError
-from app.platform import locks
+
+# aquarium:without many-writers from app.platform import locks, lost_tries
+from app.platform import locks  # aquarium:part many-writers
 from app.platform.config_files import ConfigFiles
 from app.platform.gateways.file_gateway import copy_between
 from app.platform.gateways.file_gateway.area import LocalArea
@@ -70,6 +72,7 @@ class Outbox:
             raise FileExistsError(name)
         with self._files.writing(name, exclusive=True, size=size) as file:
             yield file
+        # aquarium:without many-writers lost_tries.when_lost(lambda: self._files.remove(name))
 
     def deliver(self, name: str) -> bool:
         """Copies a waiting file to its target, reads it back and moves it to `sent/`.

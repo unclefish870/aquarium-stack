@@ -110,7 +110,7 @@ different safety it takes the safer one (AUT-03). A license question (W3) stays 
 - **A red run outside an open branch** (`verify`, `full`, `mutation` or any other test run after a milestone end or an
   update) is fixed at once (GIT-13): without GitHub directly on `main` with a commit `fix: …`; with GitHub on a branch
   `fix/<slug>` from `main`, the red run again until everything is green, then commit, pull request, merge, and the
-  branch deleted on GitHub and locally.
+  branch deleted on GitHub and locally (GIT-14).
 - **An attempt** is a change with its result written down, not the same red run repeated. A gate is never weakened, a
   test never deleted to turn green.
 
@@ -124,8 +124,9 @@ different safety it takes the safer one (AUT-03). A license question (W3) stays 
 2. **The milestone report** in `records/reports/M<n>-report.md` from the template `milestone-report.md` (REV-04).
 3. **The version step** as the last commit: `chore(version): set version X.Y.Z` (GIT-07, `aquarium-release` §3).
 4. **Without GitHub:** the annotated tag on `main`. **With GitHub:** push, pull request, CI green, "Create a merge
-   commit", the tag on the merge commit, the branch deleted on GitHub and locally, also after the user's merge;
-   within `permissions` (GIT-07, GIT-09, GIT-10).
+   commit", the tag on the merge commit, the branch deleted on GitHub (or removed by GitHub's "Automatically delete
+   head branches" setting) and locally, with `git fetch --prune` and a check that no other merged branches remain, also
+   after the user's merge; within `permissions` (GIT-07, GIT-09, GIT-10, GIT-14).
 5. **Stop** where the report pauses, the user acceptance or the planned stops say; a new session for the next
    milestone when the agreement says so.
 
@@ -133,9 +134,10 @@ Commands: [guide-git.md](references/guide-git.md) §3.
 
 ## 7. Sessions
 
-- **Start:** `AGENTS.md` "Current state" and sections 6–8, the newest session summary, `git status` and the log, the
-  next step in the plan, the template update check (REL-13). Then a short word to the user on where things stand.
-  Changes the agent did not make are named, never discarded or committed.
+- **Start:** `AGENTS.md` "Current state" and sections 6–8, the newest session summary, `git status`, the log and a
+  cleanliness check for leftover merged branches (GIT-14), the next step in the plan, the template update check
+  (REL-13). Then a short word to the user on where things stand. Changes the agent did not make are named, never
+  discarded or committed.
 - **End:** the step finished or named as uncommitted, "Current state" right, the session summary in
   `records/sessions/` committed on its own as `chore(records): …`, a short word to the user.
 - **Another tool or person** continues from the same files; nothing important lives only in the chat.
@@ -184,6 +186,8 @@ project (PRI-06).
 | `git log --oneline --grep "Refs: M2-S3"` | the commits of a step |
 | `git tag -a vX.Y.Z -m "M<n>: <title>"` | the milestone's tag (after the version step) |
 | `gh pr create`, `gh pr checks --watch`, `gh pr merge --merge --delete-branch` | the milestone merge with GitHub, within `permissions` |
+| `gh repo edit --delete-branch-on-merge` | let GitHub delete merged head branches automatically, with permission (GIT-14) |
+| `git fetch --prune`, `git branch --merged main`, `git branch -r --merged origin/main` | regular cleanliness check for leftover merged branches (GIT-14) |
 
 ## 12. Rules of this area
 
@@ -209,11 +213,12 @@ project (PRI-06).
 | GIT-06 | The correction loop stops after three rounds or a plan change | [rules-git-workflow.md](references/rules-git-workflow.md) |
 | GIT-07 | Milestone end: the version step and tag; with GitHub the merge commit | [rules-git-workflow.md](references/rules-git-workflow.md) |
 | GIT-08 | Commit messages: Conventional Commits, 50/72, English, `Refs:` | [rules-git-workflow.md](references/rules-git-workflow.md) |
-| GIT-09 | Three variants: local only, local first, full GitHub; every merged branch deleted on GitHub and locally | [rules-git-workflow.md](references/rules-git-workflow.md) |
+| GIT-09 | Three variants: local only, local first, full GitHub | [rules-git-workflow.md](references/rules-git-workflow.md) |
 | GIT-10 | Push and publish only within `permissions`; a first publication needs the user's go | [rules-git-workflow.md](references/rules-git-workflow.md) |
-| GIT-11 | Branch protection on GitHub, set with permission | [rules-git-workflow.md](references/rules-git-workflow.md) |
+| GIT-11 | Branch protection and auto-delete head branches on GitHub, set with permission | [rules-git-workflow.md](references/rules-git-workflow.md) |
 | GIT-12 | Every step, milestone and session ends resumable | [rules-git-workflow.md](references/rules-git-workflow.md) |
 | GIT-13 | A red run outside an open branch is fixed at once: on `main` without GitHub, on `fix/<slug>` with GitHub | [rules-git-workflow.md](references/rules-git-workflow.md) |
+| GIT-14 | Keep the repository clean: delete every merged branch (or enable GitHub auto-delete) and check regularly | [rules-git-workflow.md](references/rules-git-workflow.md) |
 
 Close by: PRI-06, PRI-09, PRI-15 (in `aquarium-main`); PLN-05, PLN-10, PLN-13, PLN-20 (in `aquarium-planning`);
 QUA-10, QUA-11, QUA-14 (in `aquarium-testing`); QUA-15 (in `aquarium-code-quality`); DOC-09, DOC-11, DOC-14 (in
@@ -237,6 +242,7 @@ STK-02, STK-06, STK-08, LIC-02 (in `aquarium-packages`); BLK-05, ARC-08 (in `aqu
 | `added`, `Fixed bug`, `update stuff` as the subject | imperative, what changed, ≤ 50 characters, `Refs:` |
 | a branch per step, or branches without GitHub | `main` locally; one branch per milestone only with GitHub |
 | squash merge "for a clean history" | "Create a merge commit"; the step commits stay |
+| leave merged milestone or fix branches behind | delete every merged branch (or enable GitHub auto-delete) and check cleanliness regularly (GIT-14) |
 | a version only when publishing | a version at every milestone end, in every project |
 | asking the user which package to take (guided mode) | the agent decides technical choices and records them; only expert mode asks |
 | stopping at every obstacle in autonomous mode | the ladder; questions only the user can answer are collected |
@@ -256,7 +262,8 @@ STK-02, STK-06, STK-08, LIC-02 (in `aquarium-packages`); BLK-05, ARC-08 (in `aqu
 - Changes the agent did not make discarded or committed without the user.
 - Something installed on the host without the user's yes in the individual case.
 - Calculation rules split between agents, or their worked examples changed to make code pass (AUT-12).
-- A skill file edited in the project (PRI-06).
+- A skill file edited in the project (PRI-06), or a third-party skill followed against the Aquarium rules (PRI-01).
+- Successfully merged branches left behind on GitHub or locally (GIT-14).
 - Secrets in a commit, a message, a summary or a report.
 
 ## 15. Files of this skill

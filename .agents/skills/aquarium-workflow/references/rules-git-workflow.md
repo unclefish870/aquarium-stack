@@ -2,8 +2,8 @@
 
 How work is recorded in Git: one commit per step, a version at the end of every milestone, milestone branches and
 merges only with GitHub, commit messages, the three working variants, the resumable state after every step and
-milestone, and the fix of a red run outside an open branch. Load this file when writing the plan, during the
-build and in the closing milestone.
+milestone, the fix of a red run outside an open branch, and keeping the repository clean of merged branches. Load this
+file when writing the plan, during the build and in the closing milestone.
 
 Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies when**; a rule without **Applies when** always applies (PRI-10).
 
@@ -90,6 +90,7 @@ positive:
 - the container builds, starts and answers `health` (smoke test; `verify` runs it when the change since its last green
   run reaches the image),
 - reviews (REV-01) and user acceptance done as agreed in the working agreement (AUT-04),
+- repository clean: no leftover merged branches locally or on GitHub (GIT-14),
 - milestone report written and the resumable state reached (GIT-12).
 
 **Why.** The end of a milestone is the moment it is accepted. Everything that "done" means for a milestone is checked
@@ -126,9 +127,9 @@ should know. A fix that changes the plan is a plan change, which the user approv
    `chore(playground)` commits gets no version.
 2. **Without GitHub:** the annotated tag on that commit on `main`: `git tag -a vX.Y.Z -m "M2: <milestone title>"`.
 3. **With GitHub:** the branch through a pull request with the method "Create a merge commit" (GIT-09), then the
-   annotated tag on the merge commit; the milestone branch is deleted, locally and on GitHub. The tag is pushed with
-   the branch (GIT-10); pushing a tag publishes nothing (REL-07). Whoever merges, the agent then deletes the branch on
-   GitHub, if the merge left it there, and locally (GIT-09).
+   annotated tag on the merge commit; the milestone branch is deleted, locally and on GitHub (GIT-14). The tag is
+   pushed with the branch (GIT-10); pushing a tag publishes nothing (REL-07). Whoever merges, the agent then deletes
+   the branch on GitHub, if the merge or GitHub's auto-delete setting left it there, and locally (GIT-14).
 
 **Why.** A version per milestone makes every approved state findable and comparable by its number, also for a user
 who never publishes. The merge commit groups a milestone on GitHub while keeping every step commit; locally the tag
@@ -267,10 +268,9 @@ few lines; the project's own script needs nothing.
 | Local first, then GitHub | as local only until the closing milestone; then the finished result goes up (FIN-10), and from then on every further development works as in "full GitHub" |
 | Full GitHub | local and online from the start: push the milestone branch, pull request, merge with "Create a merge commit" when the CI is green, then update the local `main` and tag it |
 
-**Every branch is deleted after its merge.** With GitHub, as soon as a branch is merged (a milestone branch, a fix
-branch of GIT-13 or any other), the agent deletes it on GitHub and locally, also when the user merged it:
-`git push origin --delete <branch>` when the merge left it on GitHub, then `git switch main`, `git pull --ff-only`
-and `git branch -d <branch>`. Its commits are in `main`; a branch left behind only hides which work is still open.
+**Every branch is deleted after its merge (GIT-14).** With GitHub, every merged branch is removed on GitHub (by the
+merge, by GitHub's "Automatically delete head branches" setting, or explicitly afterward) and deleted locally, and the
+repository is checked regularly so no old merged branches remain.
 
 Whether versions are also published (releases, pre-releases, the image in `ghcr.io`) is a separate choice in
 `permissions`, only with GitHub (REL-07, REL-08). Every variant has the same step commits and the same versions.
@@ -304,8 +304,10 @@ release of the private project, or bug reports to the template's issue); the age
 
 **Rule.** As soon as the whole history is on GitHub (full GitHub, or after the upload of "local first"), `main` is
 protected: changes only through pull requests with a merge commit (no squash), and only with a green CI. The agent
-sets the protection with `gh` after the user's permission. Branch protection for private repositories needs a paid
-GitHub plan; without it the agent follows the workflow by discipline and names the gap in the report (REV-03).
+sets the protection and enables "Automatically delete head branches" (GIT-14) with `gh` after the user's permission
+(GIT-10). Branch protection for private repositories needs a paid GitHub plan; without it the agent follows the
+workflow by discipline and names the gap in the report (REV-03). Enabling "Automatically delete head branches" works on
+every GitHub plan, including free private repositories.
 
 **Why.** Protection makes the workflow binding for every agent and every person, including on days when someone is in
 a hurry.
@@ -365,7 +367,7 @@ and does not leave it for a later milestone:
 | Variant | The way of the fix |
 | --- | --- |
 | Local only, and local first until the upload | directly on `main`, without a branch: fix the cause, run the red stage again, then the run that was red; when everything is green, one commit `fix: …` (GIT-04, GIT-08) |
-| Full GitHub, and local first after the upload | at once a branch `fix/<slug>` from the current `main`, for example `fix/backup-timeout`; fix the cause there, run the red stage again, then the run that was red; when everything is green, one commit `fix: …`, push, pull request, merge with "Create a merge commit" when the CI is green, then the branch is deleted on GitHub and locally (GIT-09) |
+| Full GitHub, and local first after the upload | at once a branch `fix/<slug>` from the current `main`, for example `fix/backup-timeout`; fix the cause there, run the red stage again, then the run that was red; when everything is green, one commit `fix: …`, push, pull request, merge with "Create a merge commit" when the CI is green, then the branch is deleted on GitHub and locally (GIT-14) |
 
 A run that turns red on an open branch (a milestone branch, or a fix branch that is still open) is fixed on that
 branch, by the correction loop (GIT-06) or the escalation ladder (AUT-06). The fix gets no version of its own: the next
@@ -383,3 +385,42 @@ its own failures can no longer be told apart from the old one. "Fix it on `main`
 nothing else (GIT-02).
 
 **Applies when.** Every red run of the tests while no branch of the work is open.
+
+---
+
+## GIT-14 Keep the repository clean: delete merged branches and check regularly
+
+**Rule.** No successfully merged branch stays behind, neither on GitHub nor locally:
+
+1. **Delete after every merge.** As soon as a branch is merged into `main` (a milestone branch, a fix branch of GIT-13
+   or any other), delete it on GitHub — via `gh pr merge --delete-branch`, via GitHub's repository setting
+   "Automatically delete head branches" (`gh repo edit --delete-branch-on-merge`, enabled once with permission under
+   GIT-10 and available on every GitHub plan, including free private repositories), or explicitly with
+   `git push origin --delete <branch>` if the merge left it on GitHub. Always switch to `main`, run
+   `git fetch --prune` and `git pull --ff-only`, and delete the local branch with `git branch -d <branch>`. This holds
+   equally when the user merged the pull request on GitHub.
+2. **Check repository cleanliness regularly.** At every session start (GIT-12), at every milestone end (GIT-05,
+   GIT-07), and in the closing milestone (FIN-06, checked by `scripts/finish check`), check that the repository is clean:
+   - no already-merged local branches (`git branch --merged main`, ignoring `main` and an open current branch),
+   - with GitHub, no already-merged remote branches (`git fetch --prune` and `git branch -r --merged origin/main`,
+     ignoring `origin/main` and `origin/HEAD`),
+   - no forgotten stashes or stray linked worktrees (and no untracked leftovers checked via `git status --short`).
+
+   Delete any already-merged branch that turns up (on GitHub only within `permissions`, GIT-10; locally with
+   `git branch -d`, which refuses unmerged work). Never delete an unmerged branch with `git branch -D` on the agent's
+   own initiative (`aquarium-security` §9): list it and ask the user.
+
+**Why.** Merged branches that stay behind accumulate over milestones and fixes until nobody can tell at a glance which
+branches still hold open work and which are already in `main`. Enabling GitHub's auto-delete setting prevents remote
+leftovers even when a merge happens in the web interface, and regular checks catch anything that slipped through
+between sessions or tools.
+
+**Rejected alternatives.** "Rely on deleting once right after `gh pr merge`": merges in GitHub's web interface, crashes
+between merge and cleanup, or another agent session still leave branches behind unless auto-delete is enabled and the
+repository is checked regularly. "Delete old branches with `git branch -D`": risks destroying unmerged work; `-d` and
+`--merged` delete only commits that are already in `main`. "Keep merged branches as an archive": every commit and the
+milestone merge commit are already in `main` and tagged by version (GIT-07).
+
+**Applies when.** A project with a GitHub repository or any branch besides `main` (in local-only projects working
+strictly on `main`, the branch check is a no-op; checking for forgotten stashes or stray worktrees still applies in the
+closing milestone).

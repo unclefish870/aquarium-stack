@@ -416,11 +416,36 @@ def test_exports_of_the_same_second_get_free_names(source: Installation) -> None
     assert second.name == first.name.removesuffix(".json") + "-2.json"
 
 
-def test_an_uploaded_document_is_kept_under_a_free_name(source: Installation) -> None:
+def test_an_uploaded_document_is_kept_under_a_free_name(
+    source: Installation, monkeypatch: pytest.MonkeyPatch
+) -> None:
     content = (source.exports / source.export(name="nas.json").name).read_bytes()
-    assert source.importer.adopt("nas.json", content) == "nas-2.json"
-    assert source.importer.adopt("nas.JSON", content) == "nas-3.json"
-    assert (source.exports / "nas-3.json").read_bytes() == content
+    second = content.replace(b'"ui.theme": "system"', b'"ui.theme": "dark"', 1)
+    third = content.replace(b'"ui.theme": "system"', b'"ui.theme": "light"', 1)
+    assert source.importer.adopt("nas.json", content) == "nas.json"
+    assert source.importer.adopt("nas.json", second) == "nas-2.json"
+    assert source.importer.adopt("nas.JSON", second) == "nas-2.json"
+    assert source.importer.adopt("nas.JSON", third) == "nas-3.json"
+    assert (source.exports / "nas-3.json").read_bytes() == third
+    # While /data refuses writes, a retry reuses the identical copy waiting in the outbox.
+    source.exports.chmod(0o500)
+    try:
+        assert source.importer.adopt("away.json", second) == "away.json"
+        assert source.importer.adopt("away.json", second) == "away.json"
+        assert not (source.exports / "away-2.json").exists()
+    finally:
+        source.exports.chmod(0o700)
+    # A file that disappears between write and read falls through to the next free name.
+    assert source.importer.adopt("vanish.json", second) == "vanish.json"
+    real_read = source.documents.read
+
+    def missing_once(name: str) -> bytes:
+        if name == "vanish.json":
+            raise NotFoundError("settings_document_unknown", name=name)
+        return real_read(name)
+
+    monkeypatch.setattr(source.documents, "read", missing_once)
+    assert source.importer.adopt("vanish.json", second) == "vanish-2.json"
     with pytest.raises(ConfigError):
         source.importer.adopt("bad.json", b"{}")
     assert not (source.exports / "bad.json").exists()

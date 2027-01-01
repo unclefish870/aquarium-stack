@@ -1,7 +1,7 @@
 # Git in practice
 
 Writing the messages, working on `main` or on a milestone branch, correcting mistakes, and the milestone end in Git.
-The binding rules are GIT-01 to GIT-13 in [rules-git-workflow.md](rules-git-workflow.md); the version number, the
+The binding rules are GIT-01 to GIT-14 in [rules-git-workflow.md](rules-git-workflow.md); the version number, the
 changelog and the tag are in `aquarium-release`; the commands that lose work are in `aquarium-security` §9.
 
 ## 1. Writing a message (GIT-08)
@@ -96,15 +96,16 @@ gh pr create --base main --head milestone/m2-invoices \
   --title "M2: Invoices" --body-file <file with the criteria met and the report's link>
 gh pr checks --watch                   # the CI must be green
 gh pr merge --merge --subject "Merge milestone M2: Invoices" --body-file <same file> --delete-branch
-git switch main && git pull --ff-only
+git switch main && git fetch --prune && git pull --ff-only
 git tag -a v0.2.0 -m "M2: Invoices"   # on the merge commit, now the tip of main
 git push origin v0.2.0
 git branch -d milestone/m2-invoices    # if it is still there; -d refuses unmerged work
 ```
 
 When the user merges on GitHub instead, the agent deletes the branch afterward all the same:
-`git push origin --delete milestone/m2-invoices` if it is still on GitHub, then `git switch main`, `git pull
---ff-only` and `git branch -d milestone/m2-invoices`. Every merged branch goes, a fix branch as well (GIT-09).
+`git push origin --delete milestone/m2-invoices` if it is still on GitHub (and not already removed by GitHub's
+"Automatically delete head branches" setting), then `git switch main`, `git fetch --prune`, `git pull --ff-only` and
+`git branch -d milestone/m2-invoices`. Every merged branch goes, a fix branch as well (GIT-14).
 
 Always "Create a merge commit" (`--merge`), never squash or rebase: the step commits stay, and the merge commit
 groups them. The merge is done by whom the working agreement says (agent, after the user's review, or the user).
@@ -112,16 +113,31 @@ A push, a pull request and the tag's push are within what `permissions` grants; 
 new waits for the user's explicit go (GIT-10). Pushing a tag publishes nothing; a release is a separate decision in
 `aquarium-release` §6.
 
-**Branch protection (GIT-11)**, once, after the user's permission, as soon as the history is on GitHub:
+**Repository settings and branch protection (GIT-11, GIT-14)**, once, after the user's permission, as soon as the
+history is on GitHub:
 
 ```bash
 gh repo edit --enable-merge-commit --enable-squash-merge=false --enable-rebase-merge=false --delete-branch-on-merge
 gh api -X PUT repos/<owner>/<repo>/branches/main/protection --input protection.json
 ```
 
-with `protection.json` requiring a pull request and the CI's status checks on `main`. For a private repository
-without a paid plan GitHub refuses the second command; the workflow then holds by discipline, and the milestone
-report names the gap.
+The first command enables "Automatically delete head branches" on every GitHub plan, including free private
+repositories, so merged remote branches never pile up. With `protection.json` requiring a pull request and the CI's
+status checks on `main`, GitHub refuses the second command for a private repository without a paid plan; the workflow
+then holds by discipline, and the milestone report names the gap.
+
+**Regular cleanliness check (GIT-14)** at session start, milestone end and in the closing milestone:
+
+```bash
+git fetch --prune                       # with GitHub: drop deleted remote-tracking refs
+git branch --merged main                # local branches already in main (delete with `git branch -d`)
+git branch -r --merged origin/main      # with GitHub: remote branches already in main
+git status --short && git stash list && git worktree list
+```
+
+Any merged branch found (other than `main` and an open current branch) is deleted locally with `git branch -d` and on
+GitHub with `git push origin --delete <branch>` (within `permissions`, GIT-10). Unmerged branches are never deleted
+with `-D`: report them to the user.
 
 ## 4. Correcting mistakes
 

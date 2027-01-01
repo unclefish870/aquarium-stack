@@ -534,6 +534,11 @@
     "reef": "4f099e2f1d02e137b5ac876380198b05d876f782dedcf4a63f8ed271f7b7de91",
     "why": "Cove beside Reef: the state before its first release"
   },
+  "src/app/platform/outbox.py": {
+    "cove": "694a3351d18acfc6c3f7cc2620fdba704974dc05e947da3f9ab000942bf4b00f",
+    "reef": "68906ad983810a88bc29d446d87c9f2d4d29b7e0c299b80ffdc514284e1f5a35",
+    "why": "changed in every variant"
+  },
   "src/app/platform/reference/__init__.py": {
     "cove": "1d70057502059c74d7830d506d7cb6d1e313ac19b4ace39fe6299c17660a0c4e",
     "reef": "3c816f4c5b21898673c85ac33dc4cefe7d32679cb1673afd869b2485381f7acd",

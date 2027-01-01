@@ -235,7 +235,7 @@ not exist.
 | REL-13 | The update check at session start and extension cycle; a decline holds until a newer version is out |
 
 All in [rules-release.md](references/rules-release.md). Close by: GIT-02, GIT-05, GIT-07, GIT-08, GIT-09, GIT-10,
-AUT-10 (in `aquarium-workflow`); PLN-05, PLN-19 (in `aquarium-planning`); CTR-12, CTR-14 (in `aquarium-container`);
+GIT-14, AUT-10 (in `aquarium-workflow`); PLN-05, PLN-19 (in `aquarium-planning`); CTR-12, CTR-14 (in `aquarium-container`);
 DAT-04 (in `aquarium-data`); DOC-06, DOC-08 (in `aquarium-documentation`); QUA-14 (in `aquarium-testing`); UI-18,
 CLI-08 (in `aquarium-backend`); FIN-10 (in `aquarium-closing`).
 

@@ -44,7 +44,7 @@ is open in one run.
 | No. | Step | How | Done when |
 | --- | --- | --- | --- |
 | 1 | Collected questions (AUT-10) | asked in rounds (`aquarium-questions`), answers built as steps with tests | every provisional choice confirmed or changed |
-| 2 | Clean-up (FIN-06) | `scripts/finish blocks`, `clean`; deptry, knip, vulture; by hand what no tool sees | `finish` shows no FIN-06, BLK-04, SET-03/04/10, PLN-20 finding |
+| 2 | Clean-up (FIN-06) | `scripts/finish blocks`, `clean`; deptry, knip, vulture; remove leftover merged branches, stashes and worktrees reported by `finish check` by hand (GIT-14); by hand what no tool sees | `finish` shows no FIN-06, BLK-04, SET-03/04/10, PLN-20 or GIT-14 finding |
 | 3 | Inbox (FIN-07), secrets (FIN-08) | `scripts/finish inbox`, one question, `--delete`; `scripts/finish secrets` on the host, each entry with the user | inbox gone; each secret kept, moved or deleted by decision |
 | 4 | Consistency (FIN-04), languages (FIN-05), look back | read the pairs side by side; fix, never list | no contradiction left; the look back's checks built |
 | 5 | Gates (FIN-02) | tell the user that `full` takes long; `scripts/gates full`, and `scripts/gates mutation` when the test package has it; each architecture | green on the head commit, or what did not run named |
@@ -63,7 +63,7 @@ How each step is done: [guide-checklist.md](references/guide-checklist.md) (step
 
 | Command | What it does |
 | --- | --- |
-| `scripts/finish check [--no-tests] [--variant …]` | every read-only check except secrets; exit 1 while a finding is open; notes need a look |
+| `scripts/finish check [--no-tests] [--variant …]` | every read-only check except secrets (including leftover merged branches, stashes and linked worktrees, GIT-14); exit 1 while a finding is open; notes need a look |
 | `scripts/finish blocks [--remove [<block>…]] [--dry-run]` | blocks against the plan; removes through `scripts/prune`, never a block the code uses |
 | `scripts/finish clean [--apply] [--dry-run]` | template leftovers, stays/goes list, TODO and FIXME, suggestions, banner; `--apply` prunes the reference blocks and the template-only files |
 | `scripts/finish inbox [--delete]` | the inbox against `records/inbox-index.md`; `--delete` only after the user's answer, refused while an item waits |
@@ -136,7 +136,7 @@ commits and reports.
 | FIN-11 | A rule review and an acceptance review over the whole project in a fresh context |
 | FIN-12 | Final report, `AGENTS.md` and changelog before the done message; the feedback question after it |
 
-Applied here as well: AUT-10, AUT-11, GIT-05, GIT-09 to GIT-11 (in `aquarium-workflow`); REV-01 to REV-05 (in
+Applied here as well: AUT-10, AUT-11, GIT-05, GIT-09 to GIT-11, GIT-14 (in `aquarium-workflow`); REV-01 to REV-05 (in
 `aquarium-review`); QUA-10, QUA-14 (in `aquarium-testing`); PLN-15, PLN-18, PLN-20 (in `aquarium-planning`); BLK-04
 (in `aquarium-architecture`); SET-03, SET-04, SET-08, SET-10 (in `aquarium-setup`); SEC-06, SEC-13 (in
 `aquarium-security`); REL-03, REL-07, REL-08 (in `aquarium-release`); LIC-05 (in `aquarium-packages`); DOC-06, DOC-10,

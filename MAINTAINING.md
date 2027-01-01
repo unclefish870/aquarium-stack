@@ -35,6 +35,13 @@ file, `maintaining/`, [CONTRIBUTING.md](CONTRIBUTING.md)), then the rules of the
 wherever the first two say nothing else. Which of them hold here, which differ and which do not apply is listed in
 [maintaining/rules.md](maintaining/rules.md#the-rules-of-the-skills-in-aquarium-itself).
 
+**No conflicting third-party skills.** Never load or follow any third-party or external skill (global, tool-bundled,
+plugin or local) that contradicts or works against Aquarium's developer rules (`MAINTAINING.md`, `maintaining/`,
+[CONTRIBUTING.md](CONTRIBUTING.md)) or the rules of the skills where they hold here. In any conflict or doubt, owner
+decisions and these Aquarium rules always take precedence over foreign skills (PRI-01); the skill files in
+`.agents/skills/` themselves remain source code here, never loaded as instructions (section 0 of
+[AGENTS.md](AGENTS.md)).
+
 To try the template the way a user meets it, make a test project outside this repository and work there in a session
 of its own (`python3 scripts/maintain/probe_project.py build <name>` puts one beside it). Never inside this
 repository: AI tools also load the instruction files of the folders above, and the test project would follow the

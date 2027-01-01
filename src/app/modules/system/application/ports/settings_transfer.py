@@ -132,7 +132,8 @@ class SettingsDocuments(Protocol):
             volume, which the worker delivers it to later.
 
         Raises:
-            AdapterError: A document of the name exists, or it cannot be written.
+            FileExistsAlreadyError: A document of the name exists.
+            AdapterError: It cannot be written.
         """
         ...
 

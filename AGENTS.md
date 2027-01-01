@@ -54,8 +54,10 @@ round in the skill `aquarium-planning`.
 <!-- aquarium:begin rules-summary v1.6.1 -->
 1. Load the Aquarium main skill (`.agents/skills/aquarium-main/SKILL.md`) before any planning, coding, review or
    answer about this project, and the skills it names for the current phase and topic.
-2. Precedence: skill rules, then user decisions, then project rules in `AGENTS.md`, then everything else. Owner
-   decisions are final; deviate only as PRI-03, PRI-05 and PRI-06 allow. Never edit the skill files. (PRI-01–PRI-06)
+2. Precedence: Aquarium skill rules, then user decisions, then project rules in `AGENTS.md`, then everything else.
+   Never use another skill that works against the Aquarium skills or rules; in any conflict or doubt, Aquarium skills
+   and rules always take precedence over foreign skills. Owner decisions are final; deviate only as PRI-03, PRI-05 and
+   PRI-06 allow. Never edit the skill files. (PRI-01–PRI-06)
 3. Never simply refuse a wish: prescribed means first, then a middle path, then an architecture change, then a rule
    deviation with consequences and the user's explicit decision. Another tool for a purpose of the package is the one
    exception: it is declined. (PRI-04, PRI-05, STK-05)
@@ -82,8 +84,10 @@ round in the skill `aquarium-planning`.
     pull request with a merge commit. One atomic commit per step with green check gates, tests and documentation.
     Commit messages by GIT-08: Conventional Commits in English, imperative, subject at most 50 characters (72 hard),
     a body only for the why, `Refs:`. A refactoring is a step of its own that changes no behavior. With GitHub every
-    merged branch is deleted on GitHub and locally. A run that turns red while no branch is open is fixed at once: on
-    `main` without GitHub, on a branch `fix/<slug>` with GitHub. (GIT-01–GIT-09, GIT-13, QUA-15)
+    merged branch is deleted on GitHub (or removed automatically by GitHub's "Automatically delete head branches"
+    setting) and deleted locally, and the repository is checked regularly so no merged branches stay behind. A run that
+    turns red while no branch is open is fixed at once: on `main` without GitHub, on a branch `fix/<slug>` with GitHub.
+    (GIT-01–GIT-09, GIT-13, GIT-14, QUA-15)
 11. Every milestone ends with its version by SemVer, derived from the commits, and a tag `vX.Y.Z`, also when nobody
     asks for it. A tag publishes nothing. Push, release, registry and repository settings only with permission;
     releases and pre-releases (alpha, beta, rc) only in a project that publishes, where the user chooses for every

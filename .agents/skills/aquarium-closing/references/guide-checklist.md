@@ -59,6 +59,7 @@ looks.
 | `TODO`, `FIXME` | `finish check` (FIN-06) | do the work, or decide it as a suggestion; never only delete the comment |
 | `playground/` not empty | `finish check` (PLN-20) | each topic's result into the records or an ADR; the folder deleted in a commit of its own |
 | suggestions left in `records/plan.md` | `finish check` (FIN-06) | each decided by the user and moved to `records/decisions.md` |
+| leftover merged Git branches, stashes, linked worktrees | `finish check` (GIT-14, read-only) | by hand: `git branch -d <branch>`, on GitHub `git push origin --delete <branch>` plus `git fetch --prune` (within `permissions`), apply/drop stashes and remove stray worktrees |
 | the template's picture in the banner | `finish check` (SET-10) | the program's name in `src/app/banner.txt` |
 | an entry of `targets.toml` no stage uses | nobody: read | `grep` its name in `Dockerfile` and `scripts/`; remove it with the tool's own command (`aquarium-packages`) |
 | a document about something that is gone | nobody: read | delete or rewrite it; fix the links |
