@@ -108,26 +108,28 @@ DAT-15.
 | --- | --- | --- |
 | contributor | everyone without write access | works in a fork, opens pull requests ([CONTRIBUTING.md](CONTRIBUTING.md)) |
 | maintainer | an account with write access (`write`, `maintain` or `admin`) | reviews and merges pull requests, works on branches of the repository |
-| owner | the owner of the repository | confirms every release, sets release tags, manages repository settings, access and `CODEOWNERS` (appointing and removing reviewers) |
+| owner | the owner of the repository | confirms every release, sets release tags, manages repository settings, access (appointing and removing reviewers) and `CODEOWNERS` |
 
 The rights on GitHub decide the role, never a file in the repository:
-`gh api repos/<owner>/<repo>/collaborators/<login>/permission`. `.github/CODEOWNERS` names who reviews and approves
-pull requests; only the owner adds or removes reviewers and changes repository access.
+`gh api repos/<owner>/<repo>/collaborators/<login>/permission`. Any maintainer with write access can review and approve
+pull requests; `.github/CODEOWNERS` reserves critical governance and toolchain paths for the owner, and only the owner
+adds or removes maintainers and changes repository access.
 
 ## What an agent may do for a maintainer
 
 An agent works for one maintainer, inside a piece of work whose scope that maintainer approved in its issue:
 
 - **Alone:** create the branch, commit, push the branch, open the pull request, fix what its CI finds, and merge with
-  squash and merge (`gh pr merge <n> --squash --delete-branch`) when the required checks are green and a Code Owner has
-  approved the pull request, once the message passes `check_commit.py` and the pull request `check_pr.py`. When a test
-  or a CI run on `main` fails, the agent runs the full fix loop automatically without waiting for a new approval: open a
-  labeled `bug` issue, create a `fix-…` branch from `main`, find and prove the root cause locally, fix it (a new test
-  only [with the maintainer's yes](#tests-few-and-exact)), run the short check, commit, push, open the pull request, get
-  CI green and Code Owner approval, merge with squash and merge (`gh pr merge <n> --squash --delete-branch`), run
-  `after_merge.py --pr <n>`, and see the run on `main` turn green before anything else is merged or released; a failure
-  on an already open branch is fixed directly on that branch. The owner's confirmation is still required if the fix
-  would touch a gated area below (architecture, scope, security, license, release, or an irreversible change).
+  squash and merge (`gh pr merge <n> --squash --delete-branch`) when the required checks are green and a maintainer
+  with write access (and for paths in `.github/CODEOWNERS`, the Code Owner) has approved the pull request, once the
+  message passes `check_commit.py` and the pull request `check_pr.py`. When a test or a CI run on `main` fails, the
+  agent runs the full fix loop automatically without waiting for a new approval: open a labeled `bug` issue, create a
+  `fix-…` branch from `main`, find and prove the root cause locally, fix it (a new test only [with the maintainer's
+  yes](#tests-few-and-exact)), run the short check, commit, push, open the pull request, get CI green and the required
+  approval, merge with squash and merge (`gh pr merge <n> --squash --delete-branch`), run `after_merge.py --pr <n>`,
+  and see the run on `main` turn green before anything else is merged or released; a failure on an already open branch
+  is fixed directly on that branch. The owner's confirmation is still required if the fix would touch a gated area
+  below (architecture, scope, security, license, release, or an irreversible change).
 - **With the owner's confirmation, each one by itself:** every release and every release candidate (before the tag,
   before `scripts/update_toolchain release --confirm`, and before publishing; the owner may confirm the whole way of
   one release at once); files staged for the CI (`scripts/update_toolchain stage --confirm`); repository settings,
@@ -369,7 +371,8 @@ the release branch comes last, with its own commit, pull request and merge
 
 ## Reviewing pull requests
 
-How human reviewers (`.github/CODEOWNERS`) check a pull request before approving it:
+How human reviewers (maintainers with write access, and the Code Owner for paths in `.github/CODEOWNERS`) check a pull
+request before approving it:
 
 - **Do not review a red pull request.** Formatting, linting, types, American English, commit subjects, pull request
   structure and the short test suite are checked by hooks and CI. Never debate style rules that tools enforce. Wait
@@ -519,9 +522,9 @@ The owner keeps the repository's settings so:
   "Pull request title and commit details" (`PR_TITLE` + `COMMIT_MESSAGES`), and "Automatically delete head branches"
   enabled.
 - A ruleset for `main`: no direct push, only pull requests merged by squash and merge (`allowed_merge_methods: squash`),
-  at least one approving review from a Code Owner (`.github/CODEOWNERS`), stale approvals dismissed on new pushes, the
-  required status check `CI status` of `ci.yml` green before a merge, no force push, no deletion. A ruleset for the
-  release tags `v*`: only the owner sets them.
+  at least one approving review from a maintainer with write access, Code Owner approval for paths in
+  `.github/CODEOWNERS`, stale approvals dismissed on new pushes, the required status check `CI status` of `ci.yml`
+  green before a merge, no force push, no deletion. A ruleset for the release tags `v*`: only the owner sets them.
 - The public has read access; contributions come through forks and pull requests. Workflows of a pull request from a
   fork run only after a maintainer approved them.
 - No workflow uses `pull_request_target` together with a checkout of the pull request's code; zizmor checks the
