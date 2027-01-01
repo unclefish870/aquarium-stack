@@ -108,31 +108,31 @@ DAT-15.
 | --- | --- | --- |
 | contributor | everyone without write access | works in a fork, opens pull requests ([CONTRIBUTING.md](CONTRIBUTING.md)) |
 | maintainer | an account with write access (`write`, `maintain` or `admin`) | reviews and merges pull requests, works on branches of the repository |
-| owner | the owner of the repository | confirms every release, sets release tags, changes repository settings |
+| owner | the owner of the repository | confirms every release, sets release tags, manages repository settings, access and `CODEOWNERS` (appointing and removing reviewers) |
 
 The rights on GitHub decide the role, never a file in the repository:
-`gh api repos/<owner>/<repo>/collaborators/<login>/permission`. While one person maintains Aquarium, a pull request
-needs no approval of a second person; once there are several maintainers, `CODEOWNERS` names who reviews what.
+`gh api repos/<owner>/<repo>/collaborators/<login>/permission`. `.github/CODEOWNERS` names who reviews and approves
+pull requests; only the owner adds or removes reviewers and changes repository access.
 
 ## What an agent may do for a maintainer
 
 An agent works for one maintainer, inside a piece of work whose scope that maintainer approved in its issue:
 
 - **Alone:** create the branch, commit, push the branch, open the pull request, fix what its CI finds, and merge with
-  squash and merge (`gh pr merge <n> --squash --delete-branch`) when the required checks are green, once the message
-  passes `check_commit.py` and the pull request `check_pr.py`. When a test or a CI run on `main` fails, the agent runs
-  the full fix loop automatically without waiting for a new approval: open a labeled `bug` issue, create a `fix-…`
-  branch from `main`, find and prove the root cause locally, fix it (a new test only [with the maintainer's
-  yes](#tests-few-and-exact)), run the short check, commit, push, open the pull request, get CI green, merge with
-  squash and merge (`gh pr merge <n> --squash --delete-branch`), run `after_merge.py --pr <n>`, and see the run on
-  `main` turn green before anything else is merged or released; a failure on an already open branch is fixed directly
-  on that branch. The owner's confirmation is still required if the fix would touch a gated area below (architecture,
-  scope, security, license, release, or an irreversible change).
+  squash and merge (`gh pr merge <n> --squash --delete-branch`) when the required checks are green and a Code Owner has
+  approved the pull request, once the message passes `check_commit.py` and the pull request `check_pr.py`. When a test
+  or a CI run on `main` fails, the agent runs the full fix loop automatically without waiting for a new approval: open a
+  labeled `bug` issue, create a `fix-…` branch from `main`, find and prove the root cause locally, fix it (a new test
+  only [with the maintainer's yes](#tests-few-and-exact)), run the short check, commit, push, open the pull request, get
+  CI green and Code Owner approval, merge with squash and merge (`gh pr merge <n> --squash --delete-branch`), run
+  `after_merge.py --pr <n>`, and see the run on `main` turn green before anything else is merged or released; a failure
+  on an already open branch is fixed directly on that branch. The owner's confirmation is still required if the fix
+  would touch a gated area below (architecture, scope, security, license, release, or an irreversible change).
 - **With the owner's confirmation, each one by itself:** every release and every release candidate (before the tag,
   before `scripts/update_toolchain release --confirm`, and before publishing; the owner may confirm the whole way of
   one release at once); files staged for the CI (`scripts/update_toolchain stage --confirm`); repository settings,
-  rulesets, visibility, secrets, creating or changing the repository's label definitions (assigning existing labels to
-  an issue is normal work); a push to the container registry.
+  rulesets, repository access, visibility, secrets, creating or changing the repository's label definitions (assigning
+  existing labels to an issue is normal work); a push to the container registry.
 - **Delete:** only branches it merged, and its own throwaway things (temporary folders, its own Docker containers,
   images and volumes), which it deletes by name after the work, never with a sweeping command. Deleting a file inside
   a pull request is ordinary work. Everything else is confirmed first: releases, tags, packages and images in the
@@ -367,6 +367,29 @@ them. Tags and releases come only from `main`. Before a release branch is commit
 the release branch comes last, with its own commit, pull request and merge
 ([maintaining/release.md](maintaining/release.md)).
 
+## Reviewing pull requests
+
+How human reviewers (`.github/CODEOWNERS`) check a pull request before approving it:
+
+- **Do not review a red pull request.** Formatting, linting, types, American English, commit subjects, pull request
+  structure and the short test suite are checked by hooks and CI. Never debate style rules that tools enforce. Wait
+  until the pull request is ready for review and its CI run is green, unless the author asked for early feedback on a
+  draft.
+- **Check what tools cannot:**
+  - **Architecture and principles:** the Glass Wall (`/config` and Django's ORM for internal data, `/data` and
+    SQLAlchemy or the file gateway for external data) and "facts live in a database, never in code"
+    ([The principles](#the-principles)).
+  - **Variants and scope:** one focused topic per pull request, clean boundaries between Cove, Reef and Atoll, no
+    unasked refactoring, and no changes to dependencies, the tech stack or the vision without prior agreement in an
+    issue.
+  - **Security, licenses and tests:** no untrusted input reaching a sink, clean third-party licenses, and short,
+    targeted tests that prove behavior rather than inflate coverage.
+- **Separate blockers from suggestions.** Mark comments clearly: `blocker:` for anything that must be fixed before
+  approval (always naming the place, the broken rule or concrete risk, never a vague preference), and `suggestion:` or
+  `nit:` for optional improvements that never block approval.
+- **Escalation:** if a pull request raises a fundamental question of architecture, stack or scope, or if author and
+  reviewer cannot agree, the repository owner decides in the issue or pull request.
+
 ## Tests, few and exact
 
 A change runs exactly the tests it needs, here for minutes only; everything runs on `main` after the merge, on GitHub.
@@ -496,7 +519,8 @@ The owner keeps the repository's settings so:
   "Pull request title and commit details" (`PR_TITLE` + `COMMIT_MESSAGES`), and "Automatically delete head branches"
   enabled.
 - A ruleset for `main`: no direct push, only pull requests merged by squash and merge (`allowed_merge_methods: squash`),
-  the required status check `CI status` of `ci.yml` green before a merge, no force push, no deletion. A ruleset for the
+  at least one approving review from a Code Owner (`.github/CODEOWNERS`), stale approvals dismissed on new pushes, the
+  required status check `CI status` of `ci.yml` green before a merge, no force push, no deletion. A ruleset for the
   release tags `v*`: only the owner sets them.
 - The public has read access; contributions come through forks and pull requests. Workflows of a pull request from a
   fork run only after a maintainer approved them.

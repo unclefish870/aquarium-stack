@@ -100,8 +100,9 @@ Fill in the [pull request template](.github/pull_request_template.md): what and 
 The title has the form of a commit subject (`fix(setup): …`). Under "Checks" each check is a line of a list (`- …`):
 the gates you ran and the tests that prove the change, never only a check that reads texts.
 `python3 scripts/maintain/check_pr.py --title "…" --branch <branch> --body-file <file>` checks the title, the branch
-and the description before you open it. A maintainer approves the workflows of a pull request from a fork before they
-run, reviews it and merges it with squash and merge.
+and the description before you open it. Keep unfinished pull requests or pull requests with failing checks in draft
+until CI is green, unless you are asking for early feedback. A maintainer approves the workflows of a pull request from
+a fork before they run, and a Code Owner reviews and approves it before it is merged with squash and merge.
 
 The CI runs in three stages, on x86-64 and ARM64: a pull request gets a short check, and the run on `main` after the
 merge and the pull request of a release run the rest ([MAINTAINING.md](MAINTAINING.md#the-three-stages-of-the-ci)).

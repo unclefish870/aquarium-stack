@@ -1,0 +1,9 @@
+# Default reviewers for all changes
+* @unclefish870 @sikrae87
+
+# Reviewer list, CI/release pipelines, security/license policy, and pinned toolchain
+/.github/CODEOWNERS @unclefish870
+/.github/workflows/ @unclefish870
+/SECURITY.md @unclefish870
+/LICENSE @unclefish870
+/config/build/targets.toml @unclefish870
