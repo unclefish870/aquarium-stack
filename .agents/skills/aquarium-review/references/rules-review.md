@@ -28,21 +28,61 @@ and the meaning of documentation cannot be measured.
 
 ---
 
-## REV-02 Review method per AI tool
+## REV-02 Review method, model choice, model tiers and reasoning levels
 
-**Rule.** The review runs in the most independent way the tool offers:
+**Rule.** Every required review (plan review PLN-21, milestone reviews REV-01, closing review FIN-11) runs in the most
+independent way the tool offers and the user agreed to:
 
-1. a subagent with its own context, if the tool has subagents;
-2. otherwise a new session with the provided review prompt (`review-rules.md`, `review-acceptance.md` in
-   `.agents/skills/aquarium-main/assets/templates/`);
+1. a dedicated reviewer subagent with its own fresh context, if the tool has subagents and the user agreed to use one;
+2. otherwise a new session with the provided review prompt (`review-rules.md`, `review-acceptance.md`, `review-plan.md`
+   in `.agents/skills/aquarium-main/assets/templates/`);
 3. otherwise a structured self-review, explicitly marked as "not independent" in the report.
 
-**Why.** Tools differ. The order gives every tool the best review it can do and makes the limits visible.
+In user projects, the following four enhancements are **optional, but recommended**, and are agreed with the user
+during planning in the working agreement (AUT-04). When the user declines a dedicated reviewer subagent, required
+reviews still run via steps 2–3 above. When enabled, the agreed setup applies to plan reviews (PLN-21), milestone
+reviews (REV-01) and the closing review (FIN-11), and the review record notes the reviewer's model and reasoning level:
 
-**Rejected alternatives.** "Always a self-review": the weakest form for every tool. "Require a second tool": many
-users only have one.
+- **Dedicated reviewer subagent:** using a fresh-context reviewer subagent at the agreed review frequency (recommended:
+  yes, per milestone; separate from coding helpers under AUT-12, so allowed in single-agent mode too).
+- **Reasoning levels:** avoid developing at a model's lowest reasoning level — use at least one level above the lowest,
+  regardless of model (exceptions: a model without reasoning levels, or a situation where only the lowest level is
+  technically usable). Run the reviewer at a **higher** reasoning level than the developer; if the developer already
+  ran at its highest level, run the reviewer at its own highest available level. Compare levels coarsely across
+  vendors, defaulting to the reviewer's highest available level in doubt; if the reviewer model offers only one
+  reasoning level (or none higher than the developer's), use its highest available level — never choosing a lower level
+  than the developer when a higher one exists.
+- **Dynamic model tiers and model choice (precedence):** classify models coarsely into generic capability tiers by
+  current general ratings, across vendors. Satisfy the target capability tier first, and within that tier prefer
+  **another vendor** than the developing model, then **another model of the same vendor**; only if no model in the
+  target tier is available, fall back along the same chain (another vendor → another model of the same vendor → the
+  same model in a fresh context, otherwise steps 2–3 above):
+  - *Frontier (top) tier:* never chosen automatically by the agent as a reviewer (only if the user explicitly names
+    it). When a frontier-tier model develops, it counts above the upper tier, so a *mid (balanced) tier* reviewer
+    suffices. If a frontier-tier model develops and no other model at all is available, ask the user whether to approve
+    a fresh-context review on that same model or fall back to steps 2–3.
+  - *Upper (flagship) tier:* when an upper-tier model develops, the reviewer may be one tier lower (*mid/balanced
+    tier*) or in the upper tier, cross-vendor or same-vendor.
+  - *Mid (balanced) tier or below:* when a mid-tier (or lower-tier) model develops, the reviewer should be at least one
+    tier higher, up to the *upper (flagship) tier* (cross-vendor or same-vendor), never automatically a frontier-tier
+    model.
+- **Orchestrator (main agent) and developer subagents (AUT-12):** when the user chose multi-agent mode and the main
+  agent acts as an orchestrator delegating coding to helper subagents, both the model-tier rule and the reasoning-level
+  rule for the reviewer use the **orchestrator's** model and reasoning level as the reference (not the subagents'). The
+  orchestrator itself still follows the lowest-reasoning recommendation, while developer subagents under it are exempt
+  and may run at the lowest reasoning level even when higher levels are available.
 
-**Applies when.** Every review.
+**Why.** Tools, budgets and available models differ across users. Keeping the review itself mandatory while making the
+dedicated reviewer subagent, cross-vendor model choice, capability tiers and reasoning levels optional preserves
+quality guarantees without forcing extra subscriptions or automatic top-tier costs on users who do not want them.
+
+**Rejected alternatives.** "Always a self-review": the weakest form for every tool. "Make reviews themselves optional":
+contradicts REV-01, PLN-21 and FIN-11. "Require a second vendor and fixed model names": many users only have one
+provider, and concrete model names go stale quickly; generic capability tiers with an explicit fallback stay valid
+across generations. "Use a frontier-tier model automatically for every review": disproportionate cost for routine
+reviews.
+
+**Applies when.** Every review (PLN-21, REV-01, FIN-11) and the working agreement in planning (AUT-04).
 
 ---
 

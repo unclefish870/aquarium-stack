@@ -53,8 +53,9 @@ the map of all skills are there. Tests and gates are in `aquarium-testing`; the 
   **guided** (questions of content and structure, W1–W7 and real doubt; a short report after every step), **expert**
   (also the technical questions, bundled with recommendations; clearly the longest). Rules and quality are the same in
   every mode. Autonomous mode carries the deviation authority, named when the user picks it (AUT-05).
-- **The working agreement** (AUT-04): checks during the build, report pauses, user acceptance, independent review, a
-  new session per milestone, who commits, who merges, the playground on the agent's initiative, installations in the
+- **The working agreement** (AUT-04): checks during the build, report pauses, user acceptance, independent review (with
+  optional, recommended reviewer model fallback, dynamic model tiers, orchestrator setup and reasoning levels, REV-02),
+  a new session per milestone, who commits, who merges, the playground on the agent's initiative, installations in the
   dev environment. Expert questions with a recommendation, preferences as equals; autonomous mode derives the
   report pauses, the acceptance, the commits and the merges.
 - **Planned stops for usage limits** (AUT-04), asked in every mode: straight through, after every milestone, every
@@ -144,6 +145,8 @@ Commands: [guide-git.md](references/guide-git.md) §3.
 - **Helper agents** (AUT-12) only in multi-agent mode, only for a part with its own files and a finished interface, at
   most two at once unless the user named another number, each with a written brief and only `fast`; after two failed attempts at a red test
   it reports back. Shared files and calculation rules stay with one agent; "Current state" names who works on what.
+  Under an orchestrator, the orchestrator's model and reasoning level govern the reviewer (REV-02), and developer
+  subagents may run at the lowest reasoning level.
 
 Details, the table for files that disagree, the progress overview: [guide-sessions.md](references/guide-sessions.md).
 

@@ -78,15 +78,17 @@ The rule review's table names the consequence (blocking, should fix, note); a fa
 4. **The prompt:** `review-rules.md` and `review-acceptance.md` from the templates of `aquarium-main`, with the
    placeholders filled. The two reviews run apart, so that a range that follows every rule but builds the wrong thing,
    or the reverse, does not hide behind the other.
-5. **The reviewer** (REV-02): a subagent that starts with an empty context and only the prompt, one per review. Not a
-   fork or a continuation of the agent that built the range: it would inherit the reasons it is meant to question.
-   Without subagents, a new session of the tool with the prompt; only then a self-review, which the report calls
-   "not independent".
+5. **The reviewer** (REV-02): a subagent that starts with an empty context and only the prompt, one per review, with
+   the model choice (another vendor → another model of the same vendor → same model), dynamic capability tier and
+   reasoning level agreed in the working agreement (AUT-04; under an orchestrator, the orchestrator's model and
+   reasoning level govern the reviewer, never automatically a frontier-tier model). Not a fork or a continuation of the
+   agent that built the range: it would inherit the reasons it is meant to question. Without subagents, a new session
+   of the tool with the prompt; only then a self-review, which the report calls "not independent".
 6. **Its output:** the reviewer writes its report to the file the prompt names and returns only the summary table and
    the path; a long report passed back through a chat gets cut.
 
-The reviewer is usually the same model as the builder. Its value comes from the stance and the evidence the prompt
-demands, not from a second opinion; the report says "reviewed in a fresh context", never "verified by a third party".
+When the same model reviews in a fresh context, its value comes from the stance and the evidence the prompt demands,
+not from a second vendor; the report then says "reviewed in a fresh context", never "verified by a third party".
 
 ## 6. Reading a review as the builder
 
@@ -125,7 +127,8 @@ relevant. One that is still there after it was put off once goes to the user, wi
 One file per review in `records/reviews/`, for example `M3-rule-review.md`, `M3-acceptance-review.md`,
 `M3-fix-review.md`; the closing milestone `final-rule-review.md` and `final-acceptance-review.md`. In it:
 
-1. **Header:** range, base and head commit, date, method (subagent, new session, or "not independent"), passes run.
+1. **Header:** range, base and head commit, date, method (subagent, new session, or "not independent"), reviewer model
+   and reasoning level (REV-02), passes run.
 2. **Findings** by consequence, blocking first, each in its form (§1) and with the builder's answer (§6).
 3. **Unverified** ones with the missing piece.
 4. **Rejected** ones in one line each, with the place that disproves them.

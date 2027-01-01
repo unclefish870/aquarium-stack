@@ -196,7 +196,7 @@ Total: 303 rules in 30 files of 25 skills.
 | ID | Rule |
 | --- | --- |
 | REV-01 | Independent rule review and acceptance review in a fresh context |
-| REV-02 | Review method per AI tool |
+| REV-02 | Review method, model choice, model tiers and reasoning levels |
 | REV-03 | "Done" only with green gates; name what was not run |
 | REV-04 | Final report order |
 | REV-05 | Standards feedback: collect, show, send only with consent |
@@ -967,7 +967,8 @@ the same ID (DOC-05).
 | Report pauses | <…> |
 | Planned stops for usage limits | <straight through / after every milestone / after every step / after every part of a step> |
 | User acceptance | <…> |
-| Independent review | <…> |
+| Independent review | <per step / per milestone / only at the end; dedicated reviewer subagent: yes / no> |
+| Reviewer model, tiers and reasoning (REV-02) | <vendor/fallback, dynamic tiers, reasoning levels; or "not used"> |
 | New session per milestone | <…> |
 | Single-agent or multi-agent mode | <single agent / multi-agent, at most two helpers at the same time / multi-agent, … helpers> |
 | Step commits | <…> |

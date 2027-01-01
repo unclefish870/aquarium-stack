@@ -1395,9 +1395,10 @@ Write `records/plan.md` from the template (PLN-10), in this order, each part che
    the package with their ADRs (STK-06), working agreement (AUT-04), edge cases and assumptions (PLN-11).
 8. **Check the whole** against itself: requirements, plan, functional specification and the mandatory items agree;
    nothing is in the plan that the requirements do not carry (guide §8).
-9. **Plan review** in a fresh context (PLN-21): a subagent, or a new session with `review-plan.md` from the templates
-   of `aquarium-main`, or as the last fallback a self-review marked "not independent" (REV-02). Fix every blocking
-   finding or put it to the user with your reason; the result goes into `records/reviews/`.
+9. **Plan review** in a fresh context (PLN-21): by the method, model choice, dynamic tier and reasoning level agreed
+   under REV-02 (a dedicated reviewer subagent, or a new session with `review-plan.md` from the templates of
+   `aquarium-main`, or as the last fallback a self-review marked "not independent"). Fix every blocking finding or put
+   it to the user with your reason; the result goes into `records/reviews/`.
 10. **Approval:** show the reviewed plan with a short list of what the review changed, take the corrections (a
     change that touches content is reviewed again), and ask for explicit approval. Record it in
     `records/decisions.md`. The short form in `AGENTS.md` "Project decisions" follows in the setup step, after
@@ -4672,8 +4673,9 @@ the map of all skills are there. Tests and gates are in `aquarium-testing`; the 
   **guided** (questions of content and structure, W1–W7 and real doubt; a short report after every step), **expert**
   (also the technical questions, bundled with recommendations; clearly the longest). Rules and quality are the same in
   every mode. Autonomous mode carries the deviation authority, named when the user picks it (AUT-05).
-- **The working agreement** (AUT-04): checks during the build, report pauses, user acceptance, independent review, a
-  new session per milestone, who commits, who merges, the playground on the agent's initiative, installations in the
+- **The working agreement** (AUT-04): checks during the build, report pauses, user acceptance, independent review (with
+  optional, recommended reviewer model fallback, dynamic model tiers, orchestrator setup and reasoning levels, REV-02),
+  a new session per milestone, who commits, who merges, the playground on the agent's initiative, installations in the
   dev environment. Expert questions with a recommendation, preferences as equals; autonomous mode derives the
   report pauses, the acceptance, the commits and the merges.
 - **Planned stops for usage limits** (AUT-04), asked in every mode: straight through, after every milestone, every
@@ -4763,6 +4765,8 @@ Commands: [guide-git.md](references/guide-git.md) §3.
 - **Helper agents** (AUT-12) only in multi-agent mode, only for a part with its own files and a finished interface, at
   most two at once unless the user named another number, each with a written brief and only `fast`; after two failed attempts at a red test
   it reports back. Shared files and calculation rules stay with one agent; "Current state" names who works on what.
+  Under an orchestrator, the orchestrator's model and reasoning level govern the reviewer (REV-02), and developer
+  subagents may run at the lowest reasoning level.
 
 Details, the table for files that disagree, the progress overview: [guide-sessions.md](references/guide-sessions.md).
 
@@ -5014,7 +5018,10 @@ after the answer it works in the chosen mode. The user may change it at any time
 | Report pauses | after every step / after every milestone / only at the end | preference | – |
 | Planned stops for usage limits | straight through / after every milestone / after every step / after every part of a step | preference | – |
 | User acceptance | at milestones with a visible result / no | preference | – |
-| Independent review | per step / per milestone / only at the end | expert question | per milestone |
+| Independent review frequency (REV-01) | per step / per milestone / only at the end (closing milestone always reviews, FIN-11; plan review always runs, PLN-21) | expert question | per milestone |
+| Dedicated reviewer subagent (REV-02) | yes (fresh-context reviewer subagent; separate from coding helpers under AUT-12) / no (new session or marked self-review per REV-02) | expert question | yes (optional; token/cost trade-off named) |
+| Another vendor's model available for reviews (REV-02) | yes (which vendor/model) / no (stay with the current vendor) | fact (only if dedicated reviewer subagent is yes) | – : ask what the user has available, never recommend |
+| Reviewer model tiers and reasoning levels (REV-02) | follow the REV-02 dynamic tier and reasoning rules / custom or none | expert question (only if dedicated reviewer subagent is yes) | follow REV-02 (optional; never automatically frontier-tier) |
 | New session per milestone | yes / no | expert question | yes |
 | Single-agent or multi-agent mode (AUT-12) | single agent / multi-agent with at most two helpers at the same time / multi-agent with another number the user names | mandatory question, preference | – : asked in every mode, autonomous included, with the gain and the costs; never covered by "everything as recommended" |
 | Step commits | agent autonomously / agent prepares, user commits | preference | – |
@@ -5022,6 +5029,24 @@ after the answer it works in the chosen mode. The user may change it at any time
 | Playground on the agent's own initiative (PLN-20) | allowed / only after asking | preference | – |
 | Installations in the development environment and the playground (PRI-15, AUT-09) | ask every time / allowed in advance for this project | preference | – |
 | Push | decided through `permissions`, nowhere else | – | – |
+
+**Independent reviewer, model tiers and reasoning levels (REV-02).** Required reviews (PLN-21, REV-01, FIN-11) always
+run, while using a dedicated reviewer subagent, cross-vendor or different models, dynamic model tiers and the
+reasoning-level rule are **optional, but recommended** in user projects. Each part is asked by its kind (PRI-09), in
+order, naming token and cost effects openly:
+
+1. **Frequency and dedicated reviewer subagent (expert questions):** how often milestone reviews run (recommended: per
+   milestone) and whether to use a dedicated fresh-context reviewer subagent (recommended: yes; separate from coding
+   helpers under AUT-12, so allowed in single-agent mode; declining falls back to a new session or marked self-review
+   per REV-02).
+2. **Another vendor available (fact, if reviewer subagent is yes):** ask without recommending whether a model of
+   another vendor is available for reviews or whether reviews stay with the current vendor (another model, else the
+   same model in a fresh context).
+3. **Dynamic model tiers and reasoning levels (expert question, if reviewer subagent is yes):** recommend applying the
+   REV-02 dynamic tier and reasoning rules concretely from the active model (developer/orchestrator at least one level
+   above lowest, reviewer higher, never automatically a frontier-tier model). Orchestrator/developer-subagent coding
+   delegation is only offered if the user chose multi-agent mode under AUT-12 — never before or contrary to that
+   choice.
 
 **Autonomous mode:** report pauses, user acceptance, step commits and milestone merge are derived from the mode and
 not asked: reports only at the end, no acceptance pauses, commits and milestone merges by the agent. The user may set
@@ -5242,9 +5267,13 @@ helpers. In multi-agent mode these limits hold:
    part, not the whole project.
 4. **Two attempts at a red test, then back.** After two changes that do not turn the same red test green, the helper
    stops and reports to the main agent what it suspects; the main agent decides by the ladder (AUT-06).
-5. **The main agent keeps the overview and does not review alone.** It notes in "Current state" of `AGENTS.md` which
-   helper works on which part and branch, merges the branches, runs `check` and `verify` and decides; the review comes
-   from the independent reviewer (REV-02), never from the main agent that handed out the work.
+5. **The main agent (orchestrator) keeps the overview and does not review alone.** It notes in "Current state" of
+   `AGENTS.md` which helper works on which part and branch, merges the branches, runs `check` and `verify` and decides;
+   the review comes from the independent reviewer (REV-02, separate from the two-helper cap), never from the main agent
+   that handed out the work. When the main agent acts as an orchestrator delegating coding to helper subagents, the
+   **orchestrator's** model tier and reasoning level govern the reviewer's tier and reasoning level (REV-02); the
+   orchestrator itself still follows the lowest-reasoning recommendation, while developer subagents are exempt and may
+   run at the lowest reasoning level even when higher levels are available.
 6. **Calculation rules are fixed by worked examples first.** Before any agent builds a calculation, a table of worked
    examples (input, expected result, the rule behind it) is confirmed by the user and written as tests (QUA-10); no
    agent changes those tests or their expected values to make its code pass (AUT-08).
@@ -5904,7 +5933,10 @@ recommendation, and "everything as recommended" covers them; preferences come as
 | report pauses | preference | after every step / every milestone / only at the end; not asked in autonomous mode |
 | planned stops for usage limits | preference | §3; asked in every mode |
 | user acceptance | preference | the user looks at milestones with a visible result before the version |
-| independent review | expert question | per milestone (recommended) |
+| independent review frequency | expert question | per milestone (recommended); closing milestone (FIN-11) and plan review (PLN-21) always run |
+| dedicated reviewer subagent | expert question | yes (recommended, optional; separate from coding helpers under AUT-12; `no` uses a new session or marked self-review per REV-02) |
+| another vendor's model available for reviews | fact (when reviewer subagent is yes) | ask what the user has available without recommending |
+| reviewer model tiers and reasoning levels | expert question (when reviewer subagent is yes) | follow REV-02 (recommended, optional; example below); developer subagents only when multi-agent mode was chosen (AUT-12) |
 | new session per milestone | expert question | yes (recommended): a fresh context reads the records, not the memory |
 | single-agent or multi-agent mode | mandatory question, preference | asked in every mode, autonomous included, never recommended: alone, or with helper agents on bounded parts (at most two at once, or the number the user names); with it the trade in plain words: faster through parallel work, but considerably more tokens, higher costs and the rate and usage limits reached much sooner; no helper before the answer (AUT-04, AUT-12) |
 | step commits | preference | agent / agent prepares, user commits; autonomous: the agent |
@@ -5914,6 +5946,19 @@ recommendation, and "everything as recommended" covers them; preferences come as
 
 The answers go into `records/plan.md` (`workflow_agreements`, `autonomy_level`). A change later takes one sentence of
 the user's; the agent writes it into the plan and `records/decisions.md` and follows it from the next step on.
+
+**Example for asking about the reviewer, model tiers and reasoning levels (REV-02, AUT-04, PRI-09):**
+
+```text
+1. Should milestone reviews run per milestone (recommended) and use a dedicated fresh-context reviewer subagent
+   (recommended, optional; otherwise we fall back to a new session or a marked self-review)?
+2. (Fact, if yes to a reviewer subagent) Do you have a model from another vendor available for reviews, or do we stay
+   with the current vendor?
+3. (If yes to a reviewer subagent) I am running on an upper-tier model: I recommend applying the REV-02 tier and
+   reasoning rules (mid-tier or upper-tier reviewer — never automatically a frontier-tier model — at a higher reasoning
+   level than mine; if you also choose multi-agent mode below, mid-tier coding subagents may run at the lowest
+   reasoning level while my tier and reasoning still govern the reviewer). Should we use that setup?
+```
 
 ## 3. Planned stops for usage limits
 
@@ -6776,8 +6821,11 @@ or only at the end); the closing milestone always reviews the whole project.
 3. **Choose the passes** from what the range contains (guide-passes.md §2). A pass that does not apply is named with
    its reason.
 4. **Hand it to an independent reviewer** (REV-02, guide-findings.md §5): a subagent with an empty context and only
-   the filled prompt, one per review; without subagents a new session; only as the last resort a self-review, called
-   "not independent" in the record. Never a fork of the builder's context.
+   the filled prompt, one per review, using the model choice, dynamic tier and reasoning level agreed in the working
+   agreement (AUT-04: optional, recommended — another vendor, else another model of the same vendor, else the same
+   model in a fresh context; higher reasoning than the developer/orchestrator; never automatically a frontier-tier
+   model); without subagents a new session; only as the last resort a self-review, called "not independent" in the
+   record. Never a fork of the builder's context.
 5. **The reviewer** builds the picture of the range first (guide-passes.md §1), runs the passes one question at a
    time, records what each inspected, also where it found nothing, verifies every candidate by trying to disprove it
    (guide-findings.md §3), scores it (§5) and writes the record to `records/reviews/`.
@@ -6855,7 +6903,7 @@ The binding text is in [rules-review.md](references/rules-review.md). Cite the I
 | ID | Rule in one sentence |
 | --- | --- |
 | REV-01 | A rule review and an acceptance review in a fresh context, at the frequency of the working agreement and over the whole project in the closing milestone; results in `records/reviews/`, every finding fixed or justified |
-| REV-02 | The most independent method the tool offers: a subagent, else a new session with the prompt, else a self-review marked "not independent" |
+| REV-02 | The most independent method the tool offers (subagent, new session, else self-review marked "not independent"), plus optional recommended model fallback, dynamic model tiers, reasoning levels and orchestrator rule |
 | REV-03 | "Done" only with green gates at the agreed level, and everything not run named |
 | REV-04 | Reports in a fixed order: deviations, unmet criteria, not run, collected questions, results, the agent's own decisions, suggestions, next steps |
 | REV-05 | Rule gaps collected quietly, shown after the done message, sent to Aquarium only with consent |
@@ -6935,21 +6983,61 @@ and the meaning of documentation cannot be measured.
 
 ---
 
-## REV-02 Review method per AI tool
+## REV-02 Review method, model choice, model tiers and reasoning levels
 
-**Rule.** The review runs in the most independent way the tool offers:
+**Rule.** Every required review (plan review PLN-21, milestone reviews REV-01, closing review FIN-11) runs in the most
+independent way the tool offers and the user agreed to:
 
-1. a subagent with its own context, if the tool has subagents;
-2. otherwise a new session with the provided review prompt (`review-rules.md`, `review-acceptance.md` in
-   `.agents/skills/aquarium-main/assets/templates/`);
+1. a dedicated reviewer subagent with its own fresh context, if the tool has subagents and the user agreed to use one;
+2. otherwise a new session with the provided review prompt (`review-rules.md`, `review-acceptance.md`, `review-plan.md`
+   in `.agents/skills/aquarium-main/assets/templates/`);
 3. otherwise a structured self-review, explicitly marked as "not independent" in the report.
 
-**Why.** Tools differ. The order gives every tool the best review it can do and makes the limits visible.
+In user projects, the following four enhancements are **optional, but recommended**, and are agreed with the user
+during planning in the working agreement (AUT-04). When the user declines a dedicated reviewer subagent, required
+reviews still run via steps 2–3 above. When enabled, the agreed setup applies to plan reviews (PLN-21), milestone
+reviews (REV-01) and the closing review (FIN-11), and the review record notes the reviewer's model and reasoning level:
 
-**Rejected alternatives.** "Always a self-review": the weakest form for every tool. "Require a second tool": many
-users only have one.
+- **Dedicated reviewer subagent:** using a fresh-context reviewer subagent at the agreed review frequency (recommended:
+  yes, per milestone; separate from coding helpers under AUT-12, so allowed in single-agent mode too).
+- **Reasoning levels:** avoid developing at a model's lowest reasoning level — use at least one level above the lowest,
+  regardless of model (exceptions: a model without reasoning levels, or a situation where only the lowest level is
+  technically usable). Run the reviewer at a **higher** reasoning level than the developer; if the developer already
+  ran at its highest level, run the reviewer at its own highest available level. Compare levels coarsely across
+  vendors, defaulting to the reviewer's highest available level in doubt; if the reviewer model offers only one
+  reasoning level (or none higher than the developer's), use its highest available level — never choosing a lower level
+  than the developer when a higher one exists.
+- **Dynamic model tiers and model choice (precedence):** classify models coarsely into generic capability tiers by
+  current general ratings, across vendors. Satisfy the target capability tier first, and within that tier prefer
+  **another vendor** than the developing model, then **another model of the same vendor**; only if no model in the
+  target tier is available, fall back along the same chain (another vendor → another model of the same vendor → the
+  same model in a fresh context, otherwise steps 2–3 above):
+  - *Frontier (top) tier:* never chosen automatically by the agent as a reviewer (only if the user explicitly names
+    it). When a frontier-tier model develops, it counts above the upper tier, so a *mid (balanced) tier* reviewer
+    suffices. If a frontier-tier model develops and no other model at all is available, ask the user whether to approve
+    a fresh-context review on that same model or fall back to steps 2–3.
+  - *Upper (flagship) tier:* when an upper-tier model develops, the reviewer may be one tier lower (*mid/balanced
+    tier*) or in the upper tier, cross-vendor or same-vendor.
+  - *Mid (balanced) tier or below:* when a mid-tier (or lower-tier) model develops, the reviewer should be at least one
+    tier higher, up to the *upper (flagship) tier* (cross-vendor or same-vendor), never automatically a frontier-tier
+    model.
+- **Orchestrator (main agent) and developer subagents (AUT-12):** when the user chose multi-agent mode and the main
+  agent acts as an orchestrator delegating coding to helper subagents, both the model-tier rule and the reasoning-level
+  rule for the reviewer use the **orchestrator's** model and reasoning level as the reference (not the subagents'). The
+  orchestrator itself still follows the lowest-reasoning recommendation, while developer subagents under it are exempt
+  and may run at the lowest reasoning level even when higher levels are available.
 
-**Applies when.** Every review.
+**Why.** Tools, budgets and available models differ across users. Keeping the review itself mandatory while making the
+dedicated reviewer subagent, cross-vendor model choice, capability tiers and reasoning levels optional preserves
+quality guarantees without forcing extra subscriptions or automatic top-tier costs on users who do not want them.
+
+**Rejected alternatives.** "Always a self-review": the weakest form for every tool. "Make reviews themselves optional":
+contradicts REV-01, PLN-21 and FIN-11. "Require a second vendor and fixed model names": many users only have one
+provider, and concrete model names go stale quickly; generic capability tiers with an explicit fallback stay valid
+across generations. "Use a frontier-tier model automatically for every review": disproportionate cost for routine
+reviews.
+
+**Applies when.** Every review (PLN-21, REV-01, FIN-11) and the working agreement in planning (AUT-04).
 
 ---
 
@@ -7109,15 +7197,17 @@ The rule review's table names the consequence (blocking, should fix, note); a fa
 4. **The prompt:** `review-rules.md` and `review-acceptance.md` from the templates of `aquarium-main`, with the
    placeholders filled. The two reviews run apart, so that a range that follows every rule but builds the wrong thing,
    or the reverse, does not hide behind the other.
-5. **The reviewer** (REV-02): a subagent that starts with an empty context and only the prompt, one per review. Not a
-   fork or a continuation of the agent that built the range: it would inherit the reasons it is meant to question.
-   Without subagents, a new session of the tool with the prompt; only then a self-review, which the report calls
-   "not independent".
+5. **The reviewer** (REV-02): a subagent that starts with an empty context and only the prompt, one per review, with
+   the model choice (another vendor → another model of the same vendor → same model), dynamic capability tier and
+   reasoning level agreed in the working agreement (AUT-04; under an orchestrator, the orchestrator's model and
+   reasoning level govern the reviewer, never automatically a frontier-tier model). Not a fork or a continuation of the
+   agent that built the range: it would inherit the reasons it is meant to question. Without subagents, a new session
+   of the tool with the prompt; only then a self-review, which the report calls "not independent".
 6. **Its output:** the reviewer writes its report to the file the prompt names and returns only the summary table and
    the path; a long report passed back through a chat gets cut.
 
-The reviewer is usually the same model as the builder. Its value comes from the stance and the evidence the prompt
-demands, not from a second opinion; the report says "reviewed in a fresh context", never "verified by a third party".
+When the same model reviews in a fresh context, its value comes from the stance and the evidence the prompt demands,
+not from a second vendor; the report then says "reviewed in a fresh context", never "verified by a third party".
 
 ## 6. Reading a review as the builder
 
@@ -7156,7 +7246,8 @@ relevant. One that is still there after it was put off once goes to the user, wi
 One file per review in `records/reviews/`, for example `M3-rule-review.md`, `M3-acceptance-review.md`,
 `M3-fix-review.md`; the closing milestone `final-rule-review.md` and `final-acceptance-review.md`. In it:
 
-1. **Header:** range, base and head commit, date, method (subagent, new session, or "not independent"), passes run.
+1. **Header:** range, base and head commit, date, method (subagent, new session, or "not independent"), reviewer model
+   and reasoning level (REV-02), passes run.
 2. **Findings** by consequence, blocking first, each in its form (§1) and with the builder's answer (§6).
 3. **Unverified** ones with the missing piece.
 4. **Rejected** ones in one line each, with the place that disproves them.

@@ -113,7 +113,10 @@ after the answer it works in the chosen mode. The user may change it at any time
 | Report pauses | after every step / after every milestone / only at the end | preference | – |
 | Planned stops for usage limits | straight through / after every milestone / after every step / after every part of a step | preference | – |
 | User acceptance | at milestones with a visible result / no | preference | – |
-| Independent review | per step / per milestone / only at the end | expert question | per milestone |
+| Independent review frequency (REV-01) | per step / per milestone / only at the end (closing milestone always reviews, FIN-11; plan review always runs, PLN-21) | expert question | per milestone |
+| Dedicated reviewer subagent (REV-02) | yes (fresh-context reviewer subagent; separate from coding helpers under AUT-12) / no (new session or marked self-review per REV-02) | expert question | yes (optional; token/cost trade-off named) |
+| Another vendor's model available for reviews (REV-02) | yes (which vendor/model) / no (stay with the current vendor) | fact (only if dedicated reviewer subagent is yes) | – : ask what the user has available, never recommend |
+| Reviewer model tiers and reasoning levels (REV-02) | follow the REV-02 dynamic tier and reasoning rules / custom or none | expert question (only if dedicated reviewer subagent is yes) | follow REV-02 (optional; never automatically frontier-tier) |
 | New session per milestone | yes / no | expert question | yes |
 | Single-agent or multi-agent mode (AUT-12) | single agent / multi-agent with at most two helpers at the same time / multi-agent with another number the user names | mandatory question, preference | – : asked in every mode, autonomous included, with the gain and the costs; never covered by "everything as recommended" |
 | Step commits | agent autonomously / agent prepares, user commits | preference | – |
@@ -121,6 +124,24 @@ after the answer it works in the chosen mode. The user may change it at any time
 | Playground on the agent's own initiative (PLN-20) | allowed / only after asking | preference | – |
 | Installations in the development environment and the playground (PRI-15, AUT-09) | ask every time / allowed in advance for this project | preference | – |
 | Push | decided through `permissions`, nowhere else | – | – |
+
+**Independent reviewer, model tiers and reasoning levels (REV-02).** Required reviews (PLN-21, REV-01, FIN-11) always
+run, while using a dedicated reviewer subagent, cross-vendor or different models, dynamic model tiers and the
+reasoning-level rule are **optional, but recommended** in user projects. Each part is asked by its kind (PRI-09), in
+order, naming token and cost effects openly:
+
+1. **Frequency and dedicated reviewer subagent (expert questions):** how often milestone reviews run (recommended: per
+   milestone) and whether to use a dedicated fresh-context reviewer subagent (recommended: yes; separate from coding
+   helpers under AUT-12, so allowed in single-agent mode; declining falls back to a new session or marked self-review
+   per REV-02).
+2. **Another vendor available (fact, if reviewer subagent is yes):** ask without recommending whether a model of
+   another vendor is available for reviews or whether reviews stay with the current vendor (another model, else the
+   same model in a fresh context).
+3. **Dynamic model tiers and reasoning levels (expert question, if reviewer subagent is yes):** recommend applying the
+   REV-02 dynamic tier and reasoning rules concretely from the active model (developer/orchestrator at least one level
+   above lowest, reviewer higher, never automatically a frontier-tier model). Orchestrator/developer-subagent coding
+   delegation is only offered if the user chose multi-agent mode under AUT-12 — never before or contrary to that
+   choice.
 
 **Autonomous mode:** report pauses, user acceptance, step commits and milestone merge are derived from the mode and
 not asked: reports only at the end, no acceptance pauses, commits and milestone merges by the agent. The user may set
@@ -341,9 +362,13 @@ helpers. In multi-agent mode these limits hold:
    part, not the whole project.
 4. **Two attempts at a red test, then back.** After two changes that do not turn the same red test green, the helper
    stops and reports to the main agent what it suspects; the main agent decides by the ladder (AUT-06).
-5. **The main agent keeps the overview and does not review alone.** It notes in "Current state" of `AGENTS.md` which
-   helper works on which part and branch, merges the branches, runs `check` and `verify` and decides; the review comes
-   from the independent reviewer (REV-02), never from the main agent that handed out the work.
+5. **The main agent (orchestrator) keeps the overview and does not review alone.** It notes in "Current state" of
+   `AGENTS.md` which helper works on which part and branch, merges the branches, runs `check` and `verify` and decides;
+   the review comes from the independent reviewer (REV-02, separate from the two-helper cap), never from the main agent
+   that handed out the work. When the main agent acts as an orchestrator delegating coding to helper subagents, the
+   **orchestrator's** model tier and reasoning level govern the reviewer's tier and reasoning level (REV-02); the
+   orchestrator itself still follows the lowest-reasoning recommendation, while developer subagents are exempt and may
+   run at the lowest reasoning level even when higher levels are available.
 6. **Calculation rules are fixed by worked examples first.** Before any agent builds a calculation, a table of worked
    examples (input, expected result, the rule behind it) is confirmed by the user and written as tests (QUA-10); no
    agent changes those tests or their expected values to make its code pass (AUT-08).

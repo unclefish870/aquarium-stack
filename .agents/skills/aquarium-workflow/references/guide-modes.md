@@ -38,7 +38,10 @@ recommendation, and "everything as recommended" covers them; preferences come as
 | report pauses | preference | after every step / every milestone / only at the end; not asked in autonomous mode |
 | planned stops for usage limits | preference | §3; asked in every mode |
 | user acceptance | preference | the user looks at milestones with a visible result before the version |
-| independent review | expert question | per milestone (recommended) |
+| independent review frequency | expert question | per milestone (recommended); closing milestone (FIN-11) and plan review (PLN-21) always run |
+| dedicated reviewer subagent | expert question | yes (recommended, optional; separate from coding helpers under AUT-12; `no` uses a new session or marked self-review per REV-02) |
+| another vendor's model available for reviews | fact (when reviewer subagent is yes) | ask what the user has available without recommending |
+| reviewer model tiers and reasoning levels | expert question (when reviewer subagent is yes) | follow REV-02 (recommended, optional; example below); developer subagents only when multi-agent mode was chosen (AUT-12) |
 | new session per milestone | expert question | yes (recommended): a fresh context reads the records, not the memory |
 | single-agent or multi-agent mode | mandatory question, preference | asked in every mode, autonomous included, never recommended: alone, or with helper agents on bounded parts (at most two at once, or the number the user names); with it the trade in plain words: faster through parallel work, but considerably more tokens, higher costs and the rate and usage limits reached much sooner; no helper before the answer (AUT-04, AUT-12) |
 | step commits | preference | agent / agent prepares, user commits; autonomous: the agent |
@@ -48,6 +51,19 @@ recommendation, and "everything as recommended" covers them; preferences come as
 
 The answers go into `records/plan.md` (`workflow_agreements`, `autonomy_level`). A change later takes one sentence of
 the user's; the agent writes it into the plan and `records/decisions.md` and follows it from the next step on.
+
+**Example for asking about the reviewer, model tiers and reasoning levels (REV-02, AUT-04, PRI-09):**
+
+```text
+1. Should milestone reviews run per milestone (recommended) and use a dedicated fresh-context reviewer subagent
+   (recommended, optional; otherwise we fall back to a new session or a marked self-review)?
+2. (Fact, if yes to a reviewer subagent) Do you have a model from another vendor available for reviews, or do we stay
+   with the current vendor?
+3. (If yes to a reviewer subagent) I am running on an upper-tier model: I recommend applying the REV-02 tier and
+   reasoning rules (mid-tier or upper-tier reviewer — never automatically a frontier-tier model — at a higher reasoning
+   level than mine; if you also choose multi-agent mode below, mid-tier coding subagents may run at the lowest
+   reasoning level while my tier and reasoning still govern the reviewer). Should we use that setup?
+```
 
 ## 3. Planned stops for usage limits
 
