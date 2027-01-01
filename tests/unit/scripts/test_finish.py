@@ -517,3 +517,54 @@ def test_the_secrets_check_runs_on_a_host_with_python_3_9() -> None:
         "typing",
     }
     assert not any(isinstance(node, ast.Match) for node in ast.walk(tree))
+
+
+def _commit_file(root: Path, name: str, text: str, message: str) -> None:
+    _write(root, name, text)
+    _git(root, "add", name)
+    _git(root, "commit", "-m", message)
+
+
+def test_merged_branches_are_reported_while_unmerged_and_current_branches_stay_clean(
+    tmp_path: Path,
+) -> None:
+    """GIT-14: leftover merged branches, stashes and worktrees fail `finish check`."""
+    root = _project(tmp_path / "repo")
+    assert _findings(finish.check_branches, root) == []  # not a Git repository yet
+    _git(root, "init", "-b", "main")
+    _git(root, "config", "user.name", "Test")
+    _git(root, "config", "user.email", "test@example.com")
+    _commit_file(root, "AGENTS.md", "x\n", "chore: initial commit")
+    _git(root, "checkout", "-b", "milestone/m1-old")
+    _commit_file(root, "m1.txt", "done\n", "feat: add m1")
+    _git(root, "checkout", "main")
+    _git(root, "merge", "--no-ff", "milestone/m1-old", "-m", "Merge milestone M1")
+    _git(root, "checkout", "-b", "milestone/m2-open")
+    _commit_file(root, "m2.txt", "wip\n", "feat: work on m2")
+    _git(root, "checkout", "--orphan", "archive/local-history")
+    _git(root, "rm", "-rf", "--quiet", ".")
+    _commit_file(root, "old.txt", "history\n", "chore: archived history")
+    _git(root, "checkout", "main")
+    bare = tmp_path / "origin.git"
+    _git(tmp_path, "init", "--bare", str(bare))
+    _git(root, "remote", "add", "origin", str(bare))
+    _git(root, "push", "-u", "origin", "main", "milestone/m1-old")
+    _git(root, "checkout", "-b", "milestone/m3-closing")
+    _write(root, "AGENTS.md", "stashed\n")
+    _git(root, "stash", "push", "-m", "forgotten")
+    linked = tmp_path / "extra-worktree"
+    _git(root, "worktree", "add", str(linked), "milestone/m2-open")
+    joined = "\n".join(_findings(finish.check_branches, root))
+    assert "merged local branch(es) still present: milestone/m1-old" in joined
+    assert "merged remote branch(es) still present: origin/milestone/m1-old" in joined
+    assert "Git stash(es) still present (1)" in joined
+    assert "linked Git worktree(s)" in joined
+    assert not any(
+        name in joined for name in ("milestone/m2-open", "milestone/m3-closing", "archive/")
+    )
+    _git(root, "worktree", "remove", str(linked))
+    _git(root, "stash", "drop")
+    _git(root, "branch", "-d", "milestone/m1-old")
+    _git(root, "push", "origin", "--delete", "milestone/m1-old")
+    _git(root, "fetch", "--prune")
+    assert _findings(finish.check_branches, root) == []

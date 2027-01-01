@@ -20,3 +20,16 @@ files = [
 issue = 201
 variants = ["cove"]
 files = ["src/app/platform/outbox.py"]
+
+[[change]]  # forbid conflicting third-party skills and enforce clean merged branches
+issue = 203
+variants = ["cove", "reef"]
+files = [
+    ".agents/skills/aquarium-closing/**",
+    ".agents/skills/aquarium-main/**",
+    ".agents/skills/aquarium-release/**",
+    ".agents/skills/aquarium-workflow/**",
+    "AGENTS.md",
+    "scripts/finish.py",
+    "tests/unit/scripts/test_finish.py",
+]

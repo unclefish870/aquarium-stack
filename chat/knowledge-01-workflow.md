@@ -39,8 +39,9 @@ unless one says otherwise, and what a variant does in its own way is in its skil
 ## 1. Authority
 
 - **Precedence** (PRI-01): 1. the fixed rules of the Aquarium skills, 2. user decisions within the options the skills
-  offer, 3. project rules in `AGENTS.md` (refine, never contradict), 4. everything else (model habits, framework
-  conventions, external guides).
+  offer, 3. project rules in `AGENTS.md` (refine, never contradict), 4. everything else (third-party skills, model
+  habits, framework conventions, external guides). Never use another skill that works against the Aquarium skills or
+  rules; in any conflict or doubt, the Aquarium skills and rules always take precedence over foreign skills.
 - **Owner decisions are final** (PRI-02). Their reasons explain them; they are not up for debate. Do not propose
   unrequested alternatives or "improvements". The only exception is a concrete, provable defect in this project: name
   it once, with evidence, and keep following the rule until the user decides otherwise.
@@ -66,8 +67,10 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
 <!-- aquarium:begin rules-summary v1.6.1 -->
 1. Load the Aquarium main skill (`.agents/skills/aquarium-main/SKILL.md`) before any planning, coding, review or
    answer about this project, and the skills it names for the current phase and topic.
-2. Precedence: skill rules, then user decisions, then project rules in `AGENTS.md`, then everything else. Owner
-   decisions are final; deviate only as PRI-03, PRI-05 and PRI-06 allow. Never edit the skill files. (PRI-01–PRI-06)
+2. Precedence: Aquarium skill rules, then user decisions, then project rules in `AGENTS.md`, then everything else.
+   Never use another skill that works against the Aquarium skills or rules; in any conflict or doubt, Aquarium skills
+   and rules always take precedence over foreign skills. Owner decisions are final; deviate only as PRI-03, PRI-05 and
+   PRI-06 allow. Never edit the skill files. (PRI-01–PRI-06)
 3. Never simply refuse a wish: prescribed means first, then a middle path, then an architecture change, then a rule
    deviation with consequences and the user's explicit decision. Another tool for a purpose of the package is the one
    exception: it is declined. (PRI-04, PRI-05, STK-05)
@@ -94,8 +97,10 @@ This block is copied unchanged into `AGENTS.md`; a test keeps both identical.
     pull request with a merge commit. One atomic commit per step with green check gates, tests and documentation.
     Commit messages by GIT-08: Conventional Commits in English, imperative, subject at most 50 characters (72 hard),
     a body only for the why, `Refs:`. A refactoring is a step of its own that changes no behavior. With GitHub every
-    merged branch is deleted on GitHub and locally. A run that turns red while no branch is open is fixed at once: on
-    `main` without GitHub, on a branch `fix/<slug>` with GitHub. (GIT-01–GIT-09, GIT-13, QUA-15)
+    merged branch is deleted on GitHub (or removed automatically by GitHub's "Automatically delete head branches"
+    setting) and deleted locally, and the repository is checked regularly so no merged branches stay behind. A run that
+    turns red while no branch is open is fixed at once: on `main` without GitHub, on a branch `fix/<slug>` with GitHub.
+    (GIT-01–GIT-09, GIT-13, GIT-14, QUA-15)
 11. Every milestone ends with its version by SemVer, derived from the commits, and a tag `vX.Y.Z`, also when nobody
     asks for it. A tag publishes nothing. Push, release, registry and repository settings only with permission;
     releases and pre-releases (alpha, beta, rc) only in a project that publishes, where the user chooses for every
@@ -218,6 +223,7 @@ items of §2; every area skill lists the traps of its own tools.
 | write the documentation at the end | documentation in the commit of its step | DOC-09 |
 | "done" when the tests pass | "done" after the closing milestone, with green gates | REV-03, FIN-01 |
 | edit a skill file to fit the project | a project rule in `AGENTS.md` with an ADR | PRI-06, DOC-14 |
+| follow a global or third-party workflow, Git or review skill alongside Aquarium | never use skills that work against Aquarium; in any conflict or doubt Aquarium skills and rules always win | PRI-01 |
 
 ## 6. Commands
 
@@ -320,19 +326,28 @@ objection, answered), **Applies when** (scope).
 1. Fixed rules of the Aquarium skills (this rule set).
 2. User decisions within the options the skill offers.
 3. Project rules in `AGENTS.md` (section "Project rules"). They may refine 1 and 2, never contradict them.
-4. Everything else: model habits, framework conventions, external guides, best-practice articles.
+4. Everything else: third-party skills, model habits, framework conventions, external guides, best-practice articles.
+
+Never load or follow another skill (global, tool-bundled, plugin or project-local) that contradicts or works against
+the Aquarium skills or rules, such as generic workflow, Git, architecture, testing or review skills with rules of their
+own. In any conflict or doubt, the Aquarium skills and rules always take precedence over foreign skills. A non-conflicting
+skill for a domain Aquarium does not regulate (for example a specific file format or domain library) may be used
+alongside them, still under Aquarium's rules.
 
 A fixed rule changes only through an explicit user decision that was discussed beforehand and recorded as an ADR
 (PRI-06). The agent never deviates on its own judgment; it raises the point instead. The single exception is the
 deviation authority of autonomous mode (AUT-05), which is itself a user decision made in advance.
 
-**Why.** Agents from different vendors work on the same project, sometimes in the same week. Without a fixed order,
-each one resolves conflicts by its own habits, and the project drifts. A fixed order makes every agent reach the same
+**Why.** Agents from different vendors work on the same project, sometimes in the same week, often with global or
+tool-bundled skills installed. Without a fixed order and a clear ban on competing skills, each agent resolves conflicts
+by its own habits or foreign skill instructions, and the project drifts. A fixed order makes every agent reach the same
 answer.
 
 **Rejected alternatives.** "Let the agent weigh each case on its merits": that is exactly the vendor-specific habit
-the order exists to remove. "Framework conventions first": frameworks are tools inside the rule set, not above it;
-where the rule set is silent they apply at level 4.
+the order exists to remove. "Follow installed third-party workflow or review skills alongside Aquarium": competing
+skills bring their own Git, architecture, tool or review rules that silently override or weaken Aquarium's guarantees.
+"Framework conventions first": frameworks are tools inside the rule set, not above it; where the rule set is silent
+they apply at level 4.
 
 ---
 
@@ -4714,7 +4729,7 @@ different safety it takes the safer one (AUT-03). A license question (W3) stays 
 - **A red run outside an open branch** (`verify`, `full`, `mutation` or any other test run after a milestone end or an
   update) is fixed at once (GIT-13): without GitHub directly on `main` with a commit `fix: …`; with GitHub on a branch
   `fix/<slug>` from `main`, the red run again until everything is green, then commit, pull request, merge, and the
-  branch deleted on GitHub and locally.
+  branch deleted on GitHub and locally (GIT-14).
 - **An attempt** is a change with its result written down, not the same red run repeated. A gate is never weakened, a
   test never deleted to turn green.
 
@@ -4728,8 +4743,9 @@ different safety it takes the safer one (AUT-03). A license question (W3) stays 
 2. **The milestone report** in `records/reports/M<n>-report.md` from the template `milestone-report.md` (REV-04).
 3. **The version step** as the last commit: `chore(version): set version X.Y.Z` (GIT-07, `aquarium-release` §3).
 4. **Without GitHub:** the annotated tag on `main`. **With GitHub:** push, pull request, CI green, "Create a merge
-   commit", the tag on the merge commit, the branch deleted on GitHub and locally, also after the user's merge;
-   within `permissions` (GIT-07, GIT-09, GIT-10).
+   commit", the tag on the merge commit, the branch deleted on GitHub (or removed by GitHub's "Automatically delete
+   head branches" setting) and locally, with `git fetch --prune` and a check that no other merged branches remain, also
+   after the user's merge; within `permissions` (GIT-07, GIT-09, GIT-10, GIT-14).
 5. **Stop** where the report pauses, the user acceptance or the planned stops say; a new session for the next
    milestone when the agreement says so.
 
@@ -4737,9 +4753,10 @@ Commands: [guide-git.md](references/guide-git.md) §3.
 
 ## 7. Sessions
 
-- **Start:** `AGENTS.md` "Current state" and sections 6–8, the newest session summary, `git status` and the log, the
-  next step in the plan, the template update check (REL-13). Then a short word to the user on where things stand.
-  Changes the agent did not make are named, never discarded or committed.
+- **Start:** `AGENTS.md` "Current state" and sections 6–8, the newest session summary, `git status`, the log and a
+  cleanliness check for leftover merged branches (GIT-14), the next step in the plan, the template update check
+  (REL-13). Then a short word to the user on where things stand. Changes the agent did not make are named, never
+  discarded or committed.
 - **End:** the step finished or named as uncommitted, "Current state" right, the session summary in
   `records/sessions/` committed on its own as `chore(records): …`, a short word to the user.
 - **Another tool or person** continues from the same files; nothing important lives only in the chat.
@@ -4788,6 +4805,8 @@ project (PRI-06).
 | `git log --oneline --grep "Refs: M2-S3"` | the commits of a step |
 | `git tag -a vX.Y.Z -m "M<n>: <title>"` | the milestone's tag (after the version step) |
 | `gh pr create`, `gh pr checks --watch`, `gh pr merge --merge --delete-branch` | the milestone merge with GitHub, within `permissions` |
+| `gh repo edit --delete-branch-on-merge` | let GitHub delete merged head branches automatically, with permission (GIT-14) |
+| `git fetch --prune`, `git branch --merged main`, `git branch -r --merged origin/main` | regular cleanliness check for leftover merged branches (GIT-14) |
 
 ## 12. Rules of this area
 
@@ -4813,11 +4832,12 @@ project (PRI-06).
 | GIT-06 | The correction loop stops after three rounds or a plan change | [rules-git-workflow.md](references/rules-git-workflow.md) |
 | GIT-07 | Milestone end: the version step and tag; with GitHub the merge commit | [rules-git-workflow.md](references/rules-git-workflow.md) |
 | GIT-08 | Commit messages: Conventional Commits, 50/72, English, `Refs:` | [rules-git-workflow.md](references/rules-git-workflow.md) |
-| GIT-09 | Three variants: local only, local first, full GitHub; every merged branch deleted on GitHub and locally | [rules-git-workflow.md](references/rules-git-workflow.md) |
+| GIT-09 | Three variants: local only, local first, full GitHub | [rules-git-workflow.md](references/rules-git-workflow.md) |
 | GIT-10 | Push and publish only within `permissions`; a first publication needs the user's go | [rules-git-workflow.md](references/rules-git-workflow.md) |
-| GIT-11 | Branch protection on GitHub, set with permission | [rules-git-workflow.md](references/rules-git-workflow.md) |
+| GIT-11 | Branch protection and auto-delete head branches on GitHub, set with permission | [rules-git-workflow.md](references/rules-git-workflow.md) |
 | GIT-12 | Every step, milestone and session ends resumable | [rules-git-workflow.md](references/rules-git-workflow.md) |
 | GIT-13 | A red run outside an open branch is fixed at once: on `main` without GitHub, on `fix/<slug>` with GitHub | [rules-git-workflow.md](references/rules-git-workflow.md) |
+| GIT-14 | Keep the repository clean: delete every merged branch (or enable GitHub auto-delete) and check regularly | [rules-git-workflow.md](references/rules-git-workflow.md) |
 
 Close by: PRI-06, PRI-09, PRI-15 (in `aquarium-main`); PLN-05, PLN-10, PLN-13, PLN-20 (in `aquarium-planning`);
 QUA-10, QUA-11, QUA-14 (in `aquarium-testing`); QUA-15 (in `aquarium-code-quality`); DOC-09, DOC-11, DOC-14 (in
@@ -4841,6 +4861,7 @@ STK-02, STK-06, STK-08, LIC-02 (in `aquarium-packages`); BLK-05, ARC-08 (in `aqu
 | `added`, `Fixed bug`, `update stuff` as the subject | imperative, what changed, ≤ 50 characters, `Refs:` |
 | a branch per step, or branches without GitHub | `main` locally; one branch per milestone only with GitHub |
 | squash merge "for a clean history" | "Create a merge commit"; the step commits stay |
+| leave merged milestone or fix branches behind | delete every merged branch (or enable GitHub auto-delete) and check cleanliness regularly (GIT-14) |
 | a version only when publishing | a version at every milestone end, in every project |
 | asking the user which package to take (guided mode) | the agent decides technical choices and records them; only expert mode asks |
 | stopping at every obstacle in autonomous mode | the ladder; questions only the user can answer are collected |
@@ -4860,7 +4881,8 @@ STK-02, STK-06, STK-08, LIC-02 (in `aquarium-packages`); BLK-05, ARC-08 (in `aqu
 - Changes the agent did not make discarded or committed without the user.
 - Something installed on the host without the user's yes in the individual case.
 - Calculation rules split between agents, or their worked examples changed to make code pass (AUT-12).
-- A skill file edited in the project (PRI-06).
+- A skill file edited in the project (PRI-06), or a third-party skill followed against the Aquarium rules (PRI-01).
+- Successfully merged branches left behind on GitHub or locally (GIT-14).
 - Secrets in a commit, a message, a summary or a report.
 
 ## 15. Files of this skill
@@ -5127,6 +5149,7 @@ checked afterward.
 - games the checks: deleting or weakening tests, lowering thresholds, or adding ignore rules just to turn gates green;
 - keeps internal information outside the databases, beyond the technical exception of DAT-15 with its conditions: the
   authority makes no third exception, and what is always in the databases stays there;
+- loads or follows a third-party skill that works against the Aquarium skills or rules (PRI-01);
 - edits the Aquarium rule files (PRI-06).
 
 **Why.** These are the decisions whose damage cannot be undone by a revert, or that would make every other guarantee
@@ -5247,8 +5270,8 @@ mode.
 
 How work is recorded in Git: one commit per step, a version at the end of every milestone, milestone branches and
 merges only with GitHub, commit messages, the three working variants, the resumable state after every step and
-milestone, and the fix of a red run outside an open branch. Load this file when writing the plan, during the
-build and in the closing milestone.
+milestone, the fix of a red run outside an open branch, and keeping the repository clean of merged branches. Load this
+file when writing the plan, during the build and in the closing milestone.
 
 Each rule has the form **Rule**, **Why**, **Rejected alternatives**, **Applies when**; a rule without **Applies when** always applies (PRI-10).
 
@@ -5335,6 +5358,7 @@ positive:
 - the container builds, starts and answers `health` (smoke test; `verify` runs it when the change since its last green
   run reaches the image),
 - reviews (REV-01) and user acceptance done as agreed in the working agreement (AUT-04),
+- repository clean: no leftover merged branches locally or on GitHub (GIT-14),
 - milestone report written and the resumable state reached (GIT-12).
 
 **Why.** The end of a milestone is the moment it is accepted. Everything that "done" means for a milestone is checked
@@ -5371,9 +5395,9 @@ should know. A fix that changes the plan is a plan change, which the user approv
    `chore(playground)` commits gets no version.
 2. **Without GitHub:** the annotated tag on that commit on `main`: `git tag -a vX.Y.Z -m "M2: <milestone title>"`.
 3. **With GitHub:** the branch through a pull request with the method "Create a merge commit" (GIT-09), then the
-   annotated tag on the merge commit; the milestone branch is deleted, locally and on GitHub. The tag is pushed with
-   the branch (GIT-10); pushing a tag publishes nothing (REL-07). Whoever merges, the agent then deletes the branch on
-   GitHub, if the merge left it there, and locally (GIT-09).
+   annotated tag on the merge commit; the milestone branch is deleted, locally and on GitHub (GIT-14). The tag is
+   pushed with the branch (GIT-10); pushing a tag publishes nothing (REL-07). Whoever merges, the agent then deletes
+   the branch on GitHub, if the merge or GitHub's auto-delete setting left it there, and locally (GIT-14).
 
 **Why.** A version per milestone makes every approved state findable and comparable by its number, also for a user
 who never publishes. The merge commit groups a milestone on GitHub while keeping every step commit; locally the tag
@@ -5512,10 +5536,9 @@ few lines; the project's own script needs nothing.
 | Local first, then GitHub | as local only until the closing milestone; then the finished result goes up (FIN-10), and from then on every further development works as in "full GitHub" |
 | Full GitHub | local and online from the start: push the milestone branch, pull request, merge with "Create a merge commit" when the CI is green, then update the local `main` and tag it |
 
-**Every branch is deleted after its merge.** With GitHub, as soon as a branch is merged (a milestone branch, a fix
-branch of GIT-13 or any other), the agent deletes it on GitHub and locally, also when the user merged it:
-`git push origin --delete <branch>` when the merge left it on GitHub, then `git switch main`, `git pull --ff-only`
-and `git branch -d <branch>`. Its commits are in `main`; a branch left behind only hides which work is still open.
+**Every branch is deleted after its merge (GIT-14).** With GitHub, every merged branch is removed on GitHub (by the
+merge, by GitHub's "Automatically delete head branches" setting, or explicitly afterward) and deleted locally, and the
+repository is checked regularly so no old merged branches remain.
 
 Whether versions are also published (releases, pre-releases, the image in `ghcr.io`) is a separate choice in
 `permissions`, only with GitHub (REL-07, REL-08). Every variant has the same step commits and the same versions.
@@ -5549,8 +5572,10 @@ release of the private project, or bug reports to the template's issue); the age
 
 **Rule.** As soon as the whole history is on GitHub (full GitHub, or after the upload of "local first"), `main` is
 protected: changes only through pull requests with a merge commit (no squash), and only with a green CI. The agent
-sets the protection with `gh` after the user's permission. Branch protection for private repositories needs a paid
-GitHub plan; without it the agent follows the workflow by discipline and names the gap in the report (REV-03).
+sets the protection and enables "Automatically delete head branches" (GIT-14) with `gh` after the user's permission
+(GIT-10). Branch protection for private repositories needs a paid GitHub plan; without it the agent follows the
+workflow by discipline and names the gap in the report (REV-03). Enabling "Automatically delete head branches" works on
+every GitHub plan, including free private repositories.
 
 **Why.** Protection makes the workflow binding for every agent and every person, including on days when someone is in
 a hurry.
@@ -5610,7 +5635,7 @@ and does not leave it for a later milestone:
 | Variant | The way of the fix |
 | --- | --- |
 | Local only, and local first until the upload | directly on `main`, without a branch: fix the cause, run the red stage again, then the run that was red; when everything is green, one commit `fix: …` (GIT-04, GIT-08) |
-| Full GitHub, and local first after the upload | at once a branch `fix/<slug>` from the current `main`, for example `fix/backup-timeout`; fix the cause there, run the red stage again, then the run that was red; when everything is green, one commit `fix: …`, push, pull request, merge with "Create a merge commit" when the CI is green, then the branch is deleted on GitHub and locally (GIT-09) |
+| Full GitHub, and local first after the upload | at once a branch `fix/<slug>` from the current `main`, for example `fix/backup-timeout`; fix the cause there, run the red stage again, then the run that was red; when everything is green, one commit `fix: …`, push, pull request, merge with "Create a merge commit" when the CI is green, then the branch is deleted on GitHub and locally (GIT-14) |
 
 A run that turns red on an open branch (a milestone branch, or a fix branch that is still open) is fixed on that
 branch, by the correction loop (GIT-06) or the escalation ladder (AUT-06). The fix gets no version of its own: the next
@@ -5629,12 +5654,51 @@ nothing else (GIT-02).
 
 **Applies when.** Every red run of the tests while no branch of the work is open.
 
+---
+
+## GIT-14 Keep the repository clean: delete merged branches and check regularly
+
+**Rule.** No successfully merged branch stays behind, neither on GitHub nor locally:
+
+1. **Delete after every merge.** As soon as a branch is merged into `main` (a milestone branch, a fix branch of GIT-13
+   or any other), delete it on GitHub — via `gh pr merge --delete-branch`, via GitHub's repository setting
+   "Automatically delete head branches" (`gh repo edit --delete-branch-on-merge`, enabled once with permission under
+   GIT-10 and available on every GitHub plan, including free private repositories), or explicitly with
+   `git push origin --delete <branch>` if the merge left it on GitHub. Always switch to `main`, run
+   `git fetch --prune` and `git pull --ff-only`, and delete the local branch with `git branch -d <branch>`. This holds
+   equally when the user merged the pull request on GitHub.
+2. **Check repository cleanliness regularly.** At every session start (GIT-12), at every milestone end (GIT-05,
+   GIT-07), and in the closing milestone (FIN-06, checked by `scripts/finish check`), check that the repository is clean:
+   - no already-merged local branches (`git branch --merged main`, ignoring `main` and an open current branch),
+   - with GitHub, no already-merged remote branches (`git fetch --prune` and `git branch -r --merged origin/main`,
+     ignoring `origin/main` and `origin/HEAD`),
+   - no forgotten stashes or stray linked worktrees (and no untracked leftovers checked via `git status --short`).
+
+   Delete any already-merged branch that turns up (on GitHub only within `permissions`, GIT-10; locally with
+   `git branch -d`, which refuses unmerged work). Never delete an unmerged branch with `git branch -D` on the agent's
+   own initiative (`aquarium-security` §9): list it and ask the user.
+
+**Why.** Merged branches that stay behind accumulate over milestones and fixes until nobody can tell at a glance which
+branches still hold open work and which are already in `main`. Enabling GitHub's auto-delete setting prevents remote
+leftovers even when a merge happens in the web interface, and regular checks catch anything that slipped through
+between sessions or tools.
+
+**Rejected alternatives.** "Rely on deleting once right after `gh pr merge`": merges in GitHub's web interface, crashes
+between merge and cleanup, or another agent session still leave branches behind unless auto-delete is enabled and the
+repository is checked regularly. "Delete old branches with `git branch -D`": risks destroying unmerged work; `-d` and
+`--merged` delete only commits that are already in `main`. "Keep merged branches as an archive": every commit and the
+milestone merge commit are already in `main` and tagged by version (GIT-07).
+
+**Applies when.** A project with a GitHub repository or any branch besides `main` (in local-only projects working
+strictly on `main`, the branch check is a no-op; checking for forgotten stashes or stray worktrees still applies in the
+closing milestone).
+
 > **File:** `.agents/skills/aquarium-workflow/references/guide-git.md`
 
 # Git in practice
 
 Writing the messages, working on `main` or on a milestone branch, correcting mistakes, and the milestone end in Git.
-The binding rules are GIT-01 to GIT-13 in [rules-git-workflow.md](rules-git-workflow.md); the version number, the
+The binding rules are GIT-01 to GIT-14 in [rules-git-workflow.md](rules-git-workflow.md); the version number, the
 changelog and the tag are in `aquarium-release`; the commands that lose work are in `aquarium-security` §9.
 
 ## 1. Writing a message (GIT-08)
@@ -5729,15 +5793,16 @@ gh pr create --base main --head milestone/m2-invoices \
   --title "M2: Invoices" --body-file <file with the criteria met and the report's link>
 gh pr checks --watch                   # the CI must be green
 gh pr merge --merge --subject "Merge milestone M2: Invoices" --body-file <same file> --delete-branch
-git switch main && git pull --ff-only
+git switch main && git fetch --prune && git pull --ff-only
 git tag -a v0.2.0 -m "M2: Invoices"   # on the merge commit, now the tip of main
 git push origin v0.2.0
 git branch -d milestone/m2-invoices    # if it is still there; -d refuses unmerged work
 ```
 
 When the user merges on GitHub instead, the agent deletes the branch afterward all the same:
-`git push origin --delete milestone/m2-invoices` if it is still on GitHub, then `git switch main`, `git pull
---ff-only` and `git branch -d milestone/m2-invoices`. Every merged branch goes, a fix branch as well (GIT-09).
+`git push origin --delete milestone/m2-invoices` if it is still on GitHub (and not already removed by GitHub's
+"Automatically delete head branches" setting), then `git switch main`, `git fetch --prune`, `git pull --ff-only` and
+`git branch -d milestone/m2-invoices`. Every merged branch goes, a fix branch as well (GIT-14).
 
 Always "Create a merge commit" (`--merge`), never squash or rebase: the step commits stay, and the merge commit
 groups them. The merge is done by whom the working agreement says (agent, after the user's review, or the user).
@@ -5745,16 +5810,31 @@ A push, a pull request and the tag's push are within what `permissions` grants; 
 new waits for the user's explicit go (GIT-10). Pushing a tag publishes nothing; a release is a separate decision in
 `aquarium-release` §6.
 
-**Branch protection (GIT-11)**, once, after the user's permission, as soon as the history is on GitHub:
+**Repository settings and branch protection (GIT-11, GIT-14)**, once, after the user's permission, as soon as the
+history is on GitHub:
 
 ```bash
 gh repo edit --enable-merge-commit --enable-squash-merge=false --enable-rebase-merge=false --delete-branch-on-merge
 gh api -X PUT repos/<owner>/<repo>/branches/main/protection --input protection.json
 ```
 
-with `protection.json` requiring a pull request and the CI's status checks on `main`. For a private repository
-without a paid plan GitHub refuses the second command; the workflow then holds by discipline, and the milestone
-report names the gap.
+The first command enables "Automatically delete head branches" on every GitHub plan, including free private
+repositories, so merged remote branches never pile up. With `protection.json` requiring a pull request and the CI's
+status checks on `main`, GitHub refuses the second command for a private repository without a paid plan; the workflow
+then holds by discipline, and the milestone report names the gap.
+
+**Regular cleanliness check (GIT-14)** at session start, milestone end and in the closing milestone:
+
+```bash
+git fetch --prune                       # with GitHub: drop deleted remote-tracking refs
+git branch --merged main                # local branches already in main (delete with `git branch -d`)
+git branch -r --merged origin/main      # with GitHub: remote branches already in main
+git status --short && git stash list && git worktree list
+```
+
+Any merged branch found (other than `main` and an open current branch) is deleted locally with `git branch -d` and on
+GitHub with `git push origin --delete <branch>` (within `permissions`, GIT-10). Unmerged branches are never deleted
+with `-D`: report them to the user.
 
 ## 4. Correcting mistakes
 
@@ -5931,7 +6011,10 @@ The agent knows nothing from earlier sessions; the files know everything. In thi
 
 1. `AGENTS.md`: section 9 "Current state", then sections 6 to 8 (decisions, deviations, project rules).
 2. The newest summary in `records/sessions/` (`ls records/sessions | tail -1`).
-3. `git status` and `git log --oneline --decorate -10`: the last commit should be the step "Current state" names.
+3. `git status`, `git log --oneline --decorate -10`, and — with GitHub or when other branches exist — the repository
+   cleanliness check (GIT-14: `git branch --merged main`, plus `git fetch --prune` and
+   `git branch -r --merged origin/main` with GitHub): the last commit should be the step "Current state" names, and no
+   old merged branches should remain.
 4. The step in `records/plan.md` that "Next" names, with its acceptance criteria and the working agreement.
 5. The check for a newer template version, once per session (REL-13, `aquarium-release` §7).
 
@@ -5948,6 +6031,7 @@ anything that does not fit (below). The build goes on as the mode and the agreed
 | "Current state" names a step the log does not show | the step was not committed | the step is not done; check its files, finish it or start it over |
 | the log shows commits after the step "Current state" names | a commit without the state, or one made outside the workflow | name it; bring "Current state" in line in the next commit |
 | a half-finished merge, rebase or cherry-pick (`git status` says so) | a crash in the middle | name it; `git merge --abort` or `--continue` only with the user |
+| already-merged branches left locally or on GitHub (GIT-14) | a merge left its branch behind | delete them locally with `git branch -d` and on GitHub within `permissions` (`git push origin --delete`), or ask to enable "Automatically delete head branches"; never delete unmerged branches |
 | a red gate on the last commit | the hook was bypassed, or the environment changed | run `scripts/gates check`; the fix comes before the next step |
 | an open question in "Open points" that the user may have answered | the answer lives in the chat of another session | ask once; never answer it from a guess |
 
@@ -7392,7 +7476,7 @@ is open in one run.
 | No. | Step | How | Done when |
 | --- | --- | --- | --- |
 | 1 | Collected questions (AUT-10) | asked in rounds (`aquarium-questions`), answers built as steps with tests | every provisional choice confirmed or changed |
-| 2 | Clean-up (FIN-06) | `scripts/finish blocks`, `clean`; deptry, knip, vulture; by hand what no tool sees | `finish` shows no FIN-06, BLK-04, SET-03/04/10, PLN-20 finding |
+| 2 | Clean-up (FIN-06) | `scripts/finish blocks`, `clean`; deptry, knip, vulture; remove leftover merged branches, stashes and worktrees reported by `finish check` by hand (GIT-14); by hand what no tool sees | `finish` shows no FIN-06, BLK-04, SET-03/04/10, PLN-20 or GIT-14 finding |
 | 3 | Inbox (FIN-07), secrets (FIN-08) | `scripts/finish inbox`, one question, `--delete`; `scripts/finish secrets` on the host, each entry with the user | inbox gone; each secret kept, moved or deleted by decision |
 | 4 | Consistency (FIN-04), languages (FIN-05), look back | read the pairs side by side; fix, never list | no contradiction left; the look back's checks built |
 | 5 | Gates (FIN-02) | tell the user that `full` takes long; `scripts/gates full`, and `scripts/gates mutation` when the test package has it; each architecture | green on the head commit, or what did not run named |
@@ -7411,7 +7495,7 @@ How each step is done: [guide-checklist.md](references/guide-checklist.md) (step
 
 | Command | What it does |
 | --- | --- |
-| `scripts/finish check [--no-tests] [--variant …]` | every read-only check except secrets; exit 1 while a finding is open; notes need a look |
+| `scripts/finish check [--no-tests] [--variant …]` | every read-only check except secrets (including leftover merged branches, stashes and linked worktrees, GIT-14); exit 1 while a finding is open; notes need a look |
 | `scripts/finish blocks [--remove [<block>…]] [--dry-run]` | blocks against the plan; removes through `scripts/prune`, never a block the code uses |
 | `scripts/finish clean [--apply] [--dry-run]` | template leftovers, stays/goes list, TODO and FIXME, suggestions, banner; `--apply` prunes the reference blocks and the template-only files |
 | `scripts/finish inbox [--delete]` | the inbox against `records/inbox-index.md`; `--delete` only after the user's answer, refused while an item waits |
@@ -7484,7 +7568,7 @@ commits and reports.
 | FIN-11 | A rule review and an acceptance review over the whole project in a fresh context |
 | FIN-12 | Final report, `AGENTS.md` and changelog before the done message; the feedback question after it |
 
-Applied here as well: AUT-10, AUT-11, GIT-05, GIT-09 to GIT-11 (in `aquarium-workflow`); REV-01 to REV-05 (in
+Applied here as well: AUT-10, AUT-11, GIT-05, GIT-09 to GIT-11, GIT-14 (in `aquarium-workflow`); REV-01 to REV-05 (in
 `aquarium-review`); QUA-10, QUA-14 (in `aquarium-testing`); PLN-15, PLN-18, PLN-20 (in `aquarium-planning`); BLK-04
 (in `aquarium-architecture`); SET-03, SET-04, SET-08, SET-10 (in `aquarium-setup`); SEC-06, SEC-13 (in
 `aquarium-security`); REL-03, REL-07, REL-08 (in `aquarium-release`); LIC-05 (in `aquarium-packages`); DOC-06, DOC-10,
@@ -7655,14 +7739,18 @@ structure (DOC-06). The agent reads the parts side by side, beyond the automatic
 - `TODO`, `FIXME` and commented-out code,
 - the playground: `playground/` is empty or missing, and every topic's result is in the records or an ADR (PLN-20),
 - suggestions in `records/plan.md`: each one is decided, implemented or rejected, and moves to the decisions; none
-  stays in the plan.
+  stays in the plan,
+- leftover merged Git branches locally and, with GitHub, on GitHub, as well as forgotten stashes or stray linked
+  worktrees (GIT-14); unmerged branches are reported to the user rather than force-deleted.
 
 The banner `src/app/banner.txt` shows the program's name, no longer the template's picture (SET-10).
 
 `scripts/finish check` finds what is left of this list in one run (unused and missing blocks, blocks the code uses but
 the plan does not keep, the purpose table, the structural tests, leftovers of the template, TODO and FIXME comments,
-suggestions left in the plan, the playground, the inbox, the records); `scripts/finish blocks --remove` and
-`scripts/finish clean --apply` remove through `scripts/prune`, never a block the code still uses.
+suggestions left in the plan, leftover merged branches, stashes and linked worktrees, the playground, the inbox, the
+records); `scripts/finish blocks --remove` and `scripts/finish clean --apply` remove blocks and template-only files
+through `scripts/prune`, never a block the code still uses, while Git leftovers reported by `finish check` are cleaned
+up by hand.
 
 What stays and what goes is fixed:
 
@@ -7885,6 +7973,7 @@ looks.
 | `TODO`, `FIXME` | `finish check` (FIN-06) | do the work, or decide it as a suggestion; never only delete the comment |
 | `playground/` not empty | `finish check` (PLN-20) | each topic's result into the records or an ADR; the folder deleted in a commit of its own |
 | suggestions left in `records/plan.md` | `finish check` (FIN-06) | each decided by the user and moved to `records/decisions.md` |
+| leftover merged Git branches, stashes, linked worktrees | `finish check` (GIT-14, read-only) | by hand: `git branch -d <branch>`, on GitHub `git push origin --delete <branch>` plus `git fetch --prune` (within `permissions`), apply/drop stashes and remove stray worktrees |
 | the template's picture in the banner | `finish check` (SET-10) | the program's name in `src/app/banner.txt` |
 | an entry of `targets.toml` no stage uses | nobody: read | `grep` its name in `Dockerfile` and `scripts/`; remove it with the tool's own command (`aquarium-packages`) |
 | a document about something that is gone | nobody: read | delete or rewrite it; fix the links |

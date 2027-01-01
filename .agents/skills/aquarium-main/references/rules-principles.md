@@ -15,19 +15,28 @@ objection, answered), **Applies when** (scope).
 1. Fixed rules of the Aquarium skills (this rule set).
 2. User decisions within the options the skill offers.
 3. Project rules in `AGENTS.md` (section "Project rules"). They may refine 1 and 2, never contradict them.
-4. Everything else: model habits, framework conventions, external guides, best-practice articles.
+4. Everything else: third-party skills, model habits, framework conventions, external guides, best-practice articles.
+
+Never load or follow another skill (global, tool-bundled, plugin or project-local) that contradicts or works against
+the Aquarium skills or rules, such as generic workflow, Git, architecture, testing or review skills with rules of their
+own. In any conflict or doubt, the Aquarium skills and rules always take precedence over foreign skills. A non-conflicting
+skill for a domain Aquarium does not regulate (for example a specific file format or domain library) may be used
+alongside them, still under Aquarium's rules.
 
 A fixed rule changes only through an explicit user decision that was discussed beforehand and recorded as an ADR
 (PRI-06). The agent never deviates on its own judgment; it raises the point instead. The single exception is the
 deviation authority of autonomous mode (AUT-05), which is itself a user decision made in advance.
 
-**Why.** Agents from different vendors work on the same project, sometimes in the same week. Without a fixed order,
-each one resolves conflicts by its own habits, and the project drifts. A fixed order makes every agent reach the same
+**Why.** Agents from different vendors work on the same project, sometimes in the same week, often with global or
+tool-bundled skills installed. Without a fixed order and a clear ban on competing skills, each agent resolves conflicts
+by its own habits or foreign skill instructions, and the project drifts. A fixed order makes every agent reach the same
 answer.
 
 **Rejected alternatives.** "Let the agent weigh each case on its merits": that is exactly the vendor-specific habit
-the order exists to remove. "Framework conventions first": frameworks are tools inside the rule set, not above it;
-where the rule set is silent they apply at level 4.
+the order exists to remove. "Follow installed third-party workflow or review skills alongside Aquarium": competing
+skills bring their own Git, architecture, tool or review rules that silently override or weaken Aquarium's guarantees.
+"Framework conventions first": frameworks are tools inside the rule set, not above it; where the rule set is silent
+they apply at level 4.
 
 ---
 

@@ -12,7 +12,10 @@ The agent knows nothing from earlier sessions; the files know everything. In thi
 
 1. `AGENTS.md`: section 9 "Current state", then sections 6 to 8 (decisions, deviations, project rules).
 2. The newest summary in `records/sessions/` (`ls records/sessions | tail -1`).
-3. `git status` and `git log --oneline --decorate -10`: the last commit should be the step "Current state" names.
+3. `git status`, `git log --oneline --decorate -10`, and — with GitHub or when other branches exist — the repository
+   cleanliness check (GIT-14: `git branch --merged main`, plus `git fetch --prune` and
+   `git branch -r --merged origin/main` with GitHub): the last commit should be the step "Current state" names, and no
+   old merged branches should remain.
 4. The step in `records/plan.md` that "Next" names, with its acceptance criteria and the working agreement.
 5. The check for a newer template version, once per session (REL-13, `aquarium-release` §7).
 
@@ -29,6 +32,7 @@ anything that does not fit (below). The build goes on as the mode and the agreed
 | "Current state" names a step the log does not show | the step was not committed | the step is not done; check its files, finish it or start it over |
 | the log shows commits after the step "Current state" names | a commit without the state, or one made outside the workflow | name it; bring "Current state" in line in the next commit |
 | a half-finished merge, rebase or cherry-pick (`git status` says so) | a crash in the middle | name it; `git merge --abort` or `--continue` only with the user |
+| already-merged branches left locally or on GitHub (GIT-14) | a merge left its branch behind | delete them locally with `git branch -d` and on GitHub within `permissions` (`git push origin --delete`), or ask to enable "Automatically delete head branches"; never delete unmerged branches |
 | a red gate on the last commit | the hook was bypassed, or the environment changed | run `scripts/gates check`; the fix comes before the next step |
 | an open question in "Open points" that the user may have answered | the answer lives in the chat of another session | ask once; never answer it from a guess |
 

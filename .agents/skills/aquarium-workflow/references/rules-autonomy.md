@@ -248,6 +248,7 @@ checked afterward.
 - games the checks: deleting or weakening tests, lowering thresholds, or adding ignore rules just to turn gates green;
 - keeps internal information outside the databases, beyond the technical exception of DAT-15 with its conditions: the
   authority makes no third exception, and what is always in the databases stays there;
+- loads or follows a third-party skill that works against the Aquarium skills or rules (PRI-01);
 - edits the Aquarium rule files (PRI-06).
 
 **Why.** These are the decisions whose damage cannot be undone by a revert, or that would make every other guarantee

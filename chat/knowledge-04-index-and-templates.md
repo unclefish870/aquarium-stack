@@ -43,7 +43,7 @@ commits, reviews and deviation records. This file is generated from the rule fil
 | `aquarium-conversion` | [rules-conversion.md](../../aquarium-conversion/references/rules-conversion.md) | CNV | CNV-01–CNV-11 | together with `aquarium-planning` as soon as the user brings an existing program, and together with `aquarium-setup` for the setup step of a conversion |
 | `aquarium-setup` | [rules-setup-milestone.md](../../aquarium-setup/references/rules-setup-milestone.md) | SET | SET-01–SET-13 | together with the building blocks (`aquarium-architecture`), `aquarium-release` and `aquarium-container` for M1-S1 |
 | `aquarium-workflow` | [rules-autonomy.md](../../aquarium-workflow/references/rules-autonomy.md) | AUT | AUT-01–AUT-12 | when writing the plan (mode and working agreement) and throughout the build phase |
-| `aquarium-workflow` | [rules-git-workflow.md](../../aquarium-workflow/references/rules-git-workflow.md) | GIT | GIT-01–GIT-13 | when writing the plan, during the build and in the closing milestone |
+| `aquarium-workflow` | [rules-git-workflow.md](../../aquarium-workflow/references/rules-git-workflow.md) | GIT | GIT-01–GIT-14 | when writing the plan, during the build and in the closing milestone |
 | `aquarium-review` | [rules-review.md](../../aquarium-review/references/rules-review.md) | REV | REV-01–REV-05 | at every milestone check and in the closing milestone |
 | `aquarium-closing` | [rules-closing-milestone.md](../../aquarium-closing/references/rules-closing-milestone.md) | FIN | FIN-01–FIN-12 | together with the skills `aquarium-review`, `aquarium-documentation`, `aquarium-workflow` (git workflow) and `aquarium-security` |
 | `aquarium-architecture` | [rules-architecture.md](../../aquarium-architecture/references/rules-architecture.md) | ARC | ARC-01–ARC-15 | when writing the plan (module cut) and throughout the build |
@@ -68,7 +68,7 @@ commits, reviews and deviation records. This file is generated from the rule fil
 | `aquarium-release` | [rules-release.md](../../aquarium-release/references/rules-release.md) | REL | REL-01–REL-13 | for the setup step, package and toolchain updates, the end of every milestone, publishing and standards updates |
 | `aquarium-external-access` | [rules-mcp.md](../../aquarium-external-access/references/rules-mcp.md) | MCP | MCP-01–MCP-06 | whenever commands change and the block is kept |
 
-Total: 302 rules in 30 files of 25 skills.
+Total: 303 rules in 30 files of 25 skills.
 
 ## Principles (PRI) – `aquarium-main`, [rules-principles.md](rules-principles.md)
 
@@ -189,6 +189,7 @@ Total: 302 rules in 30 files of 25 skills.
 | GIT-11 | Branch protection on GitHub |
 | GIT-12 | Every step and every milestone ends in a resumable state |
 | GIT-13 | A red run outside an open branch is fixed at once |
+| GIT-14 | Keep the repository clean: delete merged branches and check regularly |
 
 ## Review (REV) – `aquarium-review`, [rules-review.md](../../aquarium-review/references/rules-review.md)
 

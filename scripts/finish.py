@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Checks and safe actions for the closing milestone clean-up (FIN-01, FIN-06 to FIN-09).
+"""Checks and safe actions for the closing milestone clean-up (FIN-01, FIN-06 to FIN-09, GIT-14).
 
 Commands:
-- `check`: every read-only check below; exit 1 while anything is open. Findings stop the closing
-  milestone, notes need a decision or a look. It does not look into `.secrets/`: the dev container
-  hides that folder (SEC-06), so `secrets` runs on the host.
+- `check`: every read-only check below plus leftover merged branches, stashes and linked worktrees
+  (GIT-14, cleaned up by hand); exit 1 while anything is open. Findings stop the closing milestone,
+  notes need a decision or a look. It does not look into `.secrets/`: the dev container hides that
+  folder (SEC-06), so `secrets` runs on the host.
 - `blocks`: the building blocks the plan does not keep, planned blocks that are gone, kept blocks
   nothing uses (BLK-04); with `--remove` they go through `scripts/prune` (FIN-06).
 - `clean`: leftovers of the template, the stays/goes list, comments that wait for work, open
@@ -384,6 +385,87 @@ def check_playground(root: Path, report: Report) -> None:
         )
 
 
+def merged_branches(root: Path) -> tuple[list[str], list[str]]:
+    """Leftover local and remote-tracking branches already merged into `main` (GIT-14).
+
+    Assumes `main` as the default branch (GIT-02) and merge commits (GIT-07, GIT-09; squash-merged
+    branches are not detected by `--merged`). Returns empty lists outside a Git repository or
+    without `main`. `main`, the currently checked-out branch, `origin/main`, `origin/HEAD` and
+    `origin/<current>` are ignored so a newly opened closing-milestone branch without commits yet
+    is not flagged; `archive/local-history` (FIN-10 fresh-start upload) is an unrelated history
+    and never an ancestor of `main`.
+    """
+    if not _is_repository(root):
+        return [], []
+    if _git(root, "rev-parse", "--verify", "--quiet", "refs/heads/main").returncode != 0:
+        return [], []
+    current = _git(root, "branch", "--show-current").stdout.strip()
+    skip_local = {"main", current} - {""}
+    local_out = _git(root, "branch", "--format=%(refname:short)", "--merged", "main")
+    local = (
+        sorted(
+            name
+            for line in local_out.stdout.splitlines()
+            if (name := line.strip()) and name not in skip_local
+        )
+        if local_out.returncode == 0
+        else []
+    )
+    remote: list[str] = []
+    if _git(root, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/main").returncode == 0:
+        skip_remote = {"origin/main", "origin/HEAD"}
+        if current:
+            skip_remote.add(f"origin/{current}")
+        remote_out = _git(
+            root, "branch", "-r", "--format=%(refname:short)", "--merged", "origin/main"
+        )
+        if remote_out.returncode == 0:
+            remote = sorted(
+                name
+                for line in remote_out.stdout.splitlines()
+                if (name := line.strip()) and name.startswith("origin/") and name not in skip_remote
+            )
+    return local, remote
+
+
+def check_branches(root: Path, report: Report) -> None:
+    """GIT-14, FIN-06: no leftover merged branches, stashes or linked worktrees."""
+    if not _is_repository(root):
+        return
+    local, remote = merged_branches(root)
+    if local:
+        report.find(
+            "GIT-14",
+            f"merged local branch(es) still present: {', '.join(local)} (git branch -d <branch>)",
+        )
+    if remote:
+        report.find(
+            "GIT-14",
+            f"merged remote branch(es) still present: {', '.join(remote)}"
+            " (git push origin --delete <branch> and git fetch --prune)",
+        )
+    stash_out = _git(root, "stash", "list")
+    if stash_out.returncode == 0 and (
+        stashes := [line for line in stash_out.stdout.splitlines() if line.strip()]
+    ):
+        report.find(
+            "GIT-14",
+            f"Git stash(es) still present ({len(stashes)}): apply or drop them",
+        )
+    worktree_out = _git(root, "worktree", "list", "--porcelain")
+    if worktree_out.returncode == 0:
+        worktrees = [
+            line.removeprefix("worktree ").strip()
+            for line in worktree_out.stdout.splitlines()
+            if line.startswith("worktree ")
+        ]
+        if extra := worktrees[1:]:
+            report.find(
+                "GIT-14",
+                f"linked Git worktree(s) still present ({len(extra)}): {', '.join(extra)}",
+            )
+
+
 # --- inbox (FIN-07, PLN-15) ---------------------------------------------------------------------
 
 
@@ -602,6 +684,7 @@ def run_check(root: Path, *, tests: bool = True, variant: str | None = None) -> 
         check_structure_tests(root, report)
     check_clean(root, report)
     check_playground(root, report)
+    check_branches(root, report)
     check_inbox(root, report)
     check_records(root, report, variant)
     report.note(

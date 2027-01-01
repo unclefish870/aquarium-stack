@@ -123,14 +123,18 @@ structure (DOC-06). The agent reads the parts side by side, beyond the automatic
 - `TODO`, `FIXME` and commented-out code,
 - the playground: `playground/` is empty or missing, and every topic's result is in the records or an ADR (PLN-20),
 - suggestions in `records/plan.md`: each one is decided, implemented or rejected, and moves to the decisions; none
-  stays in the plan.
+  stays in the plan,
+- leftover merged Git branches locally and, with GitHub, on GitHub, as well as forgotten stashes or stray linked
+  worktrees (GIT-14); unmerged branches are reported to the user rather than force-deleted.
 
 The banner `src/app/banner.txt` shows the program's name, no longer the template's picture (SET-10).
 
 `scripts/finish check` finds what is left of this list in one run (unused and missing blocks, blocks the code uses but
 the plan does not keep, the purpose table, the structural tests, leftovers of the template, TODO and FIXME comments,
-suggestions left in the plan, the playground, the inbox, the records); `scripts/finish blocks --remove` and
-`scripts/finish clean --apply` remove through `scripts/prune`, never a block the code still uses.
+suggestions left in the plan, leftover merged branches, stashes and linked worktrees, the playground, the inbox, the
+records); `scripts/finish blocks --remove` and `scripts/finish clean --apply` remove blocks and template-only files
+through `scripts/prune`, never a block the code still uses, while Git leftovers reported by `finish check` are cleaned
+up by hand.
 
 What stays and what goes is fixed:
 
