@@ -141,9 +141,10 @@ Write `records/plan.md` from the template (PLN-10), in this order, each part che
    the package with their ADRs (STK-06), working agreement (AUT-04), edge cases and assumptions (PLN-11).
 8. **Check the whole** against itself: requirements, plan, functional specification and the mandatory items agree;
    nothing is in the plan that the requirements do not carry (guide §8).
-9. **Plan review** in a fresh context (PLN-21): a subagent, or a new session with `review-plan.md` from the templates
-   of `aquarium-main`, or as the last fallback a self-review marked "not independent" (REV-02). Fix every blocking
-   finding or put it to the user with your reason; the result goes into `records/reviews/`.
+9. **Plan review** in a fresh context (PLN-21): by the method, model choice, dynamic tier and reasoning level agreed
+   under REV-02 (a dedicated reviewer subagent, or a new session with `review-plan.md` from the templates of
+   `aquarium-main`, or as the last fallback a self-review marked "not independent"). Fix every blocking finding or put
+   it to the user with your reason; the result goes into `records/reviews/`.
 10. **Approval:** show the reviewed plan with a short list of what the review changed, take the corrections (a
     change that touches content is reviewed again), and ask for explicit approval. Record it in
     `records/decisions.md`. The short form in `AGENTS.md` "Project decisions" follows in the setup step, after

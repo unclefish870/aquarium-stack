@@ -126,12 +126,20 @@ If you are an agent preparing a contribution for someone without write access (a
    rules always take precedence over foreign skills (PRI-01), while `.agents/skills/` remains source code here
    (section 0 of [AGENTS.md](AGENTS.md)).
 3. Read this guide; [MAINTAINING.md](MAINTAINING.md) is for people with write access, but its sections
-   [The principles](MAINTAINING.md#the-principles) and [Language and form](MAINTAINING.md#language-and-form) hold for
-   you too.
+   [The principles](MAINTAINING.md#the-principles), [Language and form](MAINTAINING.md#language-and-form) and
+   [Review, reasoning levels and model tiers](MAINTAINING.md#a-piece-of-work-from-its-issue-to-its-merge) (step 5) hold
+   for you too.
 4. Change no dependency file and no part of the tech stack.
 5. Run `scripts/gates fast` until it is green; name every check you did not run.
-6. Name the rule IDs your change touches.
-7. Have the person you work for read the whole pull request, its description included, before it is opened.
+6. Run one independent review in a fresh context before opening the pull request (step 5 of
+   [MAINTAINING.md](MAINTAINING.md#a-piece-of-work-from-its-issue-to-its-merge)): develop at least one reasoning level
+   above the lowest (unless unavailable; developer subagents under an orchestrator are exempt), run the reviewer at a
+   higher reasoning level (or its highest), match the target dynamic model tier (preferring another vendor, then
+   another model, then the same model in a fresh context; never automatically a frontier-tier model; under an
+   orchestrator, the orchestrator's model and reasoning level govern the reviewer), and name the reviewer's model and
+   reasoning level in the pull request checks.
+7. Name the rule IDs your change touches.
+8. Have the person you work for read the whole pull request, its description included, before it is opened.
 
 ## License
 

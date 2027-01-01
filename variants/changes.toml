@@ -33,3 +33,13 @@ files = [
     "scripts/finish.py",
     "tests/unit/scripts/test_finish.py",
 ]
+
+[[change]]  # optional reviewer model tiers, reasoning levels and orchestrator rules
+issue = 206
+variants = ["cove", "reef"]
+files = [
+    ".agents/skills/aquarium-main/assets/templates/plan.md",
+    ".agents/skills/aquarium-planning/SKILL.md",
+    ".agents/skills/aquarium-review/**",
+    ".agents/skills/aquarium-workflow/**",
+]

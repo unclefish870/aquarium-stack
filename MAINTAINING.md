@@ -170,8 +170,9 @@ deals with them sparingly:
   merge (the run on `main`) and a run started by hand.
 - **What belongs together before a release goes into one pull request with one run;** splitting it needs the
   maintainer's consent.
-- **Further agents:** the yes to the scope of a piece of work covers the one review of its branch (below, step 5).
-  Before starting any other, the agent asks the maintainer and names their kind, number and reason; as few as possible.
+- **Further agents:** the yes to the scope of a piece of work covers the one review of its branch (below, step 5), and
+  the developer/reviewer setup agreed at session start covers any orchestrator subagents agreed there. Before starting
+  any other helper agent, the agent asks the maintainer and names their kind, number and reason; as few as possible.
 
 ### Locks
 
@@ -198,11 +199,14 @@ and the maintainer decides. A maintainer may make an exception to any rule, reco
 to those of a release ([maintaining/release.md](maintaining/release.md)), which hold always and in full, for everyone,
 nor to what only the owner decides.
 
-At the start the agent names the state (branch, open issues and pull requests, unfinished work with the last comment of
-its issue, [Handing over](#handing-over-unfinished-work)) and waits for the maintainer's go; nothing starts only because
-it is the next thing in an issue. A go that comes with a condition is no go yet. When the permission check of its tool
-blocks an action, the agent stops and explains it to the maintainer; it never works around the block and never leaves
-the step out quietly.
+At the start of a new session the agent names the state (branch, open issues and pull requests, unfinished work with
+the last comment of its issue, [Handing over](#handing-over-unfinished-work)), asks once **who develops** (the active
+model, or an orchestrator with developer subagents) and **who acts as the reviewer** (model and reasoning level, step
+5), and waits for the maintainer's go; nothing starts only because it is the next thing in an issue. Within a running
+session, the agreed developer and reviewer setup stays in effect without asking again — even across different issues
+and topics — until the maintainer changes it. A go that comes with a condition is no go yet. When the permission check
+of its tool blocks an action, the agent stops and explains it to the maintainer; it never works around the block and
+never leaves the step out quietly.
 
 What the maintainer says is taken at its word:
 
@@ -220,7 +224,7 @@ only in an agent's memory: it belongs in the repository or in the issue.
 A maintainer opens the folder of the repository itself in the AI tool, with `gh` signed in, and trusts the folder:
 without trust a tool runs no start hook. The clone was marked once for developing Aquarium, by telling the agent or with
 `python3 scripts/maintain/session_start.py develop`; without the marker it builds a program. The start check then tells the agent that it develops Aquarium, under these
-rules; its first answer names the state and waits for the go. An agent that begins the start round, loads a skill of
+rules; its first answer names the state, asks once who develops and who reviews for this session, and waits for the go. An agent that begins the start round, loads a skill of
 `.agents/skills/` or wants to run `scripts/setup` has missed it: stop it and point it to section 0 of
 [AGENTS.md](AGENTS.md).
 
@@ -281,11 +285,41 @@ Claude Code also lists the skills of the repository to the agent. A maintainer t
    A bug found on the way is fixed at once: a small one on the open branch, a larger one with an issue of its own; none
    is open when a release begins. An improvement noticed on the way is taken along when its effort is in proportion; in
    a released variant it is named in the issue of the work. Nobody searches for more without being asked.
-5. **Review.** Every branch gets one independent review, before the push that opens its pull request or updates it, so
-   that GitHub tests the reviewed state: an agent in a fresh context that sees only the change, or a second person. The
-   agent is preferably an AI model of another maker than the one that did the work. When none is available, it is
-   another model than that one, one class lower or higher. What a review or an issue criticizes is checked against the
-   code before anything is changed for it.
+5. **Review, reasoning levels and model tiers.** Every branch gets one independent review before the push that opens
+   its pull request or updates it, so that GitHub tests the reviewed state: an agent in a fresh context that sees only
+   the change, or a second person. What a review or an issue criticizes is checked against the code before anything is
+   changed for it; name the reviewer's model and reasoning level in the pull request checks. At the start of a new
+   session the agent asks once who develops and who reviews; within a running session that choice stays in effect
+   across topics without asking again until the maintainer changes it. For Aquarium's own development these rules are
+   mandatory:
+
+   - **Reasoning levels:** never develop at a model's lowest reasoning level — always at least one level above the
+     lowest, regardless of model (exceptions: a model that offers no reasoning levels, or a situation where only the
+     lowest level is technically usable). The reviewer always runs at a **higher** reasoning level than the developer;
+     if the developer already ran at its highest reasoning level, the reviewer runs at its own highest available level.
+     Across different vendors, compare levels coarsely and default to the reviewer's highest available level in doubt;
+     if the reviewer model offers only one reasoning level (or none higher than the developer's), use its highest
+     available level — never choosing a lower level than the developer when a higher one exists.
+   - **Dynamic model tiers and model choice (precedence):** classify models coarsely into generic capability tiers by
+     current general ratings, across vendors. Satisfy the target capability tier first, and within that tier prefer
+     **another vendor** than the developing model, then **another model of the same vendor**; only if no model in the
+     target tier is available, fall back along the same chain (another vendor → another model of the same vendor → the
+     same model in a fresh context, or a second person):
+     - *Frontier (top) tier:* never chosen automatically by the agent as a reviewer (only when the maintainer
+       explicitly names it). When a frontier-tier model develops, it counts above the upper tier, so a *mid (balanced)
+       tier* reviewer suffices. If a frontier-tier model develops and no other model at all is available, ask the
+       maintainer whether to use a second person or explicitly approve a fresh-context review on that same model.
+     - *Upper (flagship) tier:* when an upper-tier model develops, the reviewer may be one tier lower (*mid/balanced
+       tier*) or in the upper tier, cross-vendor or same-vendor.
+     - *Mid (balanced) tier or below:* when a mid-tier (or lower-tier) model develops, the reviewer must be at least
+       one tier higher, up to the *upper (flagship) tier* (cross-vendor or same-vendor), never automatically a
+       frontier-tier model.
+   - **Orchestrator and developer subagents:** using an orchestrator (main agent) that delegates coding to developer
+     subagents is allowed (agreed at session start or under [Further agents](#what-an-agent-may-do-for-a-maintainer)).
+     Both the model-tier rule and the reasoning-level rule for the reviewer use the **orchestrator's** model and
+     reasoning level as the reference (not the subagents'). The orchestrator itself must still follow the
+     lowest-reasoning prohibition, while developer subagents under an orchestrator are exempt and may run at the lowest
+     reasoning level even when higher levels are available.
 6. **Commit.** One commit per piece of work, unless the maintainer sets otherwise (a fix found on an open branch adds
    its own clean commit there, and so does [unfinished work](#handing-over-unfinished-work) at the end of a session).
    The message is English, in the form of every project (GIT-08: Conventional Commits, a subject of at most 72

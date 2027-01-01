@@ -63,8 +63,11 @@ or only at the end); the closing milestone always reviews the whole project.
 3. **Choose the passes** from what the range contains (guide-passes.md §2). A pass that does not apply is named with
    its reason.
 4. **Hand it to an independent reviewer** (REV-02, guide-findings.md §5): a subagent with an empty context and only
-   the filled prompt, one per review; without subagents a new session; only as the last resort a self-review, called
-   "not independent" in the record. Never a fork of the builder's context.
+   the filled prompt, one per review, using the model choice, dynamic tier and reasoning level agreed in the working
+   agreement (AUT-04: optional, recommended — another vendor, else another model of the same vendor, else the same
+   model in a fresh context; higher reasoning than the developer/orchestrator; never automatically a frontier-tier
+   model); without subagents a new session; only as the last resort a self-review, called "not independent" in the
+   record. Never a fork of the builder's context.
 5. **The reviewer** builds the picture of the range first (guide-passes.md §1), runs the passes one question at a
    time, records what each inspected, also where it found nothing, verifies every candidate by trying to disprove it
    (guide-findings.md §3), scores it (§5) and writes the record to `records/reviews/`.
@@ -142,7 +145,7 @@ The binding text is in [rules-review.md](references/rules-review.md). Cite the I
 | ID | Rule in one sentence |
 | --- | --- |
 | REV-01 | A rule review and an acceptance review in a fresh context, at the frequency of the working agreement and over the whole project in the closing milestone; results in `records/reviews/`, every finding fixed or justified |
-| REV-02 | The most independent method the tool offers: a subagent, else a new session with the prompt, else a self-review marked "not independent" |
+| REV-02 | The most independent method the tool offers (subagent, new session, else self-review marked "not independent"), plus optional recommended model fallback, dynamic model tiers, reasoning levels and orchestrator rule |
 | REV-03 | "Done" only with green gates at the agreed level, and everything not run named |
 | REV-04 | Reports in a fixed order: deviations, unmet criteria, not run, collected questions, results, the agent's own decisions, suggestions, next steps |
 | REV-05 | Rule gaps collected quietly, shown after the done message, sent to Aquarium only with consent |
