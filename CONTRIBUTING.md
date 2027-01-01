@@ -102,7 +102,8 @@ the gates you ran and the tests that prove the change, never only a check that r
 `python3 scripts/maintain/check_pr.py --title "…" --branch <branch> --body-file <file>` checks the title, the branch
 and the description before you open it. Keep unfinished pull requests or pull requests with failing checks in draft
 until CI is green, unless you are asking for early feedback. A maintainer approves the workflows of a pull request from
-a fork before they run, and a Code Owner reviews and approves it before it is merged with squash and merge.
+a fork before they run, and a maintainer with write access (and for paths in `.github/CODEOWNERS`, the Code Owner)
+reviews and approves it before it is merged with squash and merge.
 
 The CI runs in three stages, on x86-64 and ARM64: a pull request gets a short check, and the run on `main` after the
 merge and the pull request of a release run the rest ([MAINTAINING.md](MAINTAINING.md#the-three-stages-of-the-ci)).
