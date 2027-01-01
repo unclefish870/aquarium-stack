@@ -541,6 +541,7 @@ def _assert_the_documents_speak_about_the_project(repo: Path) -> None:
         "MAINTAINING.md",
         "maintaining",
         "CODE_OF_CONDUCT.md",
+        ".github/CODEOWNERS",
         ".github/pull_request_template.md",
         "scripts/maintain",
         ".github/ISSUE_TEMPLATE",

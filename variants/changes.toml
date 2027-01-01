@@ -43,3 +43,8 @@ files = [
     ".agents/skills/aquarium-review/**",
     ".agents/skills/aquarium-workflow/**",
 ]
+
+[[change]]  # assert CODEOWNERS is removed during setup
+issue = 208
+variants = ["cove", "reef"]
+files = ["tests/unit/scripts/test_setup.py"]
