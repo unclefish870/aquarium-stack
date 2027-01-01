@@ -18,8 +18,15 @@ from datetime import datetime
 from pathlib import Path, PurePath
 from typing import BinaryIO
 
-from app.kernel.errors import ConfigError, DomainError, InvocationError, NotAllowedError
+from app.kernel.errors import (
+    ConfigError,
+    DomainError,
+    InvocationError,
+    NotAllowedError,
+    NotFoundError,
+)
 from app.kernel.events import Event
+from app.kernel.files import FileExistsAlreadyError
 from app.kernel.program import ProgramInfo
 from app.kernel.requester import Requester
 from app.kernel.settings import Scope
@@ -171,7 +178,9 @@ class ImportSettings:
             content: The file.
 
         Returns:
-            The name it is stored under: the one sent, or with `-2`, `-3` … when that is taken.
+            The name it is stored under: the one sent, or with `-2`, `-3` … when that holds
+            another document. An existing document with the same bytes is reused, so a retry after
+            a lost commit or a stopped worker does not store a second copy (DAT-11).
 
         Raises:
             InvocationError: The name is no plain file name ending in `.json`.
@@ -180,10 +189,32 @@ class ImportSettings:
         name = _json_name(name)
         self._documents.path(name)
         _read(self._text, content, name)
-        stored = _free(name, self._documents.exists)
-        self._documents.write(stored, content)
-        logger.info(Event.SETTINGS_RECEIVED, extra={"file": stored})
+        stored, written = self._store(name, content)
+        if written:
+            logger.info(Event.SETTINGS_RECEIVED, extra={"file": stored})
         return stored
+
+    def _store(self, name: str, content: bytes) -> tuple[str, bool]:
+        """Stores `content` under `name` or `<stem>-2.json` …, reusing an identical copy."""
+        stem = name.removesuffix(".json")
+        number = 1
+        while True:
+            candidate = name if number == 1 else f"{stem}-{number}.json"
+            try:
+                self._documents.write(candidate, content)
+            except FileExistsAlreadyError:
+                if self._same(candidate, content):
+                    return candidate, False
+                number += 1
+            else:
+                return candidate, True
+
+    def _same(self, name: str, content: bytes) -> bool:
+        """Whether a document of `name` is already there with the exact bytes of `content`."""
+        try:
+            return self._documents.read(name) == content
+        except NotFoundError:
+            return False
 
 
 class ExportPreferences:

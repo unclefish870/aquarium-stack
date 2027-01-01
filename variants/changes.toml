@@ -6,98 +6,17 @@
 #   variants  the variants it changes
 #   files     the files, by the path they have in a project; `**` stands for any folders
 
-[[change]]  # the names and addresses in the texts, and the skill about the package named aquarium-packages
-issue = 187
+[[change]]  # uploaded settings file stored once after a lost commit
+issue = 201
 variants = ["cove", "reef"]
 files = [
-    ".agents/skills/**", ".claude/**", ".cursor/rules/*.mdc", ".github/instructions/*.md", "AGENTS.md", "Dockerfile",
-    "THIRD_PARTY_NOTICES.md", "config/build/blocks.toml", "config/build/targets.toml", "docs/architecture.md",
-    "docs/installation.md", "frontend/tests/app/administration.test.ts", "frontend/tests/workbench/workbench.test.ts",
-    "pyproject.toml", "scripts/chat_package.py", "scripts/finish.py", "scripts/gates",
-    "tests/structure/test_blocked_tools.py", "tests/unit/scripts/test_finish.py", "tests/unit/scripts/test_setup.py",
+    "src/app/modules/system/application/ports/settings_transfer.py",
+    "src/app/modules/system/application/use_cases/transfer_settings.py",
+    "tests/integration/test_transfer_program.py",
+    "tests/unit/modules/system/test_transfer_settings.py",
 ]
 
-[[change]]  # the address of the template in the reference data
-issue = 187
+[[change]]  # undo outbox writes on a lost try in Cove
+issue = 201
 variants = ["cove"]
-files = ["reference/seed/reference.json"]
-
-[[change]]  # the address of the template in the reference data
-issue = 187
-variants = ["reef"]
-files = ["reference/seed/reference.tinydb"]
-
-[[change]]  # a variant recommended by the memory of the container
-issue = 182
-variants = ["cove", "reef"]
-files = [
-    ".agents/skills/aquarium-container/references/guide-deploy.md",
-    ".agents/skills/aquarium-container/references/rules-container.md",
-    ".agents/skills/aquarium-planning/references/guide-planning.md", "docs/installation.md", "docs/operations.md",
-]
-
-[[change]]  # tests spare the computer and its SSD
-issue = 184
-variants = ["cove", "reef"]
-files = [
-    ".agents/skills/aquarium-main/SKILL.md", ".agents/skills/aquarium-testing/SKILL.md",
-    ".agents/skills/aquarium-testing/references/rules-testing.md", "AGENTS.md",
-]
-
-[[change]]  # the package check before 1.6.1
-issue = 188
-variants = ["cove", "reef"]
-files = [
-    "THIRD_PARTY_NOTICES.md", "config/build/audit_exceptions.toml", "docs/security.md", "frontend/package-lock.json",
-    "frontend/package.json", "pyproject.toml", "scripts/setup.py", "uv.lock",
-]
-
-[[change]]  # the version of sse-starlette in the reference data
-issue = 188
-variants = ["reef"]
-files = ["reference/seed/reference.tinydb"]
-
-[[change]]  # older mistakes in the documents and skills, and the disk when the memory is too small for the tests
-issue = 193
-variants = ["cove", "reef"]
-files = [
-    ".agents/skills/aquarium-container/references/guide-deploy.md", ".agents/skills/aquarium-frontend/SKILL.md",
-    ".agents/skills/aquarium-packages/references/rules-stack.md", ".agents/skills/aquarium-testing/SKILL.md",
-    ".agents/skills/aquarium-testing/references/rules-testing.md", "docs/architecture.md",
-    "docs/build.md", "docs/development.md", "docs/installation.md", "docs/operations.md", "scripts/gates",
-    "tests/unit/scripts/test_gates.py",
-]
-
-[[change]]  # Aquarium's releases as the source of its files; one place for the files of a project itself
-issue = 195
-variants = ["cove", "reef"]
-files = [
-    ".agents/skills/**", ".claude/skills/**", ".gitignore", "AGENTS.md", "config/build/blocks.toml",
-    "config/build/targets.toml", "docs/build.md", "docs/development.md", "docs/installation.md",
-    "pyproject.toml", "scripts/agent_format.py", "scripts/dev", "scripts/gates", "scripts/mirror_images",
-    "scripts/setup", "scripts/setup.py", "scripts/toolchain.py", "scripts/update_toolchain",
-    "tests/unit/entrypoints/web/test_api_calls.py", "tests/unit/scripts/**",
-]
-
-[[change]]  # its comment names the images of Aquarium
-issue = 195
-variants = ["reef"]
-files = ["compose.database.yaml"]
-
-[[change]]  # Aquarium is the source of a project's updates
-issue = 197
-variants = ["cove", "reef"]
-files = [
-    ".agents/skills/aquarium-closing/references/**", ".agents/skills/aquarium-debugging/SKILL.md",
-    ".agents/skills/aquarium-main/SKILL.md", ".agents/skills/aquarium-main/assets/templates/dependabot.yml",
-    ".agents/skills/aquarium-packages/SKILL.md", ".agents/skills/aquarium-packages/references/**",
-    ".agents/skills/aquarium-release/SKILL.md", ".agents/skills/aquarium-release/references/guide-standards.md",
-    ".agents/skills/aquarium-release/references/rules-release.md",
-    ".agents/skills/aquarium-review/references/rules-review.md", "AGENTS.md", "docs/build.md",
-    "scripts/update_standards.py",
-]
-
-[[change]]  # the same for the pair of extension and SQLite
-issue = 197
-variants = ["reef"]
-files = [".agents/skills/aquarium-reef/SKILL.md"]
+files = ["src/app/platform/outbox.py"]

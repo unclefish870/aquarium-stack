@@ -9,13 +9,16 @@ from pathlib import Path
 # Any (QUA-02): JSON answers.
 from typing import TYPE_CHECKING, Any, cast
 
-import pytest  # aquarium:block example
+import pytest
 
 from app.kernel.events import Event  # aquarium:block example
 from app.kernel.paths import AppPaths
 from app.modules.backup import BackupReport, RestoreReport
 from app.modules.system import StatusReport
-from app.modules.transfer.adapters import config_uploads  # aquarium:block example
+from app.modules.transfer import TakenFile, Upload
+from app.modules.transfer.adapters import config_uploads
+from app.platform import request_ids
+from app.platform.database import Database
 from conftest import program_with
 from web_client import CODE, Web, WebFactory, account_model, web_factory
 
@@ -401,6 +404,55 @@ def test_an_administrator_downloads_the_settings_and_imports_an_uploaded_documen
     assert other.client.get("/api/v1/downloads/setting/nas.json").status_code == 403
     refused = _announce(other, "setting", "nas.json", len(content))
     assert refused.status_code == 403
+
+
+def test_a_settings_upload_whose_commit_lost_is_stored_once(
+    web: WebFactory, paths: AppPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DAT-11: the last piece sent again after a lost commit leaves one document, not two."""
+    browser = web()
+    browser.sign_in()
+    exported = browser.call("/api/v1/export/setting", {"name": "nas.json"})
+    assert exported.status_code == 200, exported.content
+    content = (paths.data / "exports" / "nas.json").read_bytes()
+    (paths.data / "exports" / "nas.json").unlink()
+    announced = _announce(browser, "setting", "nas.json", len(content))
+    assert announced.status_code == 201, announced.content
+    address = announced["Location"]
+    half = len(content) // 2
+    assert _piece(browser, address, 0, content[:half]).status_code == 204
+    original = config_uploads.ConfigUploads.taken
+    raced = False
+
+    def taken_with_race(self: config_uploads.ConfigUploads, upload: Upload) -> TakenFile:
+        nonlocal raced
+        if not raced:
+            raced = True
+            database = Database(paths.core_db, paths.locks)
+            for attempt in database.transactions(measured=False):
+                with attempt as connection:
+                    connection.execute(
+                        "INSERT INTO request_answer (key, at, status, headers, body) "
+                        "VALUES (?, ?, ?, ?, ?)",
+                        (1, "2026-11-17T12:00:00+00:00", 200, "[]", b""),
+                    )
+        return original(self, upload)
+
+    monkeypatch.setattr(config_uploads.ConfigUploads, "taken", taken_with_race)
+    headers = {request_ids.HEADER: request_ids.text(request_ids.new_key())}
+    lost = _piece(browser, address, half, content[half:], headers=headers)
+    assert lost.status_code == 503, lost.content
+    again = _piece(browser, address, half, content[half:], headers=headers)
+    assert again.status_code == 204, again.content
+    info = browser.client.get(address)
+    assert info.status_code == 200, info.content
+    assert info.json()["result"] == {"setting": "nas.json"}
+    assert sorted(
+        p.name for p in (paths.data / "exports").iterdir() if not p.name.startswith(".")
+    ) == ["nas.json"]
+    assert (paths.data / "exports" / "nas.json").read_bytes() == content
+    outbox = paths.config / "outbox" / "exports"
+    assert not outbox.exists() or not [p for p in outbox.iterdir() if p.is_file()]
 
 
 def test_an_account_takes_its_preferences_along_and_brings_them_back(
