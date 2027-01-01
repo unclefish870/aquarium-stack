@@ -160,6 +160,9 @@ it starts; add the lesson of every bug or failure whose cause was found, unless 
   (`tests/support/databases.py`), never as a side effect of another test: the order is random (QUA-09), and the CI
   starts from a fresh checkout. Locally the file from an earlier run hides the gap; delete it to see what the CI sees.
   Several tests build it at once, each through hidden files beside it: a copy of `reference/` leaves those out.
+- Every HTTP API `GET` endpoint reads query parameters through `_query_values` in `src/app/entrypoints/web/api.py`,
+  never `request.GET.get`: Django's `QueryDict.get` silently keeps only the last value, so repeated parameters such as
+  `?after=false&after=` bypass validation instead of answering `400`.
 
 ## Build and toolchain
 

@@ -48,3 +48,8 @@ files = [
 issue = 208
 variants = ["cove", "reef"]
 files = ["tests/unit/scripts/test_setup.py"]
+
+[[change]]  # reject repeated query parameters on events, activity and job output
+issue = 210
+variants = ["cove", "reef"]
+files = ["src/app/entrypoints/web/api.py"]

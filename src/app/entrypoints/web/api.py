@@ -181,8 +181,9 @@ def job_output(request: HttpRequest, job: int) -> HttpResponseBase:
     web = site(request)
     queue = web.app.queue
     try:
-        after = _count(request, "after", None) or 0
-        limit = _count(request, "limit", PAGE_MAXIMUM)
+        values = _query_values(request)
+        after = _count(values, "after", None) or 0
+        limit = _count(values, "limit", PAGE_MAXIMUM)
         if limit is not None and limit > PAGE_MAXIMUM:
             raise RequestError(
                 HTTPStatus.BAD_REQUEST, "api_limit_too_large", "limit", maximum=PAGE_MAXIMUM
@@ -334,8 +335,9 @@ def events(request: HttpRequest) -> HttpResponseBase:
     """
     web = site(request)
     try:
-        after = _count(request, "after", None)
-        limit = _count(request, "limit", PAGE_DEFAULT)
+        values = _query_values(request)
+        after = _count(values, "after", None)
+        limit = _count(values, "limit", PAGE_DEFAULT)
         if limit is not None and limit > PAGE_MAXIMUM:
             raise RequestError(
                 HTTPStatus.BAD_REQUEST, "api_limit_too_large", "limit", maximum=PAGE_MAXIMUM
@@ -360,10 +362,12 @@ def events(request: HttpRequest) -> HttpResponseBase:
 def activity(request: HttpRequest) -> HttpResponseBase:
     """The measured minutes of the last day for the status page's chart (UI-13), polled."""
     web = site(request)
-    given = request.GET.get("after")
-    after = None if given is None else _moment(given)
-    if given is not None and after is None:
-        refused = RequestError(HTTPStatus.BAD_REQUEST, "time_invalid", "after", time=given)
+    try:
+        given = _query_values(request).get("after")
+        after = None if given is None else _moment(given)
+        if given is not None and after is None:
+            raise RequestError(HTTPStatus.BAD_REQUEST, "time_invalid", "after", time=given)
+    except RequestError as refused:
         return refusal(web, refused)
     body = to_json(web.parts.activity(after), SCHEMA_VERSION)
     return _conditional(request, JsonResponse(body, json_dumps_params=COMPACT))
@@ -498,6 +502,16 @@ def refusal(web: Site, refused: RequestError) -> JsonResponse:
     return response
 
 
+def _query_values(request: HttpRequest) -> dict[str, str]:
+    """The query parameters of a request, rejecting repeated names with `400`."""
+    values: dict[str, str] = {}
+    for name, given in request.GET.lists():
+        if len(given) != 1:
+            raise RequestError(HTTPStatus.BAD_REQUEST, "api_argument_invalid", name, name=name)
+        values[name] = given[0]
+    return values
+
+
 def request_values(request: HttpRequest, form: str) -> Mapping[str, object]:
     """The arguments of a request: the query, or the JSON object of a `POST`.
 
@@ -506,12 +520,7 @@ def request_values(request: HttpRequest, form: str) -> Mapping[str, object]:
             body is no JSON object.
     """
     if form != "POST":
-        values: dict[str, object] = {}
-        for name, given in request.GET.lists():
-            if len(given) != 1:
-                raise RequestError(HTTPStatus.BAD_REQUEST, "api_argument_invalid", name, name=name)
-            values[name] = given[0]
-        return values
+        return _query_values(request)
     queried = next(iter(request.GET), None)
     if queried is not None:
         raise RequestError(HTTPStatus.BAD_REQUEST, "api_argument_unknown", queried, name=queried)
@@ -531,8 +540,8 @@ def request_values(request: HttpRequest, form: str) -> Mapping[str, object]:
     return body
 
 
-def _count(request: HttpRequest, name: str, default: int | None) -> int | None:
-    given = request.GET.get(name)
+def _count(values: Mapping[str, str], name: str, default: int | None) -> int | None:
+    given = values.get(name)
     if given is None or given == "":
         return default
     if not (given.isascii() and given.isdecimal()) or int(given) > MAX_INTEGER:
