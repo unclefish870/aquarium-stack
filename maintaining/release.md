@@ -85,8 +85,8 @@ highest level found wins:
 | Level | When the changes hold one of these |
 | --- | --- |
 | **major** (`X.0.0`) | a code migration in existing projects (`### Migration` in the changelog entry), for example the move from Bootstrap 5.3 to Bootstrap 6 once Bootstrap 6, BootstrapVueNext and Tabler all carry it; a breaking change of the HTTP API; a removed or renamed command of the Aquarium CLI (its verb or its object), setting or building block; a commit marked breaking (`!` or `BREAKING CHANGE:`) |
-| **minor** (`X.Y.0`) | a new rule ID, building block, option, setting, command or endpoint; any `feat` commit |
-| **patch** (`X.Y.Z`) | nothing of the above: fixes, clarifications, documents and package updates, security fixes included |
+| **minor** (`X.Y.0`) | a new building block, option, setting, command or endpoint; any `feat` commit |
+| **patch** (`X.Y.Z`) | nothing of the above: fixes, rule additions and clarifications, documents and package updates, security fixes included |
 
 `python3 scripts/standards_release.py level` reads the changes since the last release tag, proposes the level and names
 every reason. It takes the breaking changes of the API from `scripts/api_exceptions.toml`: the gates let no other one
@@ -95,7 +95,7 @@ only through its commit: whoever takes one away that scripts of the users may ca
 
 `python3 scripts/standards_release.py check --version X.Y.Z` refuses a version that skips one and a version lower than
 the proposal. The owner may choose a higher level, never a lower one. When a number rises, the numbers behind it go
-back to 0 (after 1.2.4, new rules make 1.3.0).
+back to 0 (after 1.2.4, a new command makes 1.3.0).
 
 ## The page of a release
 

@@ -69,6 +69,11 @@ it starts; add the lesson of every bug or failure whose cause was found, unless 
   real stalls, and freezing the same worker with a fixed pause shorter than one turn around the writer queue
   phase-locks on slower ARM64 runners. Rotate across live workers, vary the pause between tries, and watch for a
   continuous quiet window (`_writes_stopped`) after the in-flight writes drain.
+- **Finding a Granian worker in `/proc`.** Granian sets its main process title to `granian <interface> <bind> <target>`
+  before spawning `multiprocessing.resource_tracker` and its workers with `spawn`. Between `fork` and `exec`, a child
+  briefly inherits that command line, so checking only `.startswith(b"granian ")` matches a pre-`exec` child whose
+  command line changes a millisecond later. Match `b" worker-"` as well (`setproctitle` appends `worker-<id>` only in
+  the real worker after `exec`), and return the matched PID from the wait helper instead of re-reading `/proc`.
 - **Texts in tests.** Before changing a text, search its old wording in `tests/` and `frontend/tests/`.
 - **Browser tests.** The page's content security policy forbids Playwright's `wait_for_function`; use `page.evaluate`.
   `get_by_label` with a common word (`Name`) also matches the descriptions of charts: use `exact=True`. A color after a

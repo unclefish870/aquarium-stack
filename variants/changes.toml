@@ -73,3 +73,12 @@ files = [
     "tests/unit/platform/test_outgoing.py",
     "tests/unit/platform/test_outgoing_httpx.py",
 ]
+
+[[change]]  # release 1.6.2 fixes found during checks (setup Reef reference path, Granian worker detection)
+issue = 220
+variants = ["cove", "reef"]
+files = [
+    "scripts/setup.py",
+    "tests/integration/test_crashes_program.py",
+    "tests/integration/test_web_workers.py",
+]

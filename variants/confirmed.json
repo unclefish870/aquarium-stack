@@ -636,8 +636,8 @@
   },
   "tests/integration/test_crashes_program.py": {
     "cove": "0e8f2123fda213b5610466926af7cfb48fb6ab953b8652128a0017b271c2c9ed",
-    "reef": "96ccbdfd4ea25f49db7938c3c42666e2ff8e5613f937eb4bd652df9f39431227",
-    "why": "Cove beside Reef: the state before its first release"
+    "reef": "e25b2161081ec69ec17eeb96f57cc41204fec9d8ddedfa5a0d08bd76ce819402",
+    "why": "changed in reef, and no twin came apart"
   },
   "tests/integration/test_data_program.py": {
     "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
@@ -891,12 +891,12 @@
   },
   "tests/unit/scripts/test_setup.py": {
     "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
-    "reef": "28569b9da488e5ad6a5292bd4c5f55c8cf1a2f8c27db6126ea15f44f7391f369",
-    "why": "Cove beside Reef: the state before its first release"
+    "reef": "3167abd75de75c630bc5c4499e8b3e3fa735db1777ed7df2863733dd2205019a",
+    "why": "changed in reef, and no twin came apart"
   },
   "the variant's skill": {
-    "cove": "b78466ff04c887dd7d83962b2155edeacadd05881ebb311a0c7fd38c370e66a9",
-    "reef": "b3f98db09cd9ff68e6e5abbc6c6e998135044e4f48faf145813ba9a4ac6ec626",
+    "cove": "175ebdf6254a138375fef43456d90018630a9e669aaa53aa959c7794a02e5baa",
+    "reef": "d57679400aa07845a849ce074efa588449dfd17e23a2e0aad9fdea3b5aee3299",
     "why": "changed in every variant"
   }
 }

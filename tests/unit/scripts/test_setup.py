@@ -504,7 +504,13 @@ def _assert_metadata_and_notices(repo: Path) -> None:
     # aquarium:begin block external-db
     assert "| psycopg |" not in notices  # aquarium:part database-servers
     # aquarium:end block external-db
-    reference = json.loads((repo / license_tool.REFERENCE_PATH).read_text(encoding="utf-8"))
+    ref_path = Path("reference/seed/reference.json")
+    # aquarium:begin variant reef
+    if targets["standards"]["variant"] == "reef":
+        ref_path = Path("reference/seed/reference.tinydb")
+        assert not (repo / "reference/seed/reference.json").exists()
+    # aquarium:end variant reef
+    reference = json.loads((repo / ref_path).read_text(encoding="utf-8"))
     names = {entry["name"] for entry in reference["components"].values()}
     assert "Aquarium template" in names
     assert "jwcrypto" not in names

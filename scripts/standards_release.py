@@ -492,16 +492,6 @@ _SETTING = re.compile(r"<setting\b[^>]*?\skey=\"([^\"]+)\"")
 _YAML_KEY = re.compile(r"^(?P<indent> {2})?(?P<key>[a-z_]\w*):(?P<value>[^#]*)")
 
 
-def _rule_ids(text: str) -> set[str]:
-    """The rule IDs of `rule_outline.toml`: a number stands for 01 to N, a list names them."""
-    rules = tomllib.loads(text).get("rules", {})
-    return {
-        f"{prefix}-{number:02}"
-        for prefix, numbers in rules.items()
-        for number in (range(1, numbers + 1) if isinstance(numbers, int) else numbers)
-    }
-
-
 def _building_blocks(text: str) -> set[str]:
     return set(tomllib.loads(text).get("block", {}))
 
@@ -573,7 +563,6 @@ class _Names:
 
 
 _NAMES = (
-    _Names("rule ID", "scripts/maintain/rule_outline.toml", _rule_ids, breaking=False),
     _Names("building block", str(prune.MANIFEST_PATH), _building_blocks),
     _Names("setting", "config/settings/settings.xml", _settings),
     _Names("setting", "config/backend/app_config.yaml", _config_keys),
