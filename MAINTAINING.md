@@ -10,7 +10,7 @@ follows. The details are read when a task needs them:
 
 | File | When |
 | --- | --- |
-| [maintaining/release.md](maintaining/release.md) | a release or a release candidate: its version, its page, its scope, the package check, the release pull request, the tag, the way online |
+| [maintaining/release.md](maintaining/release.md) | a release (standard or fast) or a release candidate: its version, its page, its scope, the package check, the release pull request, the tag, the way online |
 | [maintaining/packages.md](maintaining/packages.md) | a package or tool changes, a security fix, a package Aquarium provides itself |
 | [maintaining/rules.md](maintaining/rules.md) | a rule, skill, document or the README changes |
 | [maintaining/pitfalls.md](maintaining/pitfalls.md) | before tests, a large change or a run that turned red: the lessons from earlier bugs and failures |
@@ -285,8 +285,10 @@ Claude Code also lists the skills of the repository to the agent. A maintainer t
    meanwhile, before the push and after it, is in [Tests](#tests-few-and-exact).
 
    A bug found on the way is fixed at once: a small one on the open branch, a larger one with an issue of its own; none
-   is open when a release begins. An improvement noticed on the way is taken along when its effort is in proportion; in
-   a released variant it is named in the issue of the work. Nobody searches for more without being asked.
+   is open when a standard release begins (a fast patch release skips the open-issue check,
+   [maintaining/release.md](maintaining/release.md#standard-release-and-fast-release)). An improvement noticed on the
+   way is taken along when its effort is in proportion; in a released variant it is named in the issue of the work.
+   Nobody searches for more without being asked.
 5. **Review, reasoning levels and model tiers.** Every branch gets one independent review before the push that opens
    its pull request or updates it, so that GitHub tests the reviewed state: an agent in a fresh context that sees only
    the change, or a second person. What a review or an issue criticizes is checked against the code before anything is
@@ -409,8 +411,9 @@ Decided by the maintainer:
 4. **Before the push, only the short check,** at most 5 minutes: `python3 scripts/maintain/check_push.py ready TEST
    ...` runs the fast gates, which the commit has mostly run already, the checks of the variants in seconds, and the
    test files of what changed. Nobody runs `scripts/gates check`, `verify` or `full` here for a branch, and a change of
-   texts alone never gets a long check. The one exception is a small, quick part: the package check of a release also
-   runs `scripts/gates full --part checks` ([maintaining/release.md](maintaining/release.md#2-the-package-check)).
+   texts alone never gets a long check. The one exception is a small, quick part: the package check of a standard
+   release also runs `scripts/gates full --part checks`
+   ([maintaining/release.md](maintaining/release.md#2-the-package-check)).
 5. **For each branch exactly one review, one short check and one run on GitHub.** After a red part and its fix, only
    what the fix concerns runs again here.
 6. **No test project for a branch.** Only a release has one, before its first push. What the CI finds afterward is

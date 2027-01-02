@@ -22,7 +22,8 @@ is found, with the reason in the issue. The owner approves every new package.
 ## When packages change
 
 A new package comes with the work that needs it, after the owner's yes. The versions of the packages Aquarium has
-change only in the package check before a release ([release.md](release.md#2-the-package-check)) or as a security fix.
+change only in the package check before a standard release ([release.md](release.md#2-the-package-check)) or as a
+security fix.
 Asking the registries what is newer (`uv tree --outdated`, `npm outdated`) is a search for updates and belongs there
 too. Never hold a package back quietly: every finding and every non-obvious package decision (including any held-back,
 core, or self-provided package) is discussed with the maintainer immediately, and anything deferred past the release
