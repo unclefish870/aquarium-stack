@@ -891,8 +891,8 @@
   },
   "tests/unit/scripts/test_setup.py": {
     "cove": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456",
-    "reef": "28569b9da488e5ad6a5292bd4c5f55c8cf1a2f8c27db6126ea15f44f7391f369",
-    "why": "Cove beside Reef: the state before its first release"
+    "reef": "3167abd75de75c630bc5c4499e8b3e3fa735db1777ed7df2863733dd2205019a",
+    "why": "changed in reef, and no twin came apart"
   },
   "the variant's skill": {
     "cove": "175ebdf6254a138375fef43456d90018630a9e669aaa53aa959c7794a02e5baa",

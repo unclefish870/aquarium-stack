@@ -26,6 +26,8 @@ browser workbench timeouts under load.
 - **Settings file uploads** are stored once after a lost commit, and Cove undoes outbox writes on a lost try (#201).
 - **Browser tests of the workbench** raise Playwright's default `expect` timeout to 15 seconds in
   `tests/support/browsing.py` so busy CI runners do not time out during initial mount (#216).
+- **`scripts/setup apply` in Reef** writes the regenerated component license reference to
+  `reference/seed/reference.tinydb` instead of creating a stray `reference/seed/reference.json` (#220).
 
 ### Changed
 

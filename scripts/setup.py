@@ -1654,11 +1654,29 @@ def _fill_dry_run_report(
         report.updated_files.append(str(MAP_PATH))
     report.updated_files.append(str(prune.MANIFEST_PATH))
     if regenerate:
-        report.updated_files.extend(
-            [str(license_tool.NOTICES_PATH), str(license_tool.REFERENCE_PATH)]
-        )
+        ref_rel = _reference_path(root, _chosen_variant(root, config))
+        report.updated_files.extend([str(license_tool.NOTICES_PATH), str(ref_rel)])
     report.updated_files = list(dict.fromkeys(report.updated_files))
     return report
+
+
+def _reference_path(root: Path, variant: str) -> Path:
+    """The path of the shipped component reference for `variant`, after its renames."""
+    manifest = prune.load_manifest(root)
+    renames = manifest.get("variant", {}).get(variant, {}).get("renames", {})
+    default = str(license_tool.REFERENCE_PATH)
+    return Path(renames.get(default, default))
+
+
+def _write_notices(root: Path, ref_rel: Path) -> list[str]:
+    """Writes `THIRD_PARTY_NOTICES.md` and the variant's component reference."""
+    components = license_tool.collect_shipped(root)
+    notices_path = root / license_tool.NOTICES_PATH
+    ref_path = root / ref_rel
+    ref_path.parent.mkdir(parents=True, exist_ok=True)
+    notices_path.write_text(license_tool.render_notices(components), encoding="utf-8")
+    ref_path.write_text(license_tool.render_reference(components), encoding="utf-8")
+    return [str(license_tool.NOTICES_PATH), str(ref_rel)]
 
 
 def _inventory_ready(root: Path, *, needed: bool) -> None:
@@ -1719,7 +1737,10 @@ def apply_setup(
         pruned_languages=sorted(selection.languages),
         pruned_pointers=sorted(selection.pointers),
     )
-    _chosen_variant(root, config)  # refuses a plan that names none of several, before any change
+    variant = _chosen_variant(
+        root, config
+    )  # refuses a plan that names none of several, before any change
+    ref_rel = _reference_path(root, variant)
     if dry_run:
         return _fill_dry_run_report(root, config, report, regenerate=regenerate)
 
@@ -1751,10 +1772,7 @@ def apply_setup(
     )
 
     if regenerate:
-        license_tool.generate(root)
-        report.updated_files.extend(
-            [str(license_tool.NOTICES_PATH), str(license_tool.REFERENCE_PATH)]
-        )
+        report.updated_files.extend(_write_notices(root, ref_rel))
     if _write_project_section(root, _project_starts(root, config)):
         report.updated_files.append(str(prune.MANIFEST_PATH))
     report.updated_files = list(dict.fromkeys(report.updated_files))
