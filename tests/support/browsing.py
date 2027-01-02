@@ -54,6 +54,10 @@ SHARE_TOLERANCE = 0.001
 # How far before the present `stop_the_clock` starts the page's clock: more than a slow machine
 # needs between two calls of Playwright.
 _CLOCK_LEAD_SECONDS = 10
+# Playwright's default `expect` timeout (5 s) is too tight on a busy 4-core CI runner: mounting all
+# workbench sections (CodeMirror, ECharts, GridStack) takes ~1 s idle and >5 s under parallel heavy
+# load. Passing checks still resolve at once; explicit shorter timeouts stay as set.
+_EXPECT_TIMEOUT_MS = 15_000
 # Every view of the app; the workbench first, which loads the most.
 APP_PATHS = (
     "/app/styleguide",
@@ -187,6 +191,7 @@ def server(tmp_path_factory: pytest.TempPathFactory, vue_build: None) -> Iterato
 
 @pytest.fixture(scope="session")
 def browser(server: Running) -> Iterator[Browser]:  # noqa: ARG001 - the server starts first
+    expect.set_options(timeout=_EXPECT_TIMEOUT_MS)
     with sync_playwright() as playwright:
         chromium = playwright.chromium.launch()
         yield chromium
