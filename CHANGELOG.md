@@ -16,8 +16,7 @@ browser workbench timeouts under load.
   so full request URLs with query parameters no longer enter the program log as `external_message` (#218).
 - **The web steward** no longer passes on incoming header names containing an underscore, matching Nginx's default
   behavior (#218).
-- **The update-failed emergency server** now serves concurrent connections with a 5-second idle timeout so a silent
-  open connection cannot block other requests (#218).
+- **The update-failed emergency server** now serves concurrent connections with a 5-second idle timeout (#218).
 
 ### Fixed
 
@@ -51,12 +50,12 @@ version directly before is tried. The files come from the tag `v1.6.2` of the te
    `git cherry-pick --no-commit FETCH_HEAD`. This brings the security hardening in `src/app/platform/outgoing.py`,
    `src/app/entrypoints/web/steward.py`, and `src/app/entrypoints/web/update_failed.py` (#218), the query-parameter check
    in `src/app/entrypoints/web/api.py` (#210), the settings-upload fix in `src/app/modules/system/` (#201), the outbox
-   rollback in Cove (`src/app/platform/outbox.py`, #201), `scripts/finish.py` (#203), and the updated tests
-   (`tests/support/browsing.py` and the unit and integration tests). Where both sides changed a file, show the user
-   both and keep the project's change.
-2. [all] **Regenerate and check:** run `scripts/dev python scripts/generate_docs.py` and `scripts/gates full`, then
-   commit with "Current state" (GIT-12), `fix(core): update to Aquarium 1.6.2`. Databases, documents, backups, and
-   settings stay as they are.
+   rollback in Cove (`src/app/platform/outbox.py`, #201), `scripts/finish.py` (#203), `scripts/setup.py` (#220), and
+   the updated tests (`tests/support/browsing.py` and the unit and integration tests). Where both sides changed a file,
+   show the user both and keep the project's change.
+2. [all] **Regenerate and check:** run `scripts/licenses generate`, `scripts/dev python scripts/generate_docs.py`, and
+   `scripts/gates full`, then commit with "Current state" (GIT-12), `fix(core): update to Aquarium 1.6.2`. Databases,
+   documents, backups, and settings stay as they are.
 
 ## [1.6.1] - 2026-12-31
 
