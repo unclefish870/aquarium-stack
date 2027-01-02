@@ -58,3 +58,18 @@ files = ["src/app/entrypoints/web/api.py"]
 issue = 216
 variants = ["cove", "reef"]
 files = ["tests/support/browsing.py"]
+
+[[change]]  # harden outgoing logs, steward headers, update-failed server, and findings reporting
+issue = 218
+variants = ["cove", "reef"]
+files = [
+    ".agents/skills/aquarium-debugging/**",
+    ".agents/skills/aquarium-review/**",
+    "src/app/entrypoints/web/steward.py",
+    "src/app/entrypoints/web/update_failed.py",
+    "src/app/platform/outgoing.py",
+    "tests/unit/entrypoints/web/test_steward.py",
+    "tests/unit/entrypoints/web/test_update_failed.py",
+    "tests/unit/platform/test_outgoing.py",
+    "tests/unit/platform/test_outgoing_httpx.py",
+]

@@ -205,7 +205,15 @@ def test_a_marked_answer_reaches_the_caller_with_its_request_id_and_without_the_
     workers = Workers(lambda _name, _request: _answer(201, body={"ok": 1}))
     steward = _steward(places, workers)
     sent = asyncio.run(
-        _call(steward, headers=(("x-request-id", "0" * 15 + "1"), ("x-aquarium-client", "evil")))
+        _call(
+            steward,
+            headers=(
+                ("x-request-id", "0" * 15 + "1"),
+                ("x-aquarium-client", "evil"),
+                ("x_forwarded_for", "203.0.113.9"),
+                ("x-forwarded-for", "198.51.100.4"),
+            ),
+        )
     )
     assert (sent.status, sent.json()) == (201, {"ok": 1})
     assert "x-aquarium-answer" not in sent.headers
@@ -214,6 +222,8 @@ def test_a_marked_answer_reaches_the_caller_with_its_request_id_and_without_the_
     assert key is not None and key != 1  # the steward's own ID, never the caller's
     assert sent.headers["x-request-id"] == request.headers["x-request-id"]
     assert request.headers["x-aquarium-client"] == "192.0.2.7"
+    assert "x_forwarded_for" not in request.headers
+    assert request.headers["x-forwarded-for"] == "198.51.100.4"
     assert (request.headers["host"], request.headers["content-length"]) == ("example.org", "2")
 
 

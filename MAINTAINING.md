@@ -284,8 +284,14 @@ Claude Code also lists the skills of the repository to the agent. A maintainer t
    variant run with `scripts/maintain/in_variant.py`. Which tests run
    meanwhile, before the push and after it, is in [Tests](#tests-few-and-exact).
 
-   A bug found on the way is fixed at once: a small one on the open branch, a larger one with an issue of its own; none
-   is open when a standard release begins (a fast patch release skips the open-issue check,
+   **No finding is ever forgotten.** This applies without exception to every maintainer, contributor, and AI agent
+   working on Aquarium: whenever a bug, gap, or security-relevant issue is discovered — even outside the current task —
+   it must be fixed directly on the open branch (when small and in scope), or automatically filed as a labeled issue
+   (or scheduled in an existing issue's scope) right away. Nothing discovered on the way is ever dropped or left
+   unrecorded. Any security-critical detail that must not be public yet is reported privately through
+   [SECURITY.md](SECURITY.md), or described strictly neutrally in public issues, commits, pull requests, and changelogs
+   (stating only the fix or hardening, never the attack path). None of those open bugs remain when a standard release
+   begins (a fast patch release skips the open-issue check,
    [maintaining/release.md](maintaining/release.md#standard-release-and-fast-release)). An improvement noticed on the
    way is taken along when its effort is in proportion; in a released variant it is named in the issue of the work.
    Nobody searches for more without being asked.
@@ -515,7 +521,9 @@ bug in the code of Aquarium Core is assessed before any other work. Its fix wait
 next release, with its code steps (`### Code changes`, [maintaining/release.md](maintaining/release.md#rhythm)). A
 security fix of a package never waits for the usual 5 days
 ([maintaining/packages.md](maintaining/packages.md#security-fixes)). How a vulnerability is reported is in
-[SECURITY.md](SECURITY.md).
+[SECURITY.md](SECURITY.md). Security-critical details that must not be disclosed publicly stay in a private advisory,
+or are described strictly neutrally in public issues, commits, pull requests, and changelogs without detailing the
+attack path.
 
 ## Protecting the repository
 

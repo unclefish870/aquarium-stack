@@ -131,8 +131,10 @@ the user's decision.
 
 **Rule.** The agent never changes the Aquarium rule files (PRI-06). When something goes wrong architecturally, it does
 not correct it silently: it names its reasoning and, if a project-specific rule was missing, adds it to `AGENTS.md`,
-section "Project rules", in the rule form (PRI-10). Gaps in the Aquarium rules that are not specific to the project
-are collected in `records/standards-feedback.md`.
+section "Project rules", in the rule form (PRI-10). Gaps in the Aquarium rules — and any bug, gap, or security-relevant
+finding discovered in Aquarium itself (Aquarium Core, scripts, or template files) that is not specific to the project —
+are never dropped: they are always collected in `records/standards-feedback.md` so they are reported to Aquarium as an
+issue.
 
 During the work the agent only collects; it does not ask. After the done message (for the first finished program and
 after every later completed extension) it shows what it has collected and asks whether it should be sent. The user can
@@ -143,10 +145,13 @@ add their own remarks. The text:
 - is sent as an issue to the template repository `unclefish870/aquarium-stack`, matching the fields
   of its issue form, with `gh issue create` or a prefilled link to the form, only with the user's consent.
 
-An issue about an update or a security fix (REL-02) follows the same rules on project details, showing and consent, but
-the agent raises it at once, not after the done message, and names the package, both versions and what broke. The title
-of one about a security gap begins with `Security:` and follows the issue form "Known security gap"
-(`security-fix.yml`), so that Aquarium takes it up before everything else.
+An issue about an update, a bug in Aquarium itself that cannot wait, or a security-relevant finding (REL-02) follows
+the same rules on project details, showing and consent, but the agent raises it at once, not after the done message,
+and names the package, both versions and what broke where applicable. The title of one about a known public security
+gap begins with `Security:` and follows the issue form "Known security gap" (`security-fix.yml`), so that Aquarium
+takes it up before everything else. A security-critical finding whose attack details must not be public yet is reported
+privately via GitHub Security Advisories (`SECURITY.md` in the template repository), or worded strictly neutrally in
+any public issue without describing the attack path.
 
 A standing go of the user for such reports (GIT-10) replaces the question and the showing within its scope: the agent
 sends each report when it is ready, cleaned as above, and notes its link in `records/standards-feedback.md`.
