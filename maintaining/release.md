@@ -21,7 +21,7 @@ toolchain, no release with single files. A candidate is a complete release. Only
 | version, tag, title | `X.Y.Z`, `vX.Y.Z`, "Aquarium vX.Y.Z" | `X.Y.Z-rc.N`, `vX.Y.Z-rc.N`, "Aquarium vX.Y.Z-rc.N", always with the dot |
 | when | the owner asks for one | an archived file changed since the last release (below), or the owner asks for one |
 | CI of its pull request | the long run: `full` and the whole mutation suite | the short check, never the long run |
-| package check before it | yes | no, it belongs to the release |
+| package check before it | yes in a standard release (default); skipped in a fast release (patch versions only) | no, it belongs to a standard release |
 | mark on GitHub | latest | pre-release, never latest; a project never takes one (REL-12); `--include-prerelease` is there for Aquarium's own test projects |
 
 Everything else is the same for both: the branch, the changelog entry, [the page](#the-page-of-a-release), all six
@@ -37,14 +37,39 @@ a candidate held them. For `publish` only a candidate that is online counts, nev
 of the tag is used up for good, even when the release is deleted. So everything is checked while it is a draft. A
 mistake found later is fixed in the next candidate or the next patch.
 
+### Standard release and fast release
+
+A release runs in one of two modes:
+
+- **Standard release (default):** includes checking open issues ([1. The scope](#1-the-scope)) and running the package
+  check ([2. The package check](#2-the-package-check)). Every **minor** and **major** release uses this mode, without
+  exception.
+- **Fast release (optional, patch versions only):** a second release option for shipping urgent fixes and security
+  patches quickly, never the default. It is allowed **only for patch releases**, where only the last version number
+  increases — for example, `1.6.1` to `1.6.2` uses a standard release by default and allows a fast release optionally,
+  whereas `1.6.1` to `1.7.0` (minor) and `1.6.1` to `2.0.0` (major) allow only a standard release. If either
+  `scripts/standards_release.py level` or the owner's version choice requires a minor or major release, fast release is
+  not permitted.
+
+In a fast release, **only the open-issue check and the package check are skipped.** Everything else stays identical to
+a standard release: checking `scripts/standards_release.py level` (including whether a release candidate has to come
+first), the release issue, the release branch `release-X.Y.Z`, setting versions, updating the rule set and generated
+files, the changelog, [the page](#the-page-of-a-release), the test project, all six attachments, the release proof,
+the full CI run with the mutation suite, the draft and [publishing](#4-publishing). If an archived file changed, the
+required release candidate still comes first, as in a standard release, and neither the candidate nor the fast release
+runs the open-issue check or the package check. Skipping the open-issue check applies only to reviewing and selecting
+open issues for the release; it does not waive the rule that no release ships while a disabled test is still left out
+of the CI ([MAINTAINING.md](../MAINTAINING.md#the-three-stages-of-the-ci)).
+
 ## Rhythm
 
 - A security report or advisory is assessed before any other work. Its fix waits for nothing else and comes with the
-  next release, with its code steps ([SECURITY.md](../SECURITY.md)): a patch, or the level that the other changes on
+  next release, with its code steps ([SECURITY.md](../SECURITY.md)): a patch (using a fast release when the owner wants
+  to ship that fix immediately without the open-issue check and package check), or the level that the other changes on
   `main` ask for ([the version](#the-version)).
-- Packages (Python, npm, the Debian snapshot, the tools) change only in the package check before a release
+- Packages (Python, npm, the Debian snapshot, the tools) change only in the package check before a standard release
   ([below](#2-the-package-check)) or as a security fix. There is no package round of its own: whoever wants one starts
-  a release.
+  a standard release.
 - Projects made from the template with GitHub get their package updates weekly from Dependabot as well (5 days of
   waiting time, security fixes at once).
 
@@ -143,27 +168,37 @@ milestone of its own in a project. A project's agent notices the new version at 
 
 ## 1. The scope
 
-A release starts when the owner asks for one. Before anything else, the agent shows what it would hold and what is
-still open:
+A release starts when the owner asks for one, as a **standard release** by default or as a **fast release** when the
+owner explicitly chooses it for a patch version
+([Standard release and fast release](#standard-release-and-fast-release)).
 
-1. `python3 scripts/maintain/release_scope.py` prints the pull requests merged on `main` since the last release tag, by
-   their type, whether the code of Aquarium Core changed, and every open issue with its labels, `security` first. On the
-   newest `main`, `python3 scripts/standards_release.py level` proposes the level of the release ([the
-   version](#the-version)) and says whether [a candidate has to come first](#the-two-kinds-of-releases). The agent shows
-   both whole.
-2. The agent asks which open issues are done before the release; the others stay open. Issues with the label `security`
-   are always done first, and a release for them waits for no other change; one stays open only when the maintainer
-   decided so in it ([packages.md](packages.md#security-fixes)).
-3. The release gets one issue of its own with the label `release`. It lists the scope: the chosen issues, the issue of
-   the package check and the release branch. The release is planned there, never in a milestone on GitHub, and the pull
-   request of the release branch closes it.
-4. Then the chosen issues are done and merged, each through its own branch and pull request; issues that belong together
-   share one ([MAINTAINING.md](../MAINTAINING.md#what-an-agent-may-do-for-a-maintainer)).
+1. On the newest `main`, `python3 scripts/standards_release.py level` proposes the level of the release ([the
+   version](#the-version)) and says whether [a candidate has to come first](#the-two-kinds-of-releases). For a fast
+   release, both the proposed level and the target version must be **patch** (only the last number increases); if the
+   version is minor or major, the release runs as a standard release instead.
+   In a standard release, `python3 scripts/maintain/release_scope.py` also prints the pull requests merged on `main`
+   since the last release tag, by their type, whether the code of Aquarium Core changed, and every open issue with its
+   labels, `security` first. In a fast release, list only the commits merged on `main` since the last release tag
+   (`git log --first-parent --format=%s <last-release>..origin/main`) and skip the open-issue list. The agent shows the
+   output whole.
+2. **Standard release only:** the agent asks which open issues are done before the release; the others stay open.
+   Issues with the label `security` are always done first, and a release for them waits for no other change; one stays
+   open only when the maintainer decided so in it ([packages.md](packages.md#security-fixes)). **In a fast release,
+   this open-issue check is skipped.**
+3. The release gets one issue of its own with the label `release`. In a standard release it lists the scope: the chosen
+   issues, the issue of the package check and the release branch. In a fast release it notes the fast release mode and
+   lists the pull requests merged on `main` since the last release tag and the release branch, without open-issue
+   selection or a package check. The release is planned there, never in a milestone on GitHub, and the pull request of
+   the release branch closes it.
+4. **Standard release only:** the chosen issues are done and merged, each through its own branch and pull request;
+   issues that belong together share one ([MAINTAINING.md](../MAINTAINING.md#what-an-agent-may-do-for-a-maintainer)).
 
 ## 2. The package check
 
-Before every release, after the scope and the issues chosen there, comes the package check: a labeled issue, a branch
-and a pull request of its own. A candidate has none: it tries what is on `main`. The package check holds at least:
+Before every standard release, after the scope and the issues chosen there, comes the package check: a labeled issue, a
+branch and a pull request of its own. A **fast release** skips this section and goes directly from
+[1. The scope](#1-the-scope) to [3. The release branch](#3-the-release-branch). A candidate has none either: it tries
+what is on `main`. The package check holds at least:
 
 1. **What is newer.** Python (`uv tree --outdated --all-groups`, direct and transitive), npm (`npm outdated`),
    the toolchain in `config/build/targets.toml` (the Python patch release by QUA-01, Node, the tools, the browser to

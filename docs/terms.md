@@ -98,6 +98,8 @@ in the same pull request. Why the things exist is in [why.md](why.md).
 | **owner** | the owner of the repository; confirms every release, sets release tags and changes repository settings |
 | **part** | a function or an adapter not every variant has, such as the rack cache; `config/build/blocks.toml` names its variants, its files and its lines, and it comes with the variant, never by choice. An entry of `variants/parts.toml` is one of the other kind: what every variant has in files of its own, such as the access to the database |
 | **piece of work** | one issue, one branch, one commit and one pull request |
+| **standard release** | the default way of releasing Aquarium: includes checking open issues and running the package check before the release branch; mandatory for every minor and major release |
+| **fast release** | an optional release mode for patch versions only (where only the last number increases), meant for urgent fixes and security patches: skips the open-issue check and the package check, while every other release step and gate stays identical |
 
 ## See also
 

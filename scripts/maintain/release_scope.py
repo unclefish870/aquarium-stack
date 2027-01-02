@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The first step of a release: what it would hold, and what is still open.
+"""The first step of a standard release: what it would hold, and what is still open.
 
 It changes nothing but the remote branches and tags it fetches, and prints, the same way every
 time:
@@ -10,7 +10,7 @@ time:
   without what `scripts/update_standards apply` brings to a project itself,
 - every open issue with its labels, those with the label `security` first.
 
-The owner then decides which open issues are done before the release.
+The owner then decides which open issues are done before the standard release.
 
     python3 scripts/maintain/release_scope.py
 
