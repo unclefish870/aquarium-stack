@@ -73,3 +73,8 @@ files = [
     "tests/unit/platform/test_outgoing.py",
     "tests/unit/platform/test_outgoing_httpx.py",
 ]
+
+[[change]]  # write Reef license reference to reference.tinydb during setup
+issue = 220
+variants = ["cove", "reef"]
+files = ["scripts/setup.py"]
