@@ -79,6 +79,9 @@ from app.platform import retries, waiting_board
 from app.platform.files import parse_received_json
 
 logger = logging.getLogger(__name__)
+# The clients' own line per request names the whole address with its query.
+for _name in ("httpx2", "httpcore2", "httpx", "httpcore"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 type AuthKind = Literal["none", "bearer", "header", "basic"]
 type Resolver = Callable[[str, int], Collection[str]]

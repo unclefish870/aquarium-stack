@@ -876,7 +876,12 @@ class Steward:
                 accept = value
             if name == "accept-language":
                 language = value
-            if name not in _HOP and name not in _INTERNAL and name != "content-length":
+            if (
+                "_" not in name  # WSGI takes it for the name with a hyphen
+                and name not in _HOP
+                and name not in _INTERNAL
+                and name != "content-length"
+            ):
                 headers.append((name, value))
         if declared > BODY_LIMIT:
             return None

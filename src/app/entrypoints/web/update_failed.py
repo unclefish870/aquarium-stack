@@ -7,12 +7,14 @@ which version failed, that the data is unchanged, and which backup was made befo
 reports the container as unhealthy until the previous version is back or the cause is fixed.
 """
 
+import contextlib
 import html
 import json
 import logging
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
-from wsgiref.simple_server import WSGIRequestHandler, make_server
+from socketserver import ThreadingMixIn
+from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 from wsgiref.types import StartResponse, WSGIEnvironment
 
 from app.kernel.errors import UpdateFailedError
@@ -53,6 +55,7 @@ def serve_update_failed(
         "0.0.0.0",  # noqa: S104 - as the web of `serve`; it shows no data
         port,
         application(messages),
+        server_class=_Server,
         handler_class=_Quiet,
     )
     try:
@@ -107,8 +110,20 @@ def _page(messages: Mapping[str, str]) -> bytes:
     ).encode()
 
 
+class _Server(ThreadingMixIn, WSGIServer):
+    """A thread per connection, so that a silent one holds up nobody."""
+
+    daemon_threads = True
+
+
 class _Quiet(WSGIRequestHandler):
     """No access log on stderr; the event at the start says everything."""
+
+    timeout = 5  # seconds a silent connection may stay
+
+    def handle(self) -> None:
+        with contextlib.suppress(TimeoutError):
+            super().handle()
 
     def log_message(self, format: str, *args: object) -> None:
         pass

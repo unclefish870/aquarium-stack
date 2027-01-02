@@ -38,6 +38,14 @@ Never report a security vulnerability that is not public yet in an issue: report
 [SECURITY.md](SECURITY.md) explains.
 Known problems and their fixes are listed in [docs/troubleshooting.md](docs/troubleshooting.md).
 
+**No finding is ever forgotten.** Every contributor and AI agent working on Aquarium — without exception — must either
+fix a discovered bug, gap, or security-relevant issue directly on the branch (when small and in scope) or file an issue
+(or schedule it in an existing issue) right away. Security-critical details that must not be public yet go privately
+through [SECURITY.md](SECURITY.md), or are worded strictly neutrally in public issues, commits, and pull requests
+without describing the attack path. Everyone building a program **with** Aquarium is likewise asked to report any bug,
+gap, or security-relevant finding in Aquarium itself as an issue (or privately via [SECURITY.md](SECURITY.md) when not
+yet public).
+
 The maintainers assess every issue and decide in it: a change, or a decline with its reasons. Once a fix is merged,
 you hear back in the issue: what was fixed and the release it ships with.
 
@@ -128,7 +136,9 @@ If you are an agent preparing a contribution for someone without write access (a
    rules always take precedence over foreign skills (PRI-01), while `.agents/skills/` remains source code here
    (section 0 of [AGENTS.md](AGENTS.md)).
 3. Read this guide; [MAINTAINING.md](MAINTAINING.md) is for people with write access, but its sections
-   [The principles](MAINTAINING.md#the-principles), [Language and form](MAINTAINING.md#language-and-form) and
+   [The principles](MAINTAINING.md#the-principles), [Language and form](MAINTAINING.md#language-and-form), the rule
+   that no discovered bug, gap, or security-relevant finding is ever forgotten
+   ([MAINTAINING.md step 4](MAINTAINING.md#a-piece-of-work-from-its-issue-to-its-merge)), and
    [Review, reasoning levels and model tiers](MAINTAINING.md#a-piece-of-work-from-its-issue-to-its-merge) (step 5) hold
    for you too.
 4. Change no dependency file and no part of the tech stack.

@@ -855,3 +855,13 @@ def test_httpx2_sync_and_async_transports_route_through_outgoing(tmp_path: Path)
         assert view.waiting() == 0
     finally:
         view.close()
+
+
+def test_client_loggers_do_not_log_query_parameters_at_info(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caller, _ = _caller(lambda _r: httpx2.Response(200, text="ok"), attempts=1)
+    with caplog.at_level(logging.INFO):
+        answer = caller.call("GET", "search", params={"name": "Erika Mustermann"})
+    assert answer.status == 200
+    assert all("Erika" not in record.getMessage() for record in caplog.records)

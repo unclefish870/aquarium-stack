@@ -1,5 +1,6 @@
 """Tests for `app.platform.outgoing_httpx`: classic `httpx` sync and async transports."""
 
+import logging
 import os
 import tracemalloc
 from collections.abc import AsyncIterator, Callable, Iterator
@@ -271,3 +272,16 @@ def test_async_httpx_error_mapping() -> None:
     with pytest.raises(httpx.ReadTimeout) as err:
         anyio.run(run)
     assert isinstance(err.value.__cause__, OutgoingError)
+
+
+def test_routed_httpx_client_does_not_log_query_parameters_at_info(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caller, _ = _caller(lambda _r: httpx2.Response(200, text="ok"), attempts=1)
+    with (
+        caplog.at_level(logging.INFO),
+        routed_client(caller, base_url="https://api.lan/v1/") as client,
+    ):
+        response = client.get("search", params={"name": "Erika Mustermann"})
+    assert response.status_code == 200
+    assert all("Erika" not in record.getMessage() for record in caplog.records)

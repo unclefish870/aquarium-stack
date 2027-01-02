@@ -143,9 +143,11 @@ without a loop; a fix that cannot be shown red first cannot be shown to work.
 The Stewards, the Watcher, the Regulator, the database engine, the document writer, the gates and the scripts are the
 template's.
 When the evidence points there, the agent keeps the loop and the evidence, works around it in the program's code if
-it can, tells the user, and writes it into `records/standards-feedback.md` (sent to Aquarium only with the user's
-consent). Changing those parts in the project is a deviation by PRI-03 and PRI-06, never a quick fix; only a security gap
-is closed there at once, for the time being (REL-02).
+it can, tells the user, and never drops the finding: it always records it in `records/standards-feedback.md` so it is
+reported to Aquarium as an issue with the user's consent (REV-05), or raises it at once when security-relevant (keeping
+non-public attack details private via `SECURITY.md` or worded strictly neutrally in any public issue). Changing those
+parts in the project is a deviation by PRI-03 and PRI-06, never a quick fix; only a security gap is closed there at
+once, for the time being (REL-02).
 
 ## 10. Commands
 
