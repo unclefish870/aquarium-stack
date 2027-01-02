@@ -55,9 +55,10 @@ def _workers(parent: int) -> tuple[int, ...]:
     found = []
     for status in Path("/proc").glob("[0-9]*/status"):
         try:
-            if f"PPid:\t{parent}\n" in status.read_text(encoding="ascii") and (
-                (status.parent / "cmdline").read_bytes().startswith(b"granian ")
-            ):
+            if f"PPid:\t{parent}\n" not in status.read_text(encoding="ascii"):
+                continue
+            cmdline = (status.parent / "cmdline").read_bytes()
+            if cmdline.startswith(b"granian ") and b" worker-" in cmdline:
                 found.append(int(status.parent.name))
         except OSError, UnicodeDecodeError:
             continue

@@ -243,11 +243,12 @@ def _checked(serving: Serving, load: Load) -> None:
             assert connection.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
 
 
-def _until(seconds: float, done: Callable[[], object], look: float = 0.5) -> None:
+def _until[T](seconds: float, done: Callable[[], T], look: float = 0.5) -> T:
     deadline = time.monotonic() + seconds
-    while not done():
+    while not (result := done()):
         assert time.monotonic() < deadline
         time.sleep(look)
+    return result
 
 
 def _children(parent: int) -> list[int]:
@@ -263,10 +264,15 @@ def _children(parent: int) -> list[int]:
 
 
 def _worker_of(granian: int) -> int | None:
-    """The worker process of a web worker's Granian, the one that runs Django; `None` yet."""
+    """The worker process of a web worker's Granian, the one that runs Django; `None` yet.
+
+    Matches `worker-` too: between `fork` and `exec`, a spawned child (`resource_tracker` or the
+    worker itself) briefly inherits the parent Granian's `granian ...` command line.
+    """
     for pid in _children(granian):
         try:
-            if Path(f"/proc/{pid}/cmdline").read_bytes().startswith(b"granian "):
+            cmdline = Path(f"/proc/{pid}/cmdline").read_bytes()
+            if cmdline.startswith(b"granian ") and b" worker-" in cmdline:
                 return pid
         except OSError:
             continue
@@ -323,8 +329,7 @@ def _kill_while_they_start(serving: Serving) -> None:
     """Kills the third worker's process and the fourth's Granian as they start; waits for four."""
     _until(UP_SECONDS, lambda: "web-3" in serving.state().pids, look=0.01)
     third = serving.state().pids["web-3"]
-    _until(10.0, lambda: _worker_of(third), look=0.005)
-    starting = _worker_of(third)
+    starting = _until(10.0, lambda: _worker_of(third), look=0.005)
     assert starting is not None
     _kill(starting)  # it builds Django still: a worker answers after a few seconds
     _until(UP_SECONDS, lambda: "web-4" in serving.state().pids, look=0.01)
