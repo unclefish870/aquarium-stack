@@ -53,3 +53,8 @@ files = ["tests/unit/scripts/test_setup.py"]
 issue = 210
 variants = ["cove", "reef"]
 files = ["src/app/entrypoints/web/api.py"]
+
+[[change]]  # raise Playwright expect timeout for workbench under CI load
+issue = 216
+variants = ["cove", "reef"]
+files = ["tests/support/browsing.py"]

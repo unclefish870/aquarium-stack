@@ -75,7 +75,10 @@ it starts; add the lesson of every bug or failure whose cause was found, unless 
   CSS transition is checked with `expect(...).to_have_css`, never read once. When an end-to-end script checks "nothing
   skipped", new parametrized contract cases with capability skips (SQLite) are deselected there. Screenshots of a view
   without a test of its own: a throwaway test in `tests/browser/`, removed afterward. Reference pictures after
-  `--update-screenshots` are measured against `HEAD`, and pure noise is reset.
+  `--update-screenshots` are measured against `HEAD`, and pure noise is reset. Playwright's 5 s default `expect`
+  timeout is too tight when mounting all workbench sections (CodeMirror, ECharts, GridStack) under parallel load on a
+  4-core CI runner; `tests/support/browsing.py` raises the default to 15 s in the `browser` fixture while passing
+  checks still resolve immediately and explicit per-call `timeout=` values remain in effect.
 
 ## Gates and runs
 
