@@ -895,8 +895,8 @@
     "why": "Cove beside Reef: the state before its first release"
   },
   "the variant's skill": {
-    "cove": "b78466ff04c887dd7d83962b2155edeacadd05881ebb311a0c7fd38c370e66a9",
-    "reef": "b3f98db09cd9ff68e6e5abbc6c6e998135044e4f48faf145813ba9a4ac6ec626",
+    "cove": "175ebdf6254a138375fef43456d90018630a9e669aaa53aa959c7794a02e5baa",
+    "reef": "d57679400aa07845a849ce074efa588449dfd17e23a2e0aad9fdea3b5aee3299",
     "why": "changed in every variant"
   }
 }

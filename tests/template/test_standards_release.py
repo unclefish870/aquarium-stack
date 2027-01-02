@@ -375,7 +375,7 @@ def _changed_tree(root: Path, changed: dict[str, str], message: str = "fix: a") 
         ({}, "feat(jobs): add a pause", "minor", "new feature: "),
         ({}, "fix!: drop the old form", "major", "commit marked breaking: "),
         ({}, "fix: a\n\nBREAKING CHANGE: b is gone", "major", "commit marked breaking: "),
-        ({_OUTLINE: "[rules]\nARC = 3\nREV = [1, 3]\n"}, "docs: a", "minor", "rule ID: ARC-03"),
+        ({_OUTLINE: "[rules]\nARC = 3\nREV = [1, 3]\n"}, "docs: a", "patch", None),
         ({_OUTLINE: "[rules]\nARC = 2\nREV = [3]\n"}, "docs: a", "patch", None),
         ({_BLOCKS: "[block.panes]\n[block.new]\n"}, "fix: a", "minor", "building block: new"),
         ({_BLOCKS: "[block.tiles]\n"}, "fix: a", "major", "renamed building block: panes"),

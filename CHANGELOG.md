@@ -2,6 +2,60 @@
 
 All notable changes to Aquarium are documented in this file.
 
+## [1.6.2] - 2027-01-02
+
+### Highlights
+
+This patch release hardens outgoing HTTP client logs, incoming steward headers, and the update-failed emergency server
+across Reef and Cove. It also fixes duplicate settings uploads, repeated query parameters on polling endpoints, and
+browser workbench timeouts under load.
+
+### Security
+
+- **Outgoing HTTP client loggers** (`httpx2`, `httpcore2`, `httpx`, `httpcore`) now log at `WARNING` instead of `INFO`,
+  so full request URLs with query parameters no longer enter the program log as `external_message` (#218).
+- **The web steward** no longer passes on incoming header names containing an underscore, matching Nginx's default
+  behavior (#218).
+- **The update-failed emergency server** now serves concurrent connections with a 5-second idle timeout so a silent
+  open connection cannot block other requests (#218).
+
+### Fixed
+
+- **Polling API endpoints** (`/api/v1/events`, `/api/v1/activity`, job output) reject repeated query parameters with
+  `400` instead of silently keeping the last value (#210).
+- **Settings file uploads** are stored once after a lost commit, and Cove undoes outbox writes on a lost try (#201).
+- **Browser tests of the workbench** raise Playwright's default `expect` timeout to 15 seconds in
+  `tests/support/browsing.py` so busy CI runners do not time out during initial mount (#216).
+
+### Changed
+
+- **Skill rules** forbid conflicting third-party skills, require deleting merged branches (`GIT-14`), add optional
+  reviewer model-tier and orchestrator rules, and require recording or reporting every discovered bug, gap, or
+  security-relevant finding in Aquarium itself (`REV-05`) (#203, #206, #218).
+- **Maintainer rules** add an optional fast release mode for patch versions, require waiting for and monitoring every
+  CI run until green, define reviewer model tiers and `CODEOWNERS`, and keep a new rule ID alone at patch level
+  (#205, #207, #209, #213, #214, #220).
+
+### Code changes
+
+Carry these steps out in a project built with 1.6.1. **Never skip a version:** a project built with an older one takes
+every version before this one first, one whole update after the other, the oldest first, since only the way from the
+version directly before is tried. The files come from the tag `v1.6.2` of the template.
+
+1. [all] **Security hardening and core fixes, in one merge.** Update the rules first (`scripts/update_standards apply`),
+   then lay out the code of both versions as the project has it, with an empty folder beside the project:
+   `scripts/update_standards code --old 1.6.1 --target ../aquarium-code`. Stage what the update of the rules changed
+   (`git add --all`), and let Git merge the difference: `git fetch ../aquarium-code`, then
+   `git cherry-pick --no-commit FETCH_HEAD`. This brings the security hardening in `src/app/platform/outgoing.py`,
+   `src/app/entrypoints/web/steward.py`, and `src/app/entrypoints/web/update_failed.py` (#218), the query-parameter check
+   in `src/app/entrypoints/web/api.py` (#210), the settings-upload fix in `src/app/modules/system/` (#201), the outbox
+   rollback in Cove (`src/app/platform/outbox.py`, #201), `scripts/finish.py` (#203), and the updated tests
+   (`tests/support/browsing.py` and the unit and integration tests). Where both sides changed a file, show the user
+   both and keep the project's change.
+2. [all] **Regenerate and check:** run `scripts/dev python scripts/generate_docs.py` and `scripts/gates full`, then
+   commit with "Current state" (GIT-12), `fix(core): update to Aquarium 1.6.2`. Databases, documents, backups, and
+   settings stay as they are.
+
 ## [1.6.1] - 2026-12-31
 
 ### Highlights
